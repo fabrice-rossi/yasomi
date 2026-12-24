@@ -695,7 +695,7 @@ test_that("gtm_model() and fit() check their arguments (#157)", {
     update(model, 2)
     update(model, radius = 2)
     fit(model, data, keep_data = "yes")
-    fit(model, list(dist(data), dist(data)))
+    fit(model, table(iris$Species, iris$Sepal.Length > 5.8))
     fit(update(model, dimension = 2), data)
     fit(update(model, scaling = "centre"), dist(data))
     fit(model, data, weights = -1)

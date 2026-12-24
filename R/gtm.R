@@ -786,12 +786,37 @@ basis_positions <- function(grid, basis) {
 #' are orthonormal. The data cannot be scaled by `scaling` in
 #' [gtm_model()]: scale them before their reduction.
 #'
+#' @section Several dissimilarities and Nyström approximations:
+#' A list of `"dist"` objects on the same observations is combined into
+#' the dissimilarity \eqn{\sqrt{\sum_m d_m^2}}{sqrt(sum_m d[m]^2)}, to
+#' which the GTM of dissimilarities is fitted (see the section "Several
+#' dissimilarities" of [fit()][fit.som_model()]). The dissimilarities all
+#' have the weight 1, kept in the component `dissimilarity_weights`, so
+#' that they should be on comparable scales: a GTM does not adapt their
+#' weights, as a self-organising map can. New observations are given as a
+#' list of matrices, one per dissimilarity.
+#'
+#' The GTM of a Nyström approximation of dissimilarities or of a kernel
+#' (see [nystrom_data()]) is the GTM of vector data fitted to the
+#' coordinates of the observations on the axes of the landmarks: an
+#' iteration costs as much as that of vector data with as many variables
+#' as there are axes, where the GTM of the whole dissimilarities grows
+#' with the square of the number of observations. Its log-likelihood is
+#' that of the coordinates, the dimension of the Gaussians their number,
+#' and the displays draw the coordinates. New observations are given by
+#' their dissimilarities (or kernel values) to the landmarks, as for a
+#' self-organising map. The coordinates cannot be scaled by `scaling` in
+#' [gtm_model()]: scale the dissimilarities before the approximation, as
+#' the mapping collapses on data with large units (see Details).
+#'
 #' @param object a GTM specification, created by [gtm_model()].
 #' @param data the data: a numeric matrix, a data frame (whose factors are
 #'   coded, see the section "Factors and formulas"), the principal
 #'   coordinates of vector data (see the section "Principal coordinates"),
 #'   a `"dist"` object or a kernel matrix (see the section "Dissimilarities
-#'   and kernels").
+#'   and kernels"), a list of `"dist"` objects or a Nyström approximation
+#'   (see the section "Several dissimilarities and Nyström
+#'   approximations").
 #' @param formula an optional one-sided formula, the variables of `data` (a
 #'   data frame) to which the mapping is fitted (see the section "Factors
 #'   and formulas").
@@ -916,12 +941,16 @@ fit.gtm_model <- function(object, data, formula = NULL, ..., weights = NULL,
   arguments <- formula_first(data, formula)
   data <- prepare_training_data(arguments$data, arguments$formula, object)
   type <- data_type(data)
-  if (!type %in% c("numerical", "reduced", "relational", "kernel")) {
+  known <- c(
+    "numerical", "reduced", "nystrom", "relational", "multiple", "kernel"
+  )
+  if (!type %in% known) {
     # nolint next: object_usage_linter. Used in a cli message.
     what <- type_description(type)
     cli::cli_abort(
       c("The GTM is implemented for vector data, their principal
-        coordinates, dissimilarities and kernels",
+        coordinates, dissimilarities, kernels and their Nystr\u00f6m
+        approximations",
         "x" = "{.arg data} holds {what}.",
         "i" = "Fit a self-organising map with {.fn som_model}."
       ),
@@ -931,10 +960,18 @@ fit.gtm_model <- function(object, data, formula = NULL, ..., weights = NULL,
   if (!is.null(weights)) {
     check_weights(weights, data_size(data))
   }
+  ## several dissimilarities are combined with weights 1
+  combined <- NULL
+  if (type == "multiple") {
+    combined <- stats::setNames(rep(1, length(data)), names(data))
+    data <- combine_dissimilarities(data, combined)
+  }
   fitted <- if (type == "numerical") {
     gtm_fit_vectors(object, data, weights, keep_history, call)
   } else if (type == "reduced") {
     gtm_fit_reduced(object, data, weights, keep_history, call)
+  } else if (type == "nystrom") {
+    gtm_fit_nystrom(object, data, weights, keep_history, call)
   } else {
     gtm_fit_coefficients(object, data, weights, keep_history, call)
   }
@@ -989,6 +1026,8 @@ fit.gtm_model <- function(object, data, formula = NULL, ..., weights = NULL,
   map$converged <- result$converged
   map$metric_weights <- fitted$metric_weights
   map$reduction <- fitted$reduction
+  map$nystrom <- fitted$nystrom
+  map$dissimilarity_weights <- combined
   check_gtm_spread(map)
   step <- prototype_step(map)
   if (step > 3) {
@@ -1105,6 +1144,30 @@ gtm_fit_reduced <- function(model, data, weights, keep_history, call) {
   )
   fitted$class <- c("som_reduced", fitted$class)
   fitted$reduction <- data[c("rotation", "centre", "sdev", "variance")]
+  fitted
+}
+
+#' Fit a GTM to a Nyström approximation
+#'
+#' The GTM of vector data fitted to the coordinates of the observations
+#' on the axes of the landmarks, with class `"som_nystrom"` first and the
+#' approximation, which turns new data into coordinates.
+#'
+#' @inheritParams gtm_fit_vectors
+#' @param data the approximation, a `"nystrom_data"` object.
+#' @returns The list of `gtm_fit_vectors()`, with `class` starting with
+#'   `"som_nystrom"` and the component `nystrom`.
+#' @noRd
+gtm_fit_nystrom <- function(model, data, weights, keep_history, call) {
+  check_scaling(model, data, call)
+  check_saliency_data(model, type_description("nystrom"), call)
+  fitted <- gtm_fit_vectors(
+    model, data$coordinates, weights, keep_history, call
+  )
+  fitted$class <- c("som_nystrom", fitted$class)
+  fitted$nystrom <- data[
+    c("landmarks", "type", "spectrum", "projection", "centre")
+  ]
   fitted
 }
 
