@@ -752,6 +752,13 @@ given by `fortify()` methods and by functions returning data frames.
   for super-clusters and for the `"bars"` of a description, with tooltips
   giving the means, the test values and the names of the observations
   (#224).
+* `som_tune()` and `som_reliability()` accept a k-means, to choose its
+  number of clusters (#225). `som_tune()` minimises minus the average
+  silhouette width by default, as the quantisation error always prefers
+  more clusters, and knows the measures `"silhouette"`,
+  `"explained_variance"`, `"pseudo_f"` and `"size"`. `som_reliability()`
+  measures by bootstrap how often the observations of a cluster stay
+  together, and the stability of each cluster (Hennig, 2007).
 * The k-means behaves as the maps where it can (#221): `update()` changes a
   `kmeans_model()`, `quantisation_error()` takes new data and other weights,
   and a map or a k-means starts from a fitted k-means
