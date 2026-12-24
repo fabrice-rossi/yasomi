@@ -329,17 +329,17 @@ indicators that the clusters separate best weigh most.
 
 The sparse weights go further, and leave out the variables that the
 clusters do not separate more than chance, such as noise variables
-(`som_adaptive(sparse = TRUE)`). A k-means starts at random, so that its
-selection is less reliable than that of a map: when noise variables are
-suspected, select the variables with a map first, as `fit()` advises in a
-warning (see `vignette("vectors", package = "yasomi")`).
+(`som_adaptive(sparse = TRUE)`). The best of the starts selects the
+variables, then a k-means of the variables kept, with equal weights, is
+fitted from new starts. Each start may select other variables, so that
+`fit()` warns when there are fewer than five of them.
 
 ```{r sparse}
 set.seed(1)
-sparse <- suppressWarnings(fit(
+sparse <- fit(
   update(model, algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE))),
   complete[indicators]
-))
+)
 sparse$sparse$views[!sparse$sparse$views$kept, ]
 ```
 

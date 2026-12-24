@@ -149,15 +149,19 @@ given; \code{refit_radius} is not used. The \code{starts} of the result are then
 those of the refit, and its \code{sparse} component describes the selection,
 with its own \code{starts}.
 
-A k-means starts at random, so that its selection is less reliable than
-that of a map, which starts from the principal axes. With as many noise
-variables as real ones added to four data sets, the best of ten starts
-kept 0.25 noise variable on average and left out 0.3 real variable,
-where a map kept 0.3 and left out 0.05. When noise variables are
-suspected, select
-the variables with a map first (\code{\link[=som_model]{som_model()}} with the same algorithm),
-then cluster the variables it keeps. \code{\link[=fit]{fit()}} says so in a warning of
-class \code{"yasomi_warning_random_sparse"}, shown once every eight hours.
+A k-means starts at random, and each start may select other variables.
+The starts are compared by their error at the end of the selection, and
+the best of several starts keeps fewer noise variables: with as many
+noise variables as real ones added to four data sets, 0.8 on average
+for a single start, 0.4 for the best of five and 0.3 for the best of
+ten. The clusters improved up to five starts. \code{\link[=fit]{fit()}} therefore warns
+when the sparse weights have fewer than five random starts (class
+\code{"yasomi_warning_random_sparse"}). More than ten starts did not improve
+the clusters: the error is lower when fewer variables are kept, so that
+more starts also leave out more often the variables that the clusters
+separate least. The sparse weights of a map (\code{\link[=som_model]{som_model()}} with the same
+algorithm) need no random start, and kept as many noise variables as the
+best of ten starts.
 }
 
 \section{Scaling and factors}{

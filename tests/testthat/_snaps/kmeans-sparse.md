@@ -21,14 +21,20 @@
       * Weights: sparse adaptive weights of the variables at the chance level (margin
       2, refitted).
 
-# the warning of a sparse k-means is shown once (#231)
+# a sparse k-means warns about few random starts (#231)
 
     Code
       km <- withr::with_seed(5, fit(model, d$X))
     Condition
       Warning in `fit()`:
-      The sparse weights of a k-means start from random prototypes
-      i They may keep noise variables, or leave out variables that separate the clusters.
-      i When noise variables are suspected, select the variables with a map first (`som_model()` with the same algorithm), then cluster the variables it keeps.
-      This warning is displayed once every 8 hours.
+      The sparse weights of a k-means need several random starts
+      x The best of 4 starts may keep noise variables.
+      i Use at least 5 starts (`n_init`), 10 by default.
+    Code
+      km <- withr::with_seed(5, fit(update(model, n_init = 1), d$X))
+    Condition
+      Warning in `fit()`:
+      The sparse weights of a k-means need several random starts
+      x A single start may keep noise variables.
+      i Use at least 5 starts (`n_init`), 10 by default.
 

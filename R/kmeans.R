@@ -86,15 +86,19 @@
 #' those of the refit, and its `sparse` component describes the selection,
 #' with its own `starts`.
 #'
-#' A k-means starts at random, so that its selection is less reliable than
-#' that of a map, which starts from the principal axes. With as many noise
-#' variables as real ones added to four data sets, the best of ten starts
-#' kept 0.25 noise variable on average and left out 0.3 real variable,
-#' where a map kept 0.3 and left out 0.05. When noise variables are
-#' suspected, select
-#' the variables with a map first ([som_model()] with the same algorithm),
-#' then cluster the variables it keeps. [fit()] says so in a warning of
-#' class `"yasomi_warning_random_sparse"`, shown once every eight hours.
+#' A k-means starts at random, and each start may select other variables.
+#' The starts are compared by their error at the end of the selection, and
+#' the best of several starts keeps fewer noise variables: with as many
+#' noise variables as real ones added to four data sets, 0.8 on average
+#' for a single start, 0.4 for the best of five and 0.3 for the best of
+#' ten. The clusters improved up to five starts. [fit()] therefore warns
+#' when the sparse weights have fewer than five random starts (class
+#' `"yasomi_warning_random_sparse"`). More than ten starts did not improve
+#' the clusters: the error is lower when fewer variables are kept, so that
+#' more starts also leave out more often the variables that the clusters
+#' separate least. The sparse weights of a map ([som_model()] with the same
+#' algorithm) need no random start, and kept as many noise variables as the
+#' best of ten starts.
 #'
 #' @section Scaling and factors:
 #' Vector data are scaled and their factors coded as by a map: `scaling`,
@@ -436,8 +440,9 @@ fit.kmeans_model <- function(object, data, formula = NULL, ...,
     report_kmeans(km)
   }
   random <- inherits(object$init, "som_init_random")
-  if (random && isTRUE(object$algorithm$adaptive$sparse)) {
-    warn_kmeans_sparse()
+  sparse <- isTRUE(object$algorithm$adaptive$sparse)
+  if (random && sparse && object$n_init < 5L) {
+    warn_few_sparse_starts(object$n_init)
   }
   if (!is_stable(km)) {
     warn_kmeans_not_stable(kmeans_max_iter(object))
@@ -1239,25 +1244,28 @@ weighted_median <- function(x, weights) {
   x[sorted][which(cumulated >= sum(weights) / 2 * (1 - 1e-12))[1L]]
 }
 
-#' Warn that the sparse weights of a k-means start at random
+#' Warn that the sparse weights of a k-means have few random starts
 #'
-#' The warning is shown once every eight hours (advice of the user,
-#' 2026-12-24): the selection of the variables by a map is more reliable.
+#' Each start may select other variables, and the best of several starts
+#' keeps fewer noise variables. In the study of #231, the clusters of the
+#' variables kept improved up to five starts (decision of the user,
+#' 2026-12-24: warn below five starts).
 #'
+#' @param n_init the number of random starts.
 #' @param call the environment of the call, for the warning message.
 #' @returns `NULL`, invisibly.
 #' @noRd
-warn_kmeans_sparse <- function(call = rlang::caller_env()) {
+warn_few_sparse_starts <- function(n_init, call = rlang::caller_env()) {
+  starts <- "The best of {n_init} starts"
+  if (n_init == 1L) {
+    starts <- "A single start"
+  }
   cli::cli_warn(
-    c("The sparse weights of a k-means start from random prototypes",
-      "i" = "They may keep noise variables, or leave out variables that
-        separate the clusters.",
-      "i" = "When noise variables are suspected, select the variables with
-        a map first ({.fn som_model} with the same algorithm), then cluster
-        the variables it keeps."
+    c("The sparse weights of a k-means need several random starts",
+      "x" = paste(starts, "may keep noise variables."),
+      "i" = "Use at least 5 starts ({.arg n_init}), 10 by default."
     ),
-    class = "yasomi_warning_random_sparse", call = call,
-    .frequency = "regularly", .frequency_id = "yasomi_kmeans_sparse"
+    class = "yasomi_warning_random_sparse", call = call
   )
   invisible(NULL)
 }

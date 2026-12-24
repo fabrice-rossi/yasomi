@@ -745,9 +745,9 @@ given by `fortify()` methods and by functions returning data frames.
   `som_adaptive(sparse = TRUE)`, which leave out the variables that its
   clusters do not separate more than chance (#231). The best of its starts
   selects the variables, then a k-means of the variables kept, with equal
-  weights, is fitted from new starts. As a k-means starts at random, its
-  selection is less reliable than that of a map: `fit()` says so in a
-  warning shown once every eight hours.
+  weights, is fitted from new starts. The best of several starts keeps
+  fewer noise variables: `fit()` warns when the sparse weights have fewer
+  than five random starts.
 * A k-means is described as a map (#224): `describe_units()`,
   `variable_importance()`, `som_association()`, `som_impute()`,
   `prototype_distances()`, `super_cluster()` and `project_graph()` accept

@@ -91,11 +91,8 @@ test_that("without the refit, a k-means keeps its sparse weights (#231)", {
 test_that("the starts of a sparse k-means are compared before the refit (#231)", {
   d <- sparse_kmeans_data()
   model <- kmeans_model(3, n_init = 6, algorithm = sparse_algorithm())
-  rlang::reset_warning_verbosity("yasomi_kmeans_sparse")
-  expect_warning(
-    km <- withr::with_seed(5, fit(model, d$X)),
-    class = "yasomi_warning_random_sparse"
-  )
+  # the warnings of the starts are muffled
+  expect_no_warning(km <- withr::with_seed(5, fit(model, d$X)))
   # the same starts of the selection, one by one, without the refit
   single <- update(model,
     n_init = 1, algorithm = sparse_algorithm(refit = FALSE)
@@ -120,20 +117,27 @@ test_that("the starts of a sparse k-means are compared before the refit (#231)",
   )
 })
 
-test_that("the warning of a sparse k-means is shown once (#231)", {
+test_that("a sparse k-means warns about few random starts (#231)", {
   d <- sparse_kmeans_data()
-  model <- kmeans_model(3, n_init = 2, algorithm = sparse_algorithm())
-  rlang::reset_warning_verbosity("yasomi_kmeans_sparse")
-  expect_snapshot(km <- withr::with_seed(5, fit(model, d$X)))
-  # not again within eight hours, nor for each start
-  expect_no_warning(withr::with_seed(5, fit(model, d$X)))
-  rlang::reset_warning_verbosity("yasomi_kmeans_sparse")
+  model <- kmeans_model(3, n_init = 4, algorithm = sparse_algorithm())
+  # once for the fit, not for each start
+  expect_snapshot({
+    km <- withr::with_seed(5, fit(model, d$X))
+    km <- withr::with_seed(5, fit(update(model, n_init = 1), d$X))
+  })
   expect_warning(
     withr::with_seed(5, fit(model, d$X)),
     class = "yasomi_warning_random_sparse"
   )
-  # given prototypes are not random
-  rlang::reset_warning_verbosity("yasomi_kmeans_sparse")
+  # also without the refit
+  expect_warning(
+    withr::with_seed(5, fit(
+      update(model, algorithm = sparse_algorithm(refit = FALSE)), d$X
+    )),
+    class = "yasomi_warning_random_sparse"
+  )
+  # five starts are enough, and given prototypes are not random
+  expect_no_warning(withr::with_seed(5, fit(update(model, n_init = 5), d$X)))
   expect_no_warning(fit(update(model, init = d$centres), d$X))
 })
 
