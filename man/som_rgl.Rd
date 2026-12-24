@@ -3,6 +3,7 @@
 \name{som_rgl}
 \alias{som_rgl}
 \alias{som_rgl.som_fit}
+\alias{som_rgl.gtm_fit}
 \title{3D displays of a self-organising map with rgl}
 \usage{
 som_rgl(object, ...)
@@ -18,11 +19,22 @@ som_rgl(object, ...)
   sigma = 0.3,
   ...
 )
+
+\method{som_rgl}{gtm_fit}(
+  object,
+  type = "surface",
+  values = NULL,
+  observations = TRUE,
+  contours = TRUE,
+  relief = NULL,
+  base = 0,
+  ...
+)
 }
 \arguments{
 \item{object}{a fitted map, an object of class \code{"som_fit"} (see \code{\link[=fit]{fit()}}).}
 
-\item{...}{arguments of the methods; not used by the method for fitted
+\item{...}{arguments of the methods; not used by the methods for fitted
 maps.}
 
 \item{type}{the display: \code{"surface"} (see Details).}
@@ -45,7 +57,7 @@ without base. Not used on a sphere, a cylinder or a torus.}
 
 \item{sigma}{the standard deviation of the Gaussian kernel that smooths
 the distances between neighbouring prototypes, in unit spacings (0.3
-by default, see \code{\link[=distance_surface]{distance_surface()}}).}
+by default, see \code{\link[=distance_surface]{distance_surface()}}); a GTM has none.}
 }
 \value{
 Invisibly, a list of the identifiers of the objects of the scene
@@ -100,6 +112,15 @@ ridges along the normals of the surface, \code{relief} times the radius of
 the tube on the highest ridge. A ring (a single row) keeps the flat
 landscape.
 
+The landscape of a generative topographic mapping (see
+\code{\link[=fit.gtm_model]{fit.gtm_model()}}) is that of its magnification factors (see
+\code{\link[=magnification]{magnification()}}), as a GTM has no u-matrix: the ridges are the regions
+that the mapping stretches, where the data are sparse, between the
+groups of close observations. The colours and the relief follow the
+logarithms of the factors, and the contour lines the bands of the
+\code{"magnification"} display of \link[=autoplot.gtm_fit]{autoplot()}. Each
+observation lies at its posterior mean (see \code{\link[=posterior_means]{posterior_means()}}).
+
 When \code{base} is positive, the landscape of a flat grid is a solid: walls
 go down from its edges to a flat bottom, \code{base} times the largest side
 of the grid below its lowest valley. Its surface is closed, its faces
@@ -137,6 +158,10 @@ som_rgl(globe, values = iris$Species)
 # a torus
 torus <- fit(som_model(som_grid(12, 8, wrap = "both")), X)
 som_rgl(torus, values = iris$Species)
+
+# the magnification factors of a GTM
+gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
+som_rgl(gtm, values = iris$Species)
 rgl::close3d()
 \dontshow{
 options(old)

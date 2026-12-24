@@ -165,7 +165,7 @@ test_that("the quality measures report missing data and norms", {
     kaski_lagus_error(nfit)
     quantisation_error(kfit, tcrossprod(data$train, data$test))
     quantisation_error(nfit, data$test[, 1:2])
-    quantisation_error(km, data$test)
+    quantisation_error(km, data$test[, 1:2])
   })
   expect_error(kaski_lagus_error(nfit), class = "yasomi_error_missing_data")
 })

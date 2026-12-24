@@ -31,7 +31,7 @@ neighbours.}
 
 \item{...}{additional arguments passed to
 \link[=predict.som_numeric]{predict()} with \code{new_data}: \code{new_data_norms} for
-a kernel map.}
+a kernel.}
 }
 \value{
 The error measure (a single number) of the map on the data used
@@ -98,7 +98,7 @@ Computer Science, Springer, pp. 809--814.
 
 Other quality measures:
 \code{\link[=distortion_decomposition]{distortion_decomposition()}},
-\code{\link[=quantisation_error.kmeans_fit]{quantisation_error.kmeans_fit()}},
+\code{\link[=quantisation_error]{quantisation_error()}},
 \code{\link[=som_energy]{som_energy()}},
 \code{\link[=som_reliability]{som_reliability()}},
 \code{\link[=topographic_error]{topographic_error()}},

@@ -49,6 +49,15 @@
 #' the tube on the highest ridge. A ring (a single row) keeps the flat
 #' landscape.
 #'
+#' The landscape of a generative topographic mapping (see
+#' [fit.gtm_model()]) is that of its magnification factors (see
+#' [magnification()]), as a GTM has no u-matrix: the ridges are the regions
+#' that the mapping stretches, where the data are sparse, between the
+#' groups of close observations. The colours and the relief follow the
+#' logarithms of the factors, and the contour lines the bands of the
+#' `"magnification"` display of [autoplot()][autoplot.gtm_fit()]. Each
+#' observation lies at its posterior mean (see [posterior_means()]).
+#'
 #' When `base` is positive, the landscape of a flat grid is a solid: walls
 #' go down from its edges to a flat bottom, `base` times the largest side
 #' of the grid below its lowest valley. Its surface is closed, its faces
@@ -81,8 +90,8 @@
 #'   without base. Not used on a sphere, a cylinder or a torus.
 #' @param sigma the standard deviation of the Gaussian kernel that smooths
 #'   the distances between neighbouring prototypes, in unit spacings (0.3
-#'   by default, see [distance_surface()]).
-#' @param ... arguments of the methods; not used by the method for fitted
+#'   by default, see [distance_surface()]); a GTM has none.
+#' @param ... arguments of the methods; not used by the methods for fitted
 #'   maps.
 #' @returns Invisibly, a list of the identifiers of the objects of the scene
 #'   (see [rgl::ids3d()]): `surface`, and `contours`, `observations` and
@@ -114,6 +123,10 @@
 #' # a torus
 #' torus <- fit(som_model(som_grid(12, 8, wrap = "both")), X)
 #' som_rgl(torus, values = iris$Species)
+#'
+#' # the magnification factors of a GTM
+#' gtm <- fit(gtm_model(som_grid(14, 10, topology = "hexagonal")), X)
+#' som_rgl(gtm, values = iris$Species)
 #' rgl::close3d()
 #' \dontshow{
 #' options(old)
@@ -137,8 +150,43 @@ som_rgl.som_fit <- function(object,
   rlang::check_dots_empty()
   ## the label must be taken before the argument is evaluated
   values_label <- argument_label(rlang::enquo(values))
-  type <- match.arg(type)
-  call <- rlang::current_env()
+  match.arg(type)
+  check_number(sigma, positive = TRUE)
+  rgl_display(
+    object, values, values_label, observations, contours, relief, base, sigma
+  )
+}
+
+#' @rdname som_rgl
+#' @export
+som_rgl.gtm_fit <- function(object,
+                            type = "surface",
+                            values = NULL,
+                            observations = TRUE,
+                            contours = TRUE,
+                            relief = NULL,
+                            base = 0,
+                            ...) {
+  rlang::check_dots_empty()
+  values_label <- argument_label(rlang::enquo(values))
+  match.arg(type)
+  rgl_display(
+    object, values, values_label, observations, contours, relief, base
+  )
+}
+
+#' Landscape of a fitted map in a scene of rgl
+#'
+#' @param object a fitted map.
+#' @param values,observations,contours,relief,base,sigma the arguments of
+#'   `som_rgl()`; `sigma` is not used by a GTM.
+#' @param values_label the title of the legend of `values`.
+#' @param call the environment of the call, for the error messages.
+#' @returns The identifiers of the objects of the scene, invisibly.
+#' @noRd
+rgl_display <- function(object, values, values_label, observations,
+                        contours, relief, base, sigma = 0.3,
+                        call = rlang::caller_env()) {
   check_flag(observations, call = call)
   check_flag(contours, call = call)
   sphere <- is_sphere(object$model$grid)
@@ -149,7 +197,6 @@ som_rgl.som_fit <- function(object,
     check_number(relief, call = call)
   }
   check_number(base, call = call)
-  check_number(sigma, positive = TRUE, call = call)
   rlang::check_installed("rgl", reason = "to draw 3D displays.")
   scene <- if (sphere) {
     globe_scene(object, values, relief, base, call, sigma)
@@ -248,18 +295,31 @@ landscape_scene <- function(object, values, relief, base, call, sigma) {
     ## of a base share the vertices of its edges, and would blur them
     mesh <- rgl::addNormals(mesh)
   }
-  radius <- 0.06
+  radius <- sphere_size(landscape$log, side)
   list(
     mesh = mesh,
     contours = mesh_contours(
       top, grid_triangles(length(surface$x), length(surface$y)), value,
-      landscape_levels(value)
+      landscape$levels
     ),
     positions = cbind(
       landscape$positions, elevation(landscape$height) + radius
     ),
     radius = radius, values = landscape$values, phi = -50, zoom = 0.8
   )
+}
+
+#' Radius of the spheres of the observations
+#'
+#' @param gtm whether the map is a GTM.
+#' @param extent the largest extent of the surface.
+#' @returns The radius, in unit spacings: the observations of a unit of a
+#'   self-organising map are spread within its cell; those of a GTM are at
+#'   their posterior means on a fine grid, and their size follows that of
+#'   the surface.
+#' @noRd
+sphere_size <- function(gtm, extent) {
+  if (gtm) 0.007 * extent else 0.06
 }
 
 #' Scene of the globe of the u-matrix of a sphere
@@ -295,13 +355,12 @@ globe_scene <- function(object, values, relief, base, call, sigma) {
   ## the normals of the vertices shade the globe smoothly, not face by face
   mesh <- rgl::addNormals(mesh)
   contours <- mesh_contours(
-    view(relief_mesh$points), globe$triangles, globe$value,
-    landscape_levels(globe$value)
+    view(relief_mesh$points), globe$triangles, globe$value, globe$levels
   )
   ## just above the surface
   contours$start <- 1.003 * contours$start
   contours$end <- 1.003 * contours$end
-  radius <- 0.06
+  radius <- sphere_size(globe$log, 2 * globe$radius)
   centres <- relief_mesh$elevation(globe$height, globe$positions) +
     radius * globe$positions
   list(
@@ -346,9 +405,10 @@ tube_scene <- function(object, values, relief, base, call, sigma) {
   lift <- 0.003 * tube$thickness
   contours <- mesh_contours(
     view(relief_mesh$points + lift * tube$normals), tube$triangles,
-    tube$value, landscape_levels(tube$value)
+    tube$value, tube$levels
   )
-  radius <- 0.06
+  sides <- apply(tube$vertices, 2, function(axis) diff(range(axis)))
+  radius <- sphere_size(tube$log, max(sides))
   centres <- relief_mesh$elevation(
     tube$height, tube$positions, tube$position_normals
   ) + radius * tube$position_normals

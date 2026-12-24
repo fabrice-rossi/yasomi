@@ -22,7 +22,8 @@
 \link[=som_girafe.som_fit]{som_girafe()} except \code{borders}: those of the
 displays, \code{link} (whose menu of the groups selects the observations of
 the super-clusters), \code{edit_groups} (whose editor starts from the
-super-clusters), \code{tooltip} and \code{glyph_size}.}
+super-clusters), \code{tooltip} and \code{glyph_size}; for a GTM, those of
+\link[=som_girafe.gtm_fit]{som_girafe()} except \code{borders}.}
 
 \item{ggplot}{whether to return the ggplot object, with the interactive
 layer, rather than the figure of ggiraph.}
@@ -37,6 +38,11 @@ This method of \code{\link[=som_girafe]{som_girafe()}} draws the displays of the
 borders of the super-clusters are drawn on the map, the cells of the
 \code{"hits"} display are filled by super-cluster (unless \code{fill} is given), and
 the tooltip of each unit gives its super-cluster as its group.
+}
+\details{
+The super-clusters of a generative topographic mapping are drawn by the
+displays of \code{\link[=som_girafe.gtm_fit]{som_girafe.gtm_fit()}}, the posterior means coloured by
+super-cluster by default (see \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}).
 }
 \examples{
 \dontshow{if (rlang::is_installed(c("ggplot2", "ggiraph"))) withAutoprint(\{ # examplesIf}

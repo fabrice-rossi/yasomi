@@ -139,8 +139,8 @@
 #' @param candidates for `"kmeans++"`, the number of observations drawn at
 #'   each step: 1 (default) for the original algorithm, more for the greedy
 #'   variant (see Details).
-#' @param prototypes a matrix of prototypes, one per row, or a fitted map,
-#'   whose prototypes are used.
+#' @param prototypes a matrix of prototypes, one per row, or a fitted map
+#'   or k-means clustering, whose prototypes are used.
 #' @param layout the coordinates of the observations in the plane, a
 #'   numeric matrix or data frame with two columns and one row per
 #'   observation, without missing values.
@@ -218,12 +218,13 @@ som_init_random <- function(
 #' @export
 som_init_given <- function(prototypes) {
   type <- NULL
-  if (inherits(prototypes, "som_fit")) {
+  if (inherits(prototypes, c("som_fit", "kmeans_fit"))) {
     type <- som_type(prototypes)
     prototypes <- prototypes$prototypes
   } else if (!(is.matrix(prototypes) && is.numeric(prototypes))) {
     cli::cli_abort(
-      c("{.arg prototypes} must be a numeric matrix or a fitted map",
+      c("{.arg prototypes} must be a numeric matrix, a fitted map or a
+         k-means clustering",
         "x" = "{.arg prototypes} is {.obj_type_friendly {prototypes}}."
       )
     )
@@ -285,7 +286,7 @@ as_som_init <- function(init, arg = rlang::caller_arg(init),
                         call = rlang::caller_env()) {
   if (inherits(init, "som_init")) {
     init
-  } else if (inherits(init, "som_fit") || is.matrix(init)) {
+  } else if (inherits(init, c("som_fit", "kmeans_fit")) || is.matrix(init)) {
     som_init_given(init)
   } else {
     cli::cli_abort(

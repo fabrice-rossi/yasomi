@@ -539,6 +539,15 @@ given by `fortify()` methods and by functions returning data frames.
   draws its responsibilities on the map, smoothed in the page. The
   component planes of `som_plotly()` show one variable at a time, chosen
   in a menu.
+* The super-clusters of a GTM are drawn by its own displays in `autoplot()`,
+  `som_plotly()` and `som_girafe()`: by default the posterior means of the
+  observations, coloured by super-cluster, over the magnification factors
+  with the borders of the super-clusters. They were drawn on the hit map
+  and the u-matrix of a SOM (#222).
+* `som_rgl()` of a GTM and the `"surface"` display of `som_plotly()` draw the
+  landscape of its magnification factors, on a logarithmic scale, with the
+  observations at their posterior means: a relief on a flat map, a tube on
+  a cylinder, a ring torus on a torus and a globe on a sphere (#222).
 * The component planes of a GTM take `planes` and `data`, as those of a
   SOM: a formula of training variables, drawn as the mapping, and of
   properties of the observations, drawn as the property landscapes of Lin
@@ -711,6 +720,11 @@ given by `fortify()` methods and by functions returning data frames.
   arguments `scaling`, `factors` and `ordered` of `som_model()`, and
   `fit()` of a k-means takes a formula. The prototype of a factor holds
   the frequencies of its levels in the cluster (#181).
+* The k-means behaves as the maps where it can (#221): `update()` changes a
+  `kmeans_model()`, `quantisation_error()` takes new data and other weights,
+  and a map or a k-means starts from a fitted k-means
+  (`som_init_given()`). `fit()` refuses a contingency table, whose raw
+  counts it clustered silently.
 * New `predict()`, `augment()`, `tidy()` and `glance()` methods for the
   k-means. `predict()` assigns new observations to the clusters, coding
   and scaling them as the training data. `augment()` and `tidy()` give the

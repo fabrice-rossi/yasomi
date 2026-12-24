@@ -237,7 +237,7 @@ observation_distances <- function(object, new_data = NULL, ..., what,
   if (is.null(object$data)) {
     abort_missing_data(paste(what, "without {.arg new_data}"), call = call)
   }
-  if (inherits(object, "som_kernel")) {
+  if (inherits(object, c("som_kernel", "kmeans_kernel"))) {
     sweep(-2 * object$cache$Kp, 2, object$cache$pnorms, "+") +
       diag(object$data)
   } else {

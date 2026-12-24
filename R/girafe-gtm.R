@@ -118,11 +118,7 @@ som_girafe.gtm_fit <- function(object,
   given <- given_arguments(
     c(gtm_display_arguments(), "tooltip", "glyph_size")
   )
-  tooltip <- tooltip_parts(tooltip, choices = gtm_tooltip_parts())
-  if (type %in% c("components", "means") && !("tooltip" %in% given)) {
-    ## each cell of each plane, and each observation, holds its own tooltip
-    tooltip <- setdiff(tooltip, "glyph")
-  }
+  tooltip <- gtm_girafe_tooltip(tooltip, type, "tooltip" %in% given)
   check_flag(ggplot)
   rlang::check_installed(c("ggplot2", "ggiraph"),
     reason = "to draw interactive displays."
@@ -142,6 +138,24 @@ som_girafe.gtm_fit <- function(object,
     return(plot)
   }
   ggiraph::girafe(ggobj = plot, options = som_girafe_options())
+}
+
+#' Parts of the tooltips of an interactive display of a GTM
+#'
+#' @param tooltip the `tooltip` argument of `som_girafe.gtm_fit()`.
+#' @param type the display.
+#' @param given whether the argument was given.
+#' @param call the environment of the call, for the error messages.
+#' @returns The parts: by default, no glyph in the displays that hold a
+#'   tooltip per cell of each plane, or per observation.
+#' @noRd
+gtm_girafe_tooltip <- function(tooltip, type, given,
+                               call = rlang::caller_env()) {
+  tooltip <- tooltip_parts(tooltip, gtm_tooltip_parts(), call)
+  if (type %in% c("components", "means") && !given) {
+    tooltip <- setdiff(tooltip, "glyph")
+  }
+  tooltip
 }
 
 #' Parts of the tooltips of the interactive displays of a GTM

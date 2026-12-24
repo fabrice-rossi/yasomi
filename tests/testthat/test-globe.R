@@ -49,7 +49,7 @@ test_that("the globe is a fine geodesic sphere turned to the map (#93)", {
   ## near 1)
   first <- !duplicated(map$unit)
   expect_true(all(angles[first] < 1e-7))
-  smooth <- globe_smoother(map)
+  smooth <- landscape_source(map, 0.3)$at
   expect_equal(globe$height, smooth(globe$positions %*% rotation))
 })
 
@@ -59,7 +59,7 @@ test_that("the u-matrix is smoothed over the sphere (#93, #206)", {
   ## close to the mean u-matrix at the units (the sides between their
   ## neighbours weigh about 6%)
   values <- u_matrix(map)$distance
-  at_units <- globe_smoother(map)(grid$sphere)
+  at_units <- landscape_source(map, 0.3)$at(grid$sphere)
   expect_lt(max(abs(at_units - values)), 0.1 * diff(range(values)))
   ## the Nadaraya-Watson estimator of the distances between neighbours, at
   ## the middles of their arcs
@@ -71,13 +71,13 @@ test_that("the u-matrix is smoothed over the sphere (#93, #206)", {
   sigma <- 0.25 * pi / grid$diam
   weights <- exp(-(2 - 2 * tcrossprod(points, middles)) / (2 * sigma^2))
   expect_equal(
-    globe_smoother(map, sigma = 0.25)(points),
+    landscape_source(map, 0.25)$at(points),
     drop(weights %*% distances) / rowSums(weights)
   )
   ## a constant u-matrix stays constant
   flat <- map
   flat$prototypes[] <- 1
-  expect_equal(globe_smoother(flat)(points), rep(0, nrow(points)))
+  expect_equal(landscape_source(flat, 0.3)$at(points), rep(0, nrow(points)))
 })
 
 test_that("the observations are spread on the sphere around their units", {

@@ -71,3 +71,33 @@
       ! `candidates` is only used by the "kmeans++" method
       x `method` is "partition".
 
+# update() changes a k-means specification (#221)
+
+    Code
+      update(model, 4)
+    Condition
+      Error in `update()`:
+      ! The arguments to change must be named
+      i For instance, `update(model, k = 4)`.
+    Code
+      update(model, centers = 4)
+    Condition
+      Error in `update()`:
+      ! The arguments to change must be arguments of `kmeans_model()`
+      x Unknown argument: `centers`.
+    Code
+      update(model, k = 0)
+    Condition
+      Error:
+      ! `k` must be a positive integer
+      x `k` is 0.
+
+# the k-means refuses a contingency table (#221)
+
+    Code
+      fit(kmeans_model(2), counts)
+    Condition
+      Error in `fit()`:
+      ! The k-means cannot cluster a contingency table
+      i Map its rows and its columns with `som_model()` (KORRESP), or give the counts of its rows as vectors, with `unclass()`.
+

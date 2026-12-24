@@ -7,7 +7,7 @@
 #'
 #' The globe is a geodesic sphere finer than the grid of the map, whose
 #' vertices carry the smooth u-matrix of the sphere (see
-#' `globe_smoother()`); the training observations are spread around their
+#' `landscape_source()`); the training observations are spread around their
 #' units. Everything is turned so that the centre of the map of the sphere
 #' (see [with_projection()]) is on the first axis and its north on the
 #' third one.
@@ -23,9 +23,11 @@
 #'   outwards; `value`, the smoothed u-matrix at each vertex; `radius`, the
 #'   radius of the sphere on which neighbouring units are at distance 1 on
 #'   average; `unit`, the unit of each training observation; `positions`,
-#'   their directions around their units; `height`, the smoothed u-matrix
-#'   at these directions; and `values`, checked (see
-#'   `check_observation_colours()`).
+#'   their directions (see `landscape_source()`); `height`, the smoothed
+#'   u-matrix at these directions; `values`, checked (see
+#'   `check_observation_colours()`); and `levels` and `log`, as those of
+#'   `landscape_data()`. For a GTM, the magnification factors take the place
+#'   of the u-matrix.
 #' @noRd
 globe_data <- function(object, values, call, sigma = 0.3) {
   grid <- object$model$grid
@@ -34,33 +36,19 @@ globe_data <- function(object, values, call, sigma = 0.3) {
     values <- check_observation_colours(values, length(unit), call)
   }
   radius <- grid$diam / pi
-  geodesic <- geodesic_points(min(6L * grid$subdivisions, 64L))
-  smooth <- globe_smoother(object, sigma)
-  positions <- spread_on_sphere(unit, grid$sphere, 0.35 / radius)
+  source <- landscape_source(object, sigma, call)
+  finer <- if (source$log) 3L else 6L
+  geodesic <- geodesic_points(min(finer * grid$subdivisions, 64L))
+  value <- source$at(geodesic$points)
   turn <- t(grid$projection$rotation)
   list(
     vertices = geodesic$points %*% turn,
     triangles = outward_triangles(geodesic$points, geodesic$triangles),
-    value = smooth(geodesic$points), radius = radius, unit = unit,
-    positions = positions %*% turn, height = smooth(positions),
-    values = values
+    value = value, radius = radius, unit = unit,
+    positions = source$positions %*% turn,
+    height = source$at(source$positions), values = values,
+    levels = source$levels(value), log = source$log
   )
-}
-
-#' Smoother of the u-matrix of a map on a sphere
-#'
-#' As for the smooth u-matrix of the map (see [distance_surface()]), the
-#' distances between neighbouring prototypes are smoothed on the sphere by
-#' a Gaussian kernel (see `edge_smoother()`).
-#'
-#' @param object a fitted map on a sphere.
-#' @param sigma the standard deviation of the kernel, in unit spacings, as
-#'   in [distance_surface()].
-#' @returns A function of a three-column matrix of points of the unit
-#'   sphere, which gives the smoothed u-matrix at these points.
-#' @noRd
-globe_smoother <- function(object, sigma = 0.3) {
-  edge_smoother(prototype_distances(object), sigma)
 }
 
 #' Positions of the observations around their units on a sphere

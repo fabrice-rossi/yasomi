@@ -96,7 +96,7 @@
       som_init_given(list())
     Condition
       Error in `som_init_given()`:
-      ! `prototypes` must be a numeric matrix or a fitted map
+      ! `prototypes` must be a numeric matrix, a fitted map or a k-means clustering
       x `prototypes` is an empty list.
     Code
       som_init_given(matrix(NA_real_, 12, 4))
@@ -397,10 +397,11 @@
       ! `new_data` must have one column per variable of the map
       x `new_data` has 2 columns, expected 4.
     Code
-      quantisation_error(km, data$test)
+      quantisation_error(km, data$test[, 1:2])
     Condition
       Error in `quantisation_error()`:
-      ! `quantisation_error()` cannot use new data with a k-means clustering
+      ! `new_data` must have one column per variable of the map
+      x `new_data` has 2 columns, expected 4.
 
 # negative squared dissimilarities give a warning
 

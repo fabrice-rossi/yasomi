@@ -116,8 +116,9 @@
 #'   increases the penalised log-likelihood by less than `tol` per
 #'   observation (per unit of weight).
 #' @param init the initialisation of the prototypes, as for [som_model()]:
-#'   an object created by [som_init_pca()], [som_init_random()] or
-#'   [som_init_given()], or a matrix of initial prototypes.
+#'   an object created by [som_init_pca()], [som_init_random()],
+#'   [som_init_layout()] or [som_init_given()], or a matrix of initial
+#'   prototypes.
 #' @param scaling the scaling of the variables before the fit, as for
 #'   [som_model()]: `"none"` (default), `"centre"` or `"unit_variance"`.
 #'   Dissimilarities and kernels take `"none"` or `"unit_variance"`, which
@@ -210,30 +211,10 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
 #'   name; `NULL` restores the default value of an argument.
 #' @export
 update.gtm_model <- function(object, ...) {
-  changes <- list(...)
-  if (length(changes) > 0L) {
-    if (is.null(names(changes)) || any(names(changes) == "")) {
-      cli::cli_abort(
-        c("The arguments to change must be named",
-          "i" = "For instance, {.code update(model, width = 2)}."
-        )
-      )
-    }
-    unknown <- setdiff(names(changes), names(formals(gtm_model)))
-    if (length(unknown) > 0L) {
-      cli::cli_abort(
-        c("The arguments to change must be arguments of {.fn gtm_model}",
-          "x" = "Unknown argument{?s}: {.arg {unknown}}."
-        )
-      )
-    }
-  }
-  args <- object$args
-  args[names(changes)] <- changes
-  args <- args[!vapply(args, is.null, logical(1))]
-  if (is.null(args$grid)) {
-    args$grid <- object$grid
-  }
+  args <- updated_arguments(
+    object$args, list(...), gtm_model, "gtm_model", "width = 2"
+  )
+  args$grid <- args$grid %||% object$grid
   rlang::exec(gtm_model, !!!args)
 }
 

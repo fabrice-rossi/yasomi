@@ -7,14 +7,6 @@
       ! `weights` must have one value per observation of `new_data`
       x `weights` has length 3, but there are 140 observations.
 
----
-
-    Code
-      quantisation_error(km, weights = d$weights)
-    Condition
-      Error in `quantisation_error()`:
-      ! `quantisation_error()` cannot use other weights with a k-means clustering
-
 # weights without new data replace those of the training data
 
     Code

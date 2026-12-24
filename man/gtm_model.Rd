@@ -41,8 +41,9 @@ increases the penalised log-likelihood by less than \code{tol} per
 observation (per unit of weight).}
 
 \item{init}{the initialisation of the prototypes, as for \code{\link[=som_model]{som_model()}}:
-an object created by \code{\link[=som_init_pca]{som_init_pca()}}, \code{\link[=som_init_random]{som_init_random()}} or
-\code{\link[=som_init_given]{som_init_given()}}, or a matrix of initial prototypes.}
+an object created by \code{\link[=som_init_pca]{som_init_pca()}}, \code{\link[=som_init_random]{som_init_random()}},
+\code{\link[=som_init_layout]{som_init_layout()}} or \code{\link[=som_init_given]{som_init_given()}}, or a matrix of initial
+prototypes.}
 
 \item{scaling}{the scaling of the variables before the fit, as for
 \code{\link[=som_model]{som_model()}}: \code{"none"} (default), \code{"centre"} or \code{"unit_variance"}.

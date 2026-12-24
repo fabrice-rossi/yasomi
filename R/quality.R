@@ -1,20 +1,21 @@
 #' Quantisation error of a self-organising map
 #'
 #' `quantisation_error()` computes the quantisation error of a fitted
-#' self-organising map on a data set: the mean of the squared distances
-#' between each observation and the prototype of its best matching unit. The
-#' distances are Euclidean distances for vector data, are given by the
-#' relational formula for dissimilarities and are computed in the feature
-#' space for kernels, so that the three definitions agree when the
-#' dissimilarities are Euclidean distances and the kernel is the linear one.
+#' self-organising map, or of a k-means clustering, on a data set: the mean
+#' of the squared distances between each observation and the prototype of
+#' its best matching unit, or of its cluster. The distances are Euclidean
+#' distances for vector data, are given by the relational formula for
+#' dissimilarities and are computed in the feature space for kernels, so
+#' that the three definitions agree when the dissimilarities are Euclidean
+#' distances and the kernel is the linear one.
 #'
 #' Without `new_data`, the result is the quantisation error at the end of the
 #' training, weighted by the weights of the observations: the last error of
-#' the `trace` component of a fitted map, or of the `errors` component of a
-#' k-means clustering (which does not handle new data nor other weights).
-#' With `new_data`, the best matching units are given by
+#' the `trace` component of a fitted map or of a k-means clustering. With
+#' `new_data`, the best matching units are given by
 #' [predict()][predict.som_numeric()], whose documentation describes the
-#' representation of new data for each type of map.
+#' representation of new data for each type of map, and the clusters by
+#' [predict()][predict.kmeans_numeric()].
 #'
 #' `weights` weights the observations of `new_data` or, without `new_data`,
 #' replaces the weights of the training observations, for instance to
@@ -33,7 +34,7 @@
 #'   training data are used).
 #' @param ... additional arguments passed to
 #'   [predict()][predict.som_numeric()] with `new_data`: `new_data_norms` for
-#'   a kernel map.
+#'   a kernel.
 #' @returns The quantisation error (a single number) of the map on the data
 #'   used to fit it if `new_data` is `NULL`, on `new_data` otherwise. With
 #'   `weights`, those data must have been kept in the fitted map, with
@@ -64,21 +65,41 @@ quantisation_error <- function(object, new_data = NULL, weights = NULL,
 #' @export
 quantisation_error.som_fit <- function(object, new_data = NULL,
                                        weights = NULL, ...) {
-  call <- rlang::current_env()
+  prototype_error(object, new_data, weights, ...)
+}
+
+#' @export
+quantisation_error.kmeans_fit <- function(object, new_data = NULL,
+                                          weights = NULL, ...) {
+  prototype_error(object, new_data, weights, ...)
+}
+
+#' Mean squared distance between observations and their prototypes
+#'
+#' @param object a fitted map or a k-means clustering.
+#' @param new_data,weights,... the arguments of `quantisation_error()`.
+#' @param call the environment of the call, for the error messages.
+#' @returns The quantisation error.
+#' @noRd
+prototype_error <- function(object, new_data, weights, ...,
+                            call = rlang::caller_env()) {
   if (is.null(new_data)) {
-    rlang::check_dots_empty()
+    rlang::check_dots_empty(call = call)
     if (is.null(weights)) {
       return(object$trace$error[nrow(object$trace)])
     }
-    weights <- measure_weights(object, weights, NULL)
+    weights <- measure_weights(object, weights, NULL, call = call)
     distances <- observation_distances(object,
       what = "The quantisation error with {.arg weights}", call = call
     )
-    index <- cbind(seq_along(object$unit), object$unit)
+    unit <- fitted_units(object)
+    index <- cbind(seq_along(unit), unit)
     weighted_average(relational_keep_positive(distances[index]), weights)
   } else {
     units <- new_data_units(object, new_data, ..., call = call)
-    weights <- measure_weights(object, weights, new_data, nrow(units))
+    weights <- measure_weights(object, weights, new_data, nrow(units),
+      call = call
+    )
     weighted_average(units$.distance^2, weights)
   }
 }

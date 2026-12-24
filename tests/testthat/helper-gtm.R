@@ -89,3 +89,17 @@ naive_smooth <- function(map, values, points, sd) {
   })
   do.call(rbind, rows)
 }
+
+#' A GTM of the data of 50 iris flowers, with named observations
+#' @noRd
+landscape_gtm <- function(grid = som_grid(8, 6, topology = "hexagonal"), ...) {
+  data <- gtm_data()
+  rownames(data) <- paste0("flower ", seq_len(nrow(data)))
+  small_gtm(grid, data, ...)
+}
+
+#' The species of these flowers
+#' @noRd
+flower_groups <- function() {
+  iris$Species[seq(1, 150, by = 3)]
+}
