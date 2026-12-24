@@ -596,6 +596,9 @@ given by `fortify()` methods and by functions returning data frames.
   each new observation, besides its unit, as `augment()` does for the
   training observations. New observations of low log-likelihood are badly
   represented by the map (#157).
+* The smooth component planes of a GTM on a sphere no longer fail when
+  the posterior mass is nowhere below half its mean, so that nothing is
+  faded.
 
 ## Grids and preprocessing
 

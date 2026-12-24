@@ -887,12 +887,21 @@ fade_alpha <- function(density) {
 #' @param grid the spherical prior structure, with its projection.
 #' @returns The bands of the density below half its mean, clipped to the
 #'   outline of the map (see `sphere_contours()`), with a column `alpha`,
-#'   the opacity of the cover at the middle of the band.
+#'   the opacity of the cover at the middle of the band; no row when the
+#'   density is nowhere below half its mean on the map.
 #' @noRd
 fade_bands <- function(surface, grid) {
   breaks <- seq(0, 0.5, by = 0.05)
   breaks[1] <- -1
-  bands <- sphere_contours(surface, grid, "value1", breaks)
+  scarce <- any(surface$value1[surface$inside] < 0.5)
+  bands <- if (scarce) sphere_contours(surface, grid, "value1", breaks)
+  if (is.null(bands)) {
+    ## nothing to fade: an empty cover, which the layer draws as nothing
+    return(data.frame(
+      x = numeric(0), y = numeric(0), group = character(0),
+      subgroup = integer(0), alpha = numeric(0)
+    ))
+  }
   middles <- (pmax(breaks[-1] - 0.05, 0) + breaks[-1]) / 2
   bands$alpha <- fade_alpha(middles[as.integer(bands$level)])
   bands
