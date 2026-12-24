@@ -62,10 +62,20 @@ named as the variables, or one column per observation for
 dissimilarities and kernels (the coefficients of the prototypes being
 \eqn{\Phi W}{Phi W});
 \item \code{beta}: the inverse of the variance of the Gaussians, or of the
-squared scale of the Student distributions of a robust noise;
+squared scale of the Student distributions of a robust noise; with
+saliencies, the inverse of the mean of the variances of the
+variables, weighted by their saliencies;
 \item \code{nu} and \code{robust_weights}: with the robust noise of \code{\link[=gtm_robust]{gtm_robust()}},
 the degrees of freedom of the Student distributions and the robust
 weight of each observation, small for the outliers (\code{NULL}
+otherwise);
+\item \code{saliency}, \code{variances}, \code{common} and \code{saliency_history}: with the
+saliencies of \code{\link[=gtm_saliency]{gtm_saliency()}}, the saliency of each variable,
+named as the variables; the variance of the noise of each column
+of the data, in the units of the scaled data; a data frame with
+the \code{mean} and the \code{variance} of all the observations of each
+column, those of its common distribution; and a matrix of the
+saliencies at each E step, one row per row of \code{trace} (\code{NULL}
 otherwise);
 \item \code{dimension}: the dimension of the space of the data, the number of
 variables of vector data (see the section "Dissimilarities and
@@ -243,6 +253,20 @@ in the scale of the probabilities.
 }
 }
 
+\section{Saliency of the variables}{
+
+With \code{saliency} in \code{\link[=gtm_model]{gtm_model()}}, each variable has a variance of the
+noise of its own and a saliency, the probability that its values are
+related to the map: the feature saliency of Law, Figueiredo and Jain
+(2004), which Maniyar and Nabney (2006) applied to the GTM. A variable
+unrelated to the others gets a saliency close to 0
+and no longer shapes the map. \code{\link[=gtm_saliency]{gtm_saliency()}} describes the model, its
+estimation, what a saliency says and what it does not, and the outputs
+of the fitted map, which follow the model. The saliencies are for
+numerical variables with Gaussian noise: factors, a robust noise,
+principal coordinates, dissimilarities and kernels refuse them.
+}
+
 \section{Dissimilarities and kernels}{
 
 The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
@@ -353,6 +377,16 @@ model for the analysis and visualization of discrete data, \emph{IEEE
 Transactions on Pattern Analysis and Machine Intelligence}, 23(8),
 859--872, \doi{10.1109/34.946989}.
 
+Law, M. H. C., Figueiredo, M. A. T. and Jain, A. K. (2004)
+Simultaneous feature selection and clustering using mixture models,
+\emph{IEEE Transactions on Pattern Analysis and Machine Intelligence},
+26(9), 1154--1166, \doi{10.1109/TPAMI.2004.71}.
+
+Maniyar, D. M. and Nabney, I. T. (2006) Data visualization with
+simultaneous feature selection, \emph{IEEE Symposium on Computational
+Intelligence in Bioinformatics and Computational Biology},
+\doi{10.1109/CIBCB.2006.330985}.
+
 Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
 Visualisation of heterogeneous data with the generalised generative
 topographic mapping, in: \emph{Proceedings of the 6th International
@@ -368,6 +402,7 @@ Other GTM:
 \code{\link[=format.gtm_fit]{format.gtm_fit()}},
 \code{\link[=gtm_model]{gtm_model()}},
 \code{\link[=gtm_robust]{gtm_robust()}},
+\code{\link[=gtm_saliency]{gtm_saliency()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},

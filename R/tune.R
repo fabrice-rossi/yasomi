@@ -888,6 +888,8 @@ tune_label <- function(value) {
     paste0("batch (", value$annealing, robust, adaptive, ")")
   } else if (inherits(value, "gtm_robust")) {
     if (is.null(value$nu)) "Student" else paste0("Student (", value$nu, ")")
+  } else if (inherits(value, "gtm_saliency")) {
+    saliency_description(value)
   } else if (inherits(value, "som_online")) {
     "online"
   } else if (inherits(value, "som_median")) {
@@ -931,7 +933,8 @@ tune_axis_label <- function(name) {
     algorithm = "Algorithm", init = "Initialisation",
     run = "Initialisation run", basis = "Basis functions",
     width = "Width of the basis functions",
-    regularisation = "Regularisation", robust = "Robust noise"
+    regularisation = "Regularisation", robust = "Robust noise",
+    saliency = "Saliency of the variables"
   )
   if (name %in% names(labels)) unname(labels[name]) else name
 }

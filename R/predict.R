@@ -169,8 +169,9 @@ new_data_units <- function(object, new_data, ..., second_unit = FALSE,
     ))
   }
   new_data <- prepare_new_vectors(object, new_data, call = call)
-  if (is_multinomial(object)) {
-    ## the distances of the model of a generalised GTM
+  if (model_distances(object)) {
+    ## the distances of the model of a generalised GTM, or of a GTM with
+    ## saliencies
     return(assignment_frame(vector_distances(object, new_data), second_unit))
   }
   if (second_unit) {

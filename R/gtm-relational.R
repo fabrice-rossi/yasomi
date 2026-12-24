@@ -29,6 +29,7 @@
 #' @noRd
 gtm_fit_coefficients <- function(model, data, weights, keep_history, call) {
   type <- data_type(data)
+  check_saliency_data(model, type_description(type), call)
   if (model$scaling == "centre") {
     # nolint next: object_usage_linter. Used in a cli message.
     what <- type_description(type)

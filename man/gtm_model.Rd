@@ -17,7 +17,8 @@ gtm_model(
   factors = c("balanced", "raw", "standardised", "famd", "multinomial"),
   ordered = c("indicators", "integer"),
   dimension = NULL,
-  robust = FALSE
+  robust = FALSE,
+  saliency = FALSE
 )
 
 \method{update}{gtm_model}(object, ...)
@@ -73,6 +74,12 @@ number of variables.}
 distributions, whose heavy tails make the mapping robust to outliers
 (\code{TRUE} is \code{gtm_robust()}).}
 
+\item{saliency}{the role of the variables: \code{FALSE} (default) when they
+all count the same, \code{TRUE} or a specification made by
+\code{\link[=gtm_saliency]{gtm_saliency()}} for a variance of the noise per variable and its
+saliency, the probability that it is related to the map (\code{TRUE} is
+\code{gtm_saliency()}). For numerical variables with Gaussian noise.}
+
 \item{object}{a GTM specification, created by \code{gtm_model()}.}
 
 \item{...}{for \code{update()}, the arguments of \code{gtm_model()} to change, by
@@ -82,8 +89,10 @@ name; \code{NULL} restores the default value of an argument.}
 An object of class \code{"gtm_model"}, a list with components \code{grid},
 \code{basis} (the prior structure of the basis functions, the default one
 when \code{basis} is \code{NULL}), \code{width}, \code{regularisation}, \code{max_iter}, \code{tol},
-\code{init}, \code{scaling}, \code{factors}, \code{ordered}, \code{dimension} and \code{robust} (the
-specification of the robust noise, or \code{NULL} for Gaussians).
+\code{init}, \code{scaling}, \code{factors}, \code{ordered}, \code{dimension}, \code{robust} (the
+specification of the robust noise, or \code{NULL} for Gaussians) and
+\code{saliency} (the specification of the saliencies, or \code{NULL} without
+them).
 }
 \description{
 \code{gtm_model()} specifies a generative topographic mapping (GTM, Bishop,
@@ -225,13 +234,14 @@ Conference on Information Visualization Theory and Applications}, pp.
 }
 \seealso{
 \code{\link[=fit.gtm_model]{fit.gtm_model()}} to fit it, \code{\link[=gtm_robust]{gtm_robust()}} for its robust
-noise, \code{\link[=som_model]{som_model()}} for the
-self-organising map.
+noise, \code{\link[=gtm_saliency]{gtm_saliency()}} for the saliency of its variables,
+\code{\link[=som_model]{som_model()}} for the self-organising map.
 
 Other GTM:
 \code{\link[=fit.gtm_model]{fit.gtm_model()}},
 \code{\link[=format.gtm_fit]{format.gtm_fit()}},
 \code{\link[=gtm_robust]{gtm_robust()}},
+\code{\link[=gtm_saliency]{gtm_saliency()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},

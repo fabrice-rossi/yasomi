@@ -30,6 +30,8 @@ an object of class \code{"summary_gtm_fit"}.}
 vector. \code{summary()} returns an object of class \code{"summary_gtm_fit"}, a
 list with components \code{model}, \code{log_likelihood}, \code{aic}, \code{bic}, \code{beta},
 \code{nu} (the degrees of freedom of a robust noise, or \code{NULL}),
+\code{saliency} and \code{variances} (the saliencies of the variables and the
+variances of their noise, see \code{\link[=gtm_saliency]{gtm_saliency()}}, or \code{NULL}),
 \code{trace}, \code{converged}, \code{error} (the quantisation error), \code{n} (the
 number of observations), \code{empty} (the number of units with no
 observation), \code{type} (the type of the data: \code{"numerical"},
@@ -56,6 +58,7 @@ Other GTM:
 \code{\link[=fit.gtm_model]{fit.gtm_model()}},
 \code{\link[=gtm_model]{gtm_model()}},
 \code{\link[=gtm_robust]{gtm_robust()}},
+\code{\link[=gtm_saliency]{gtm_saliency()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},
