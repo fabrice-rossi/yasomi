@@ -211,3 +211,48 @@ batch_som_r <- function(somgrid, data, prototypes, weights, control) {
   }
   list(prototypes = prototypes, unit = classif, trace = tr$get())
 }
+
+#' Responsibilities and log-likelihood from squared distances
+#'
+#' R reference version of `distance_posterior()`, whose compiled code
+#' (`cpp_gtm_posterior()`, `src/gtm.cpp`) does the same operations in the
+#' same order.
+#'
+#' @inheritParams distance_posterior
+#' @returns The list of `distance_posterior()`.
+#' @noRd
+distance_posterior_r <- function(distances, beta, dimension, units,
+                                 nu = NULL, offsets = NULL, norms = NULL,
+                                 weights = NULL) {
+  if (!is.null(norms)) {
+    distances <- if (is.matrix(norms$columns)) {
+      (norms$rows + norms$columns) - 2 * distances
+    } else {
+      outer(norms$rows, norms$columns, "+") - 2 * distances
+    }
+  }
+  if (is.null(nu)) {
+    exponents <- -beta / 2 * pmax(distances, 0)
+  } else {
+    distances <- pmax(distances, 0)
+    exponents <- -(nu + dimension) / 2 * log1p(beta / nu * distances)
+    if (!is.null(offsets)) {
+      exponents <- exponents + offsets
+    }
+  }
+  modes <- max.col(exponents, ties.method = "first")
+  largest <- exponents[cbind(seq_len(nrow(exponents)), modes)]
+  responsibilities <- exp(exponents - largest)
+  sums <- rowSums(responsibilities)
+  responsibilities <- responsibilities / sums
+  if (!is.null(weights)) {
+    responsibilities <- responsibilities * weights
+  }
+  list(
+    responsibilities = responsibilities,
+    log_likelihood = largest + log(sums) - log(units) +
+      posterior_constant(beta, dimension, nu),
+    robust = if (!is.null(nu)) (nu + dimension) / (nu + beta * distances),
+    modes = modes
+  )
+}

@@ -7,10 +7,13 @@
 #' @param data a matrix of observations, with the same columns.
 #' @param weights the weights of the observations.
 #' @param threads the number of threads.
+#' @param start `NULL`, or a guess of the best matching unit of each
+#'   observation (from 1), from which its search starts: the result does
+#'   not depend on it, a good guess only shortens the search.
 #' @returns As `bmu()`.
 #' @noRd
-cpp_bmu <- function(prototypes, data, weights, threads = 1L) {
-    .Call(`_yasomi_cpp_bmu`, prototypes, data, weights, threads)
+cpp_bmu <- function(prototypes, data, weights, threads = 1L, start = NULL) {
+    .Call(`_yasomi_cpp_bmu`, prototypes, data, weights, threads, start)
 }
 
 #' Best matching units of vector data with Heskes' rule (compiled version)
@@ -48,6 +51,41 @@ cpp_second_bmu <- function(prototypes, data, threads = 1L) {
 #' @noRd
 cpp_cross_distances <- function(x, y, threads = 1L) {
     .Call(`_yasomi_cpp_cross_distances`, x, y, threads)
+}
+
+#' Responsibilities of the units of a GTM (compiled version)
+#'
+#' The same operations in the same order as `distance_posterior_r()`, in
+#' parallel over chunks of observations handled independently, so that
+#' the result does not depend on the number of threads.
+#'
+#' @param values the squared distances between the observations and the
+#'   prototypes (observations x units), or their inner products when
+#'   `row_norms` is given: the squared distances are then the sums of the
+#'   norms minus twice the products.
+#' @param row_norms `NULL`, or the squared norms of the observations.
+#' @param column_norms `NULL`, or the squared norms of the prototypes: one
+#'   per unit, or one per observation and unit (observations x units).
+#' @param beta the inverse of the variance of the Gaussians, or of the
+#'   squared scale of the Student distributions.
+#' @param dimension the dimension of the space of the data, a number or
+#'   one per observation (used with Student noise only).
+#' @param nu `NULL` for Gaussian noise, or the degrees of freedom of the
+#'   Student distributions.
+#' @param offsets `NULL`, or the logarithms of what multiplies the
+#'   density of the noise (observations x units, Student noise only).
+#' @param weights `NULL`, or the weights of the observations, which then
+#'   multiply their responsibilities.
+#' @param threads the number of threads.
+#' @returns A list with components `responsibilities` (observations x
+#'   units, with the names of `values`), `largest` (the largest exponent
+#'   of each observation), `sums` (the sum of the exponentials of the
+#'   exponents minus the largest one), `modes` (the first unit of largest
+#'   exponent of each observation, from 1) and `robust` (`NULL`, or with
+#'   Student noise the factors of the precision of the noise).
+#' @noRd
+cpp_gtm_posterior <- function(values, row_norms, column_norms, beta, dimension, nu, offsets, weights, threads = 1L) {
+    .Call(`_yasomi_cpp_gtm_posterior`, values, row_norms, column_norms, beta, dimension, nu, offsets, weights, threads)
 }
 
 #' Online SOM training with a single radius (compiled version)

@@ -710,6 +710,10 @@ given by `fortify()` methods and by functions returning data frames.
   under the permutations of its test, for every map: an association is
   read against it, as many small groups explain much of the variance of
   any variable (#230).
+* The E step of a GTM is compiled and uses the threads of the option
+  `yasomi.threads` (#230): the fitted maps are the same, to the last
+  digit, and a fit to 5000 observations of 50 variables on 720 latent
+  points takes 5.4 s instead of 8.7 s on one thread, 3.6 s on four.
 
 ## Grids and preprocessing
 

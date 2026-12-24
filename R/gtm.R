@@ -1426,7 +1426,9 @@ vector_space <- function(data, weights) {
       prototypes
     },
     assign = function(prototypes, expectation) {
-      bmu(prototypes, data, weights)
+      ## the search starts from the most probable units, which are almost
+      ## always the closest ones
+      bmu(prototypes, data, weights, start = expectation$modes)
     },
     targets = function(expectation, current) {
       expectation$rt + missing_part(expectation) * current
@@ -1542,8 +1544,9 @@ solve_regularised <- function(gram, targets, ridge) {
 #'   variables), `gd`, with missing values, the weighted sums of the
 #'   responsibilities of the observations in which each variable is
 #'   observed (units x variables), `sum_squares`, the weighted sum of the
-#'   squared norms of the (observed) data, and `log_likelihood`, the
-#'   weighted log-likelihood of the data. With Student noise, the
+#'   squared norms of the (observed) data, `log_likelihood`, the
+#'   weighted log-likelihood of the data, and `modes`, the most probable
+#'   unit of each observation. With Student noise, the
 #'   responsibilities of these sums are multiplied by the factors of the
 #'   precision (see `student_sums()`), and the list also has `plain`, the
 #'   sums `g` and `gd` of the responsibilities alone (with missing values),
@@ -1563,12 +1566,19 @@ gtm_expectation <- function(centred, observed, prototypes, beta, weights,
   robust_weights <- if (student) double(n)
   nu_sum <- 0
   sum_squares <- 0
+  modes <- integer(n)
   for (block in observation_blocks(n, units)) {
     data <- centred[block, , drop = FALSE]
     mask <- if (!is.null(observed)) observed[block, , drop = FALSE] * 1
-    posterior <- gtm_posterior(data, mask, prototypes, beta, nu)
-    weighted <- posterior$responsibilities * weights[block]
+    ## the responsibilities of Gaussian noise come multiplied by the
+    ## weights; those of Student noise are also needed without them
+    posterior <- gtm_posterior(data, mask, prototypes, beta, nu,
+      weights = if (!student) weights[block]
+    )
+    modes[block] <- posterior$modes
+    weighted <- posterior$responsibilities
     if (student) {
+      weighted <- weighted * weights[block]
       if (!is.null(plain)) {
         plain$g <- plain$g + colSums(weighted)
         plain$gd <- plain$gd + crossprod(weighted, mask)
@@ -1595,7 +1605,7 @@ gtm_expectation <- function(centred, observed, prototypes, beta, weights,
   list(
     g = g, rt = rt, gd = gd, sum_squares = sum_squares,
     log_likelihood = log_likelihood, plain = plain,
-    robust_weights = robust_weights, nu_sum = nu_sum
+    robust_weights = robust_weights, nu_sum = nu_sum, modes = modes
   )
 }
 
@@ -1621,22 +1631,28 @@ observation_blocks <- function(n, units) {
 #' @param beta the inverse of the variance of the Gaussians.
 #' @param nu `NULL` for Gaussian noise, or the degrees of freedom of the
 #'   Student distributions.
+#' @param weights `NULL`, or the weights of the observations, which then
+#'   multiply their responsibilities.
 #' @returns The list of `distance_posterior()`, the densities being those
 #'   of the observed variables of each observation, plus `dimension`, their
-#'   number (a single number without missing values).
+#'   number (a single number without missing values). The squared
+#'   distances are the squared norms of the observations and of the
+#'   prototypes minus twice their inner products, put together by the
+#'   compiled code.
 #' @noRd
-gtm_posterior <- function(data, observed, prototypes, beta, nu = NULL) {
+gtm_posterior <- function(data, observed, prototypes, beta, nu = NULL,
+                          weights = NULL) {
   squares <- prototypes^2
   if (is.null(observed)) {
-    distances <- outer(rowSums(data^2), rowSums(squares), "+")
+    norms <- rowSums(squares)
     dimension <- ncol(data)
   } else {
-    distances <- rowSums(data^2) + tcrossprod(observed * 1, squares)
+    norms <- tcrossprod(observed * 1, squares)
     dimension <- rowSums(observed)
   }
-  distances <- distances - 2 * tcrossprod(data, prototypes)
   posterior <- distance_posterior(
-    distances, beta, dimension, nrow(prototypes), nu
+    tcrossprod(data, prototypes), beta, dimension, nrow(prototypes), nu,
+    norms = list(rows = rowSums(data^2), columns = norms), weights = weights
   )
   posterior$dimension <- dimension
   posterior
@@ -1658,36 +1674,50 @@ gtm_posterior <- function(data, observed, prototypes, beta, nu = NULL) {
 #'   of the noise of each observation at each unit (observations x units):
 #'   the probabilities of the levels of the factors of a generalised GTM
 #'   with Student noise.
+#' @param norms `NULL`, or a list with the squared norms of the
+#'   observations (`rows`) and of the prototypes (`columns`: one per unit,
+#'   or a matrix, observations x units): `distances` then holds the inner
+#'   products of the observations and the prototypes, and the squared
+#'   distances are the sums of the norms minus twice the products.
+#' @param weights `NULL`, or the weights of the observations, which then
+#'   multiply their responsibilities.
 #' @returns A list with components `responsibilities` (observations x
-#'   units) and `log_likelihood` (the log-likelihood of each observation),
-#'   computed by the log-sum-exp of the exponents. With Student noise, also
+#'   units), `log_likelihood` (the log-likelihood of each observation),
+#'   computed by the log-sum-exp of the exponents, and `modes` (the first
+#'   most probable unit of each observation). With Student noise, also
 #'   `robust`: the expected factor of the precision of the noise of each
-#'   observation at each unit, (nu + dimension) / (nu + beta distance).
+#'   observation at each unit, (nu + dimension) / (nu + beta distance). The
+#'   compiled `cpp_gtm_posterior()` (`src/gtm.cpp`) computes them, with
+#'   the threads of the option `yasomi.threads`; `distance_posterior_r()`
+#'   is the R reference version.
 #' @noRd
 distance_posterior <- function(distances, beta, dimension, units,
-                               nu = NULL, offsets = NULL) {
-  if (is.null(nu)) {
-    exponents <- -beta / 2 * pmax(distances, 0)
-    constant <- dimension / 2 * log(beta / (2 * pi))
-  } else {
-    distances <- pmax(distances, 0)
-    exponents <- -(nu + dimension) / 2 * log1p(beta / nu * distances)
-    if (!is.null(offsets)) {
-      exponents <- exponents + offsets
-    }
-    constant <- lgamma((nu + dimension) / 2) - lgamma(nu / 2) +
-      dimension / 2 * log(beta / (nu * pi))
-  }
-  largest <- exponents[cbind(
-    seq_len(nrow(exponents)), max.col(exponents, ties.method = "first")
-  )]
-  responsibilities <- exp(exponents - largest)
-  sums <- rowSums(responsibilities)
-  list(
-    responsibilities = responsibilities / sums,
-    log_likelihood = largest + log(sums) - log(units) + constant,
-    robust = if (!is.null(nu)) (nu + dimension) / (nu + beta * distances)
+                               nu = NULL, offsets = NULL, norms = NULL,
+                               weights = NULL) {
+  posterior <- cpp_gtm_posterior(
+    distances, norms$rows, norms$columns, beta, as.double(dimension), nu,
+    offsets, weights, yasomi_threads()
   )
+  list(
+    responsibilities = posterior$responsibilities,
+    log_likelihood = posterior$largest + log(posterior$sums) - log(units) +
+      posterior_constant(beta, dimension, nu),
+    robust = posterior$robust, modes = posterior$modes
+  )
+}
+
+#' Constant of the log-likelihood of an observation under a GTM
+#'
+#' @inheritParams distance_posterior
+#' @returns The logarithm of the constant of the Gaussian or Student
+#'   density, a number or one per observation as `dimension`.
+#' @noRd
+posterior_constant <- function(beta, dimension, nu = NULL) {
+  if (is.null(nu)) {
+    return(dimension / 2 * log(beta / (2 * pi)))
+  }
+  lgamma((nu + dimension) / 2) - lgamma(nu / 2) +
+    dimension / 2 * log(beta / (nu * pi))
 }
 
 #' Report the fit of a GTM
