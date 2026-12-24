@@ -733,6 +733,94 @@ Latin America lies, and at the top middle, where the Middle East lies:
 Europe and Central Asia, whose high income countries hold the left of
 the map.
 
+## Factors and formulas
+
+[`fit()`](https://generics.r-lib.org/reference/fit.html) also takes a
+data frame with factors, or a formula and its data, as for a SOM (see
+[`vignette("mixed-data")`](https://fabrice-rossi.github.io/yasomi/articles/mixed-data.md)).
+Each factor is coded by the indicators of its levels, weighted as the
+argument `factors` of
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
+says, and `scaling` standardises the numerical variables. Here the
+region and the income group of the countries take part in the map, with
+the 19 indicators.
+
+``` r
+
+mixed <- cbind(complete[indicators], properties[c("region", "income")])
+mixed_gtm <- fit(gtm_model(grid, scaling = "unit_variance"), mixed)
+mixed_gtm
+#> 
+#> ── Generative topographic mapping ──
+#> 
+#> • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.
+#> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
+#> units, diameter 2.646, standard deviation 8.984 (width 1).
+#> • Regularisation: 0.001.
+#> • Scaling: centred variables of unit variance.
+#> • Factors coded by balanced indicators: region and income.
+#> • Training: EM algorithm, 178 iterations, converged.
+#> • Variance of the Gaussians: 0.1489.
+```
+
+A formula chooses and transforms the variables, as in
+`fit(model, ~ log(gdp_per_capita) + urban + region, countries)`.
+[`predict()`](https://rdrr.io/r/stats/predict.html),
+[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
+[`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+and [`logLik()`](https://rdrr.io/r/stats/logLik.html) take new countries
+as the training ones, in a data frame with the same variables.
+
+The component planes show one plane per variable. A numerical variable
+is drawn as before. A factor is drawn whole: the mapping gives the
+proportions of its levels at each place of the map, and the plane shows
+the main one, whose colour fades to white as its proportion decreases.
+The title of a factor gives the share of the variance of its indicators
+that the map explains.
+
+``` r
+
+autoplot(mixed_gtm,
+  type = "components",
+  variables = c("gdp_per_capita", "infant_mortality", "region", "income")
+) &
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+![Four smooth planes in two rows. GDP per capita (R squared 0.94)
+decreases from the left to the right of the map, infant mortality (0.91)
+increases. The region (0.61): Europe and Central Asia holds the left of
+the map at mid-height, the Middle East the top, Latin America the
+bottom, left of the middle, East Asia and the Pacific a pale patch in
+the centre and Sub-Saharan Africa the right; North America and South
+Asia appear nowhere. The income group (0.75) forms four vertical bands,
+from the high incomes on the left to the low ones along the right edge.
+The planes are faded at the bottom right and in an arc below the
+centre.](gtm_files/figure-html/factor-planes-1.png)
+
+The map keeps the layout of the first one, from the high incomes on the
+left to the low ones on the right, and the regions lie where their
+countries were. These planes are not the property landscapes of the
+first map, which counted the countries of each level around each place:
+the levels are now variables of the model, and the planes draw its
+mapping. North America, with two countries, and South Asia, with six,
+are the main level nowhere. The map explains the factors less well than
+most indicators: an indicator takes the values 0 and 1 only, which a
+smooth mapping with a Gaussian noise approximates. For the same reason,
+the proportions of the levels sum to one but can leave the interval from
+0 to 1, as those that
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives for the
+units:
+
+``` r
+
+proportions <- tidy(mixed_gtm)
+range(proportions[startsWith(names(proportions), "region_")])
+#> [1] -0.8842763  1.3035535
+```
+
+The planes clip them to this interval.
+
 ## Other prior structures
 
 Every prior structure of yasomi serves: along a direction that wraps (a

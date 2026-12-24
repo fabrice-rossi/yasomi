@@ -79,6 +79,7 @@ a kernel (Gisbrecht, Mokbel and Hammer, 2011; see the section
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  <span class="va">data</span>,</span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  keep_data <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -96,10 +97,17 @@ a kernel (Gisbrecht, Mokbel and Hammer, 2011; see the section
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>the data: a numeric matrix or data frame, the principal
+<dd><p>the data: a numeric matrix, a data frame (whose factors are
+coded, see the section "Factors and formulas"), the principal
 coordinates of vector data (see the section "Principal coordinates"),
 a <code>"dist"</code> object or a kernel matrix (see the section "Dissimilarities
 and kernels").</p></dd>
+
+
+<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
+<dd><p>an optional one-sided formula, the variables of <code>data</code> (a
+data frame) to which the mapping is fitted (see the section "Factors
+and formulas").</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -188,6 +196,39 @@ and each variable must have an observed value.</p>
 prototype, is the mode of its responsibilities: <code>unit</code> holds them, so
 that <a href="predict.som_numeric.html">predict()</a>, the quality measures and the
 displays of a self-organising map apply.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="factors-and-formulas">Factors and formulas<a class="anchor" aria-label="anchor" href="#factors-and-formulas"></a></h2>
+
+
+<p>As for a self-organising map (see <a href="fit.som_model.html">fit()</a>), <code>formula</code>,
+a one-sided formula, chooses the variables of a data frame and
+transforms them (<code>~ log(gdp) + region</code>), without interactions, and the
+factors of the data, their character and logical columns included, are
+coded by the indicators of their levels. <code>factors</code> and <code>ordered</code> in
+<code><a href="gtm_model.html">gtm_model()</a></code> choose their coding, which sets the weight of a factor
+against the numerical variables (see the section "Factors" of
+<code><a href="som_model.html">som_model()</a></code>). The fitted mapping keeps the coding:
+<a href="predict.som_numeric.html">predict()</a>, <code><a href="responsibilities.html">responsibilities()</a></code>,
+<code><a href="responsibilities.html">posterior_means()</a></code> and <a href="logLik.gtm_fit.html">logLik()</a> take new data as
+the training data were given, a level unknown to the map being a
+missing value (with a warning of class <code>"yasomi_warning_novel_level"</code>).
+A missing factor is integrated out, as the other missing values.
+<a href="tidiers.html">augment()</a> and <a href="tidiers.html">tidy()</a> give the
+data and the prototypes in the units of the data, the factors decoded
+for the first.</p>
+<p>The Gaussian noise of the model is an approximation for the indicators,
+which only take two values: the log-likelihood is that of the coded
+data, to compare only between mappings of the same variables with the
+same coding. The mapping gives at each point of the latent space the
+proportions of the levels of a factor, the coordinates of its
+indicators with their coding undone (<a href="tidiers.html">tidy()</a> gives
+those of the units). The mapping is a linear combination of the basis
+functions: the proportions of the levels of a factor sum to 1 (without
+missing values), but they can leave the interval from 0 to 1 where the
+mapping extrapolates, away from the observations.
+<a href="autoplot.gtm_fit.html">autoplot()</a> draws one plane per variable, a factor
+by its main level.</p>
     </div>
     <div class="section level2">
     <h2 id="dissimilarities-and-kernels">Dissimilarities and kernels<a class="anchor" aria-label="anchor" href="#dissimilarities-and-kernels"></a></h2>

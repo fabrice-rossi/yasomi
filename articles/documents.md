@@ -202,7 +202,7 @@ reduction
 #> • 11268 observations, 29338 variables.
 #> • 50 coordinates, holding 5.95% of the variance.
 time[["elapsed"]]
-#> [1] 1.976
+#> [1] 3.144
 ```
 
 They hold a small share of the variance: the spectrum of documents is
@@ -427,7 +427,7 @@ gtm
 #> • Training: EM algorithm, 58 iterations, converged.
 #> • Variance of the Gaussians: 0.0008327.
 time[["elapsed"]]
-#> [1] 32.422
+#> [1] 46.789
 ```
 
 The GTM is a density: each message is spread over the latent points by

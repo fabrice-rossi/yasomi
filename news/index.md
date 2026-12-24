@@ -860,6 +860,40 @@ methods and by functions returning data frames.
   for the training observations. New observations of low log-likelihood
   are badly represented by the map
   ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)).
+- [`fit()`](https://generics.r-lib.org/reference/fit.html) fits a GTM to
+  a data frame with factors and to a formula, as it fits a SOM:
+  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
+  gains `factors` and `ordered`, the coding of the factors by weighted
+  indicators or integer codes.
+  [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
+  [`posterior_means()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+  and [`logLik()`](https://rdrr.io/r/stats/logLik.html) take new data as
+  the training data,
+  [`augment()`](https://generics.r-lib.org/reference/augment.html) gives
+  the variables as they were given and
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) the
+  proportions of the levels. The Gaussian noise of the model is an
+  approximation for the indicators: the proportions of the levels given
+  by the mapping sum to 1 but can leave the interval from 0 to 1
+  ([\#226](https://github.com/fabrice-rossi/yasomi/issues/226)).
+- The component planes of a GTM fitted with factors show one plane per
+  variable, as those of a SOM: a factor is drawn whole from the
+  proportions of its levels given by the mapping, as its main level, in
+  bars or with a plane per level (`form`), with the share of the
+  variance of its indicators that the map explains in its title.
+  `planes` mixes these variables with property landscapes, and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+  and
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  draw them too, the latter in cells.
+  [`vignette("gtm")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)
+  fits a GTM to the indicators, the region and the income group of the
+  countries
+  ([\#226](https://github.com/fabrice-rossi/yasomi/issues/226)).
+- The smooth component planes of a GTM on a sphere no longer fail when
+  the posterior mass is nowhere below half its mean, so that nothing is
+  faded.
 
 ### Grids and preprocessing
 
@@ -2138,8 +2172,10 @@ methods and by functions returning data frames.
     and without missing values, draws their posterior means, the
     posterior mass, the responsibilities, the magnification factors and
     the component planes, chooses the basis functions by the likelihood
-    of countries left out of the fit, and compares the GTM with the SOM
-    ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157));
+    of countries left out of the fit, compares the GTM with the SOM
+    ([\#157](https://github.com/fabrice-rossi/yasomi/issues/157)) and
+    fits a GTM to the indicators and two factors
+    ([\#226](https://github.com/fabrice-rossi/yasomi/issues/226));
   - [`vignette("gtm-explained")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md),
     new, builds a GTM step by step on data in the plane: its model of
     the density, its mapping and basis functions, its magnification

@@ -586,13 +586,74 @@ Europe and Central Asia, whose high income countries hold the left of
 the map.</p>
 </div>
 <div class="section level2">
+<h2 id="factors-and-formulas">Factors and formulas<a class="anchor" aria-label="anchor" href="#factors-and-formulas"></a>
+</h2>
+<p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> also takes a data frame with factors, or a formula
+and its data, as for a SOM (see <code><a href="../articles/mixed-data.html">vignette("mixed-data")</a></code>).
+Each factor is coded by the indicators of its levels, weighted as the
+argument <code>factors</code> of <code><a href="../reference/gtm_model.html">gtm_model()</a></code> says, and
+<code>scaling</code> standardises the numerical variables. Here the
+region and the income group of the countries take part in the map, with
+the 19 indicators.</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">complete</span><span class="op">[</span><span class="va">indicators</span><span class="op">]</span>, <span class="va">properties</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"region"</span>, <span class="st">"income"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">mixed_gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span><span class="op">)</span>, <span class="va">mixed</span><span class="op">)</span></span>
+<span><span class="va">mixed_gtm</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.</span></span>
+<span><span class="co">#&gt; • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3</span></span>
+<span><span class="co">#&gt; units, diameter 2.646, standard deviation <span style="color: #0000BB;">8.984</span> (width <span style="color: #0000BB;">1</span>).</span></span>
+<span><span class="co">#&gt; • Regularisation: <span style="color: #0000BB;">0.001</span>.</span></span>
+<span><span class="co">#&gt; • Scaling: centred variables of unit variance.</span></span>
+<span><span class="co">#&gt; • Factors coded by balanced indicators: <span style="color: #00BB00;">region</span> and <span style="color: #00BB00;">income</span>.</span></span>
+<span><span class="co">#&gt; • Training: EM algorithm, 178 iterations, converged.</span></span>
+<span><span class="co">#&gt; • Variance of the Gaussians: <span style="color: #0000BB;">0.1489</span>.</span></span></code></pre></div>
+<p>A formula chooses and transforms the variables, as in
+<code>fit(model, ~ log(gdp_per_capita) + urban + region, countries)</code>.
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code><a href="../reference/responsibilities.html">responsibilities()</a></code>,
+<code><a href="../reference/responsibilities.html">posterior_means()</a></code> and <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> take new
+countries as the training ones, in a data frame with the same
+variables.</p>
+<p>The component planes show one plane per variable. A numerical
+variable is drawn as before. A factor is drawn whole: the mapping gives
+the proportions of its levels at each place of the map, and the plane
+shows the main one, whose colour fades to white as its proportion
+decreases. The title of a factor gives the share of the variance of its
+indicators that the map explains.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">mixed_gtm</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"components"</span>,</span>
+<span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gdp_per_capita"</span>, <span class="st">"infant_mortality"</span>, <span class="st">"region"</span>, <span class="st">"income"</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">&amp;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, legend.box <span class="op">=</span> <span class="st">"vertical"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm_files/figure-html/factor-planes-1.png" class="r-plt" alt="Four smooth planes in two rows. GDP per capita (R squared 0.94) decreases from the left to the right of the map, infant mortality (0.91) increases. The region (0.61): Europe and Central Asia holds the left of the map at mid-height, the Middle East the top, Latin America the bottom, left of the middle, East Asia and the Pacific a pale patch in the centre and Sub-Saharan Africa the right; North America and South Asia appear nowhere. The income group (0.75) forms four vertical bands, from the high incomes on the left to the low ones along the right edge. The planes are faded at the bottom right and in an arc below the centre." width="100%"></p>
+<p>The map keeps the layout of the first one, from the high incomes on
+the left to the low ones on the right, and the regions lie where their
+countries were. These planes are not the property landscapes of the
+first map, which counted the countries of each level around each place:
+the levels are now variables of the model, and the planes draw its
+mapping. North America, with two countries, and South Asia, with six,
+are the main level nowhere. The map explains the factors less well than
+most indicators: an indicator takes the values 0 and 1 only, which a
+smooth mapping with a Gaussian noise approximates. For the same reason,
+the proportions of the levels sum to one but can leave the interval from
+0 to 1, as those that <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives for the units:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">proportions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">mixed_gtm</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">proportions</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">proportions</span><span class="op">)</span>, <span class="st">"region_"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] -0.8842763  1.3035535</span></span></code></pre></div>
+<p>The planes clip them to this interval.</p>
+</div>
+<div class="section level2">
 <h2 id="other-prior-structures">Other prior structures<a class="anchor" aria-label="anchor" href="#other-prior-structures"></a>
 </h2>
 <p>Every prior structure of yasomi serves: along a direction that wraps
 (a cylinder, a torus, a ring), the basis functions are periodic, and on
 a sphere they are centred on a coarser sphere. The posterior means are
 then circular means, or means on the sphere.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sphere</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_sphere.html">som_sphere</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">sphere</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -607,7 +668,7 @@ then circular means, or means on the sphere.</p>
 <p>The projection of the sphere cuts it along a meridian, here across
 the high income countries: <code><a href="../reference/with_projection.html">with_projection()</a></code> centres the
 map on the opposite meridian.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/with_projection.html">with_projection</a></span><span class="op">(</span><span class="va">sphere</span>, centre <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">income</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gtm_files/figure-html/sphere-means-1.png" class="r-plt" alt="The posterior means of the countries on a spherical GTM, drawn with the Equal Earth projection, coloured by their income group, over its magnification factors in grey bands: the high income countries in light regions, of small magnification, in the middle of the map, surrounded by the upper middle income ones, which also line the top and bottom edges, the lower middle and low income ones towards the left and right edges, which meet on the sphere, in darker regions." width="100%"></p>
 </div>
@@ -627,7 +688,7 @@ countries are embedded according to their distances. The Manhattan
 distances are not Euclidean: the doubly centred matrix of their squares
 has negative eigenvalues, the directions of negative squared length of
 the embedding, which the fit ignores.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">distances</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span>, method <span class="op">=</span> <span class="st">"manhattan"</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span></span>
 <span><span class="va">centring</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">n</span></span>
@@ -649,7 +710,7 @@ dimension of the indicators. <code>scaling = "unit_variance"</code>
 scales the distances as a whole, as the standardised indicators, and the
 fit warns that the relational formula gave negative squared distances,
 replaced by zero.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">manhattan</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="va">grid</span>, scaling <span class="op">=</span> <span class="st">"unit_variance"</span>, dimension <span class="op">=</span> <span class="fl">19</span><span class="op">)</span>, <span class="va">distances</span></span>
 <span><span class="op">)</span></span>
@@ -670,7 +731,7 @@ replaced by zero.</p>
 <span><span class="co">#&gt; • Variance of the Gaussians: <span style="color: #0000BB;">1.499</span>.</span></span></code></pre></div>
 <p>The displays of the posterior apply, side by side here without the
 magnification factors, whose units differ between the two distances:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">euclidean_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">gtm</span>, colour <span class="op">=</span> <span class="va">income</span>, background <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">ggtitle</a></span><span class="op">(</span><span class="st">"Euclidean"</span><span class="op">)</span></span>
 <span><span class="va">manhattan_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">manhattan</span>, colour <span class="op">=</span> <span class="va">income</span>, background <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>

@@ -23,6 +23,8 @@ gtm_model(
   tol = 1e-04,
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance"),
+  factors = c("balanced", "raw", "standardised", "famd"),
+  ordered = c("indicators", "integer"),
   dimension = NULL
 )
 
@@ -87,6 +89,14 @@ update(object, ...)
   whole (see the section "Dissimilarities and kernels" of
   [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
+- factors, ordered:
+
+  the coding of the factors and of the ordered factors of the data, as
+  for
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+  (see its section "Factors", and the section "Factors and formulas" of
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
+
 - dimension:
 
   for dissimilarities and kernels, the dimension of the space of the
@@ -110,7 +120,7 @@ update(object, ...)
 An object of class `"gtm_model"`, a list with components `grid`, `basis`
 (the prior structure of the basis functions, the default one when
 `basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`,
-`init`, `scaling` and `dimension`.
+`init`, `scaling`, `factors`, `ordered` and `dimension`.
 
 ## The model
 

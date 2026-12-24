@@ -93,6 +93,8 @@ self-organising map.</p>
 <span>  tol <span class="op">=</span> <span class="fl">1e-04</span>,</span>
 <span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
+<span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span><span class="op">)</span>,</span>
+<span>  ordered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indicators"</span>, <span class="st">"integer"</span><span class="op">)</span>,</span>
 <span>  dimension <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -151,6 +153,12 @@ scales them as a whole (see the section "Dissimilarities and kernels"
 of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p></dd>
 
 
+<dt id="arg-factors-ordered">factors, ordered<a class="anchor" aria-label="anchor" href="#arg-factors-ordered"></a></dt>
+<dd><p>the coding of the factors and of the ordered
+factors of the data, as for <code><a href="som_model.html">som_model()</a></code> (see its section "Factors",
+and the section "Factors and formulas" of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p></dd>
+
+
 <dt id="arg-dimension">dimension<a class="anchor" aria-label="anchor" href="#arg-dimension"></a></dt>
 <dd><p>for dissimilarities and kernels, the dimension of the
 space of the data, or <code>NULL</code> for the rank of their embedding in a
@@ -173,7 +181,7 @@ name; <code>NULL</code> restores the default value of an argument.</p></dd>
     <p>An object of class <code>"gtm_model"</code>, a list with components <code>grid</code>,
 <code>basis</code> (the prior structure of the basis functions, the default one
 when <code>basis</code> is <code>NULL</code>), <code>width</code>, <code>regularisation</code>, <code>max_iter</code>, <code>tol</code>,
-<code>init</code>, <code>scaling</code> and <code>dimension</code>.</p>
+<code>init</code>, <code>scaling</code>, <code>factors</code>, <code>ordered</code> and <code>dimension</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a></h2>

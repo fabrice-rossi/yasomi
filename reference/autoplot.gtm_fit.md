@@ -106,8 +106,9 @@ fortify(
   (default), the values computed or smoothed over the whole map (filled
   contours of the magnification factors), or `"cells"`, the values of
   the units in their cells (the magnification factors on a logarithmic
-  scale). For `"components"` with `planes`, also the form of the
-  factors: `"main"` (default), `"props"` or `"bars"` (see Details).
+  scale). For `"components"`, also the form of the factors, those of the
+  training data and those of `planes`: `"main"` (default), `"props"` or
+  `"bars"` (see Details).
 
 - observation:
 
@@ -186,13 +187,14 @@ returns a data frame (which does not depend on `borders`):
   in both forms, when the map keeps its data, a column `r_squared`, the
   share of the variance of the variable explained by the map, and with
   `fade = TRUE` a column `density`, the density of the observations
-  relative to its mean over the map. With `planes`, the columns of
+  relative to its mean over the map. With `planes`, and for a GTM fitted
+  with factors, the columns of
   [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)
   (`unit`, `x`, `y`, `group`, `variable`, `kind`, `value`, `relative`
   and `level`): the smooth planes give their nodes, `unit` and `group`
   missing, the main level of a factor its share in `value`; the cells
   and the bars give their polygons. `r_squared` is missing for the
-  planes of the levels of a factor;
+  planes of the levels of a factor that is not a training variable;
 
 - `"prototypes"` and `"projection"`: see
   [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md);
@@ -271,14 +273,28 @@ and Williams, 1997). The display is chosen by `type`:
   of the original variables (see the section "Principal coordinates" of
   [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
+  A GTM fitted with factors (see the section "Factors and formulas" of
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md))
+  draws one plane per variable, and `variables` then names the variables
+  of the data, not their columns. A factor is drawn whole, from the
+  proportions of its levels that the mapping gives at each place of the
+  map (the coordinates of its indicators, their coding undone): its main
+  level, the level of largest proportion, whose colour fades to white as
+  this proportion decreases. With `"bars"` in `form`, the proportions of
+  the levels at each unit are drawn as bars, and with `"props"` each
+  level has its own plane. The title of the plane of a factor gives the
+  share of the variance of its indicators, taken together as the map
+  codes them, that the map explains. The planes of several kinds are one
+  plot each, combined by patchwork (in Suggests).
+
   `planes`, a one-sided formula, chooses the planes, in its order, as
   for a self-organising map (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)):
   each term separated by `+` gives one plane or more. A training
-  variable shows the mapping, as above. Any other term is evaluated in
-  `data`, one row per training observation (by default the training data
-  of a GTM of vector data), and drawn as a property landscape (Lin et
-  al., 2018):
+  variable shows the mapping, as above, a factor of the training data
+  included. Any other term is evaluated in `data`, one row per training
+  observation (by default the training data of a GTM of vector data),
+  and drawn as a property landscape (Lin et al., 2018):
 
   - a term giving one number per observation, such as `log(gdp)`, gives
     the mean of these numbers at each unit, weighted by the

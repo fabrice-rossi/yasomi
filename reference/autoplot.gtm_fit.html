@@ -170,8 +170,9 @@ being skipped).</p></dd>
 (default), the values computed or smoothed over the whole map (filled
 contours of the magnification factors), or <code>"cells"</code>, the values of
 the units in their cells (the magnification factors on a logarithmic
-scale). For <code>"components"</code> with <code>planes</code>, also the form of the
-factors: <code>"main"</code> (default), <code>"props"</code> or <code>"bars"</code> (see Details).</p></dd>
+scale). For <code>"components"</code>, also the form of the factors, those of
+the training data and those of <code>planes</code>: <code>"main"</code> (default),
+<code>"props"</code> or <code>"bars"</code> (see Details).</p></dd>
 
 
 <dt id="arg-observation">observation<a class="anchor" aria-label="anchor" href="#arg-observation"></a></dt>
@@ -243,12 +244,13 @@ outside the map of a sphere; with <code>form = "cells"</code>, see
 column <code>r_squared</code>, the share of the variance of the variable
 explained by the map, and with <code>fade = TRUE</code> a column <code>density</code>, the
 density of the observations relative to its mean over the map. With
-<code>planes</code>, the columns of <code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code> (<code>unit</code>, <code>x</code>, <code>y</code>,
+<code>planes</code>, and for a GTM fitted with factors, the columns of
+<code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code> (<code>unit</code>, <code>x</code>, <code>y</code>,
 <code>group</code>, <code>variable</code>, <code>kind</code>, <code>value</code>, <code>relative</code> and <code>level</code>): the
 smooth planes give their nodes, <code>unit</code> and <code>group</code> missing, the main
 level of a factor its share in <code>value</code>; the cells and the bars give
 their polygons. <code>r_squared</code> is missing for the planes of the levels
-of a factor;</p></li>
+of a factor that is not a training variable;</p></li>
 <li><p><code>"prototypes"</code> and <code>"projection"</code>: see <code><a href="autoplot.som_fit.html">fortify.som_fit()</a></code>;</p></li>
 <li><p><code>"training"</code>: one row per iteration, with columns <code>iteration</code> and
 <code>log_likelihood</code>.</p></li>
@@ -310,10 +312,24 @@ density is the posterior mass of the units (see <code>"mass"</code>) smoothed
 over a unit spacing. A GTM of principal coordinates draws the planes
 of the original variables (see the section "Principal coordinates" of
 <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p>
+<p>A GTM fitted with factors (see the section "Factors and formulas" of
+<code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>) draws one plane per variable, and <code>variables</code> then
+names the variables of the data, not their columns. A factor is drawn
+whole, from the proportions of its levels that the mapping gives at
+each place of the map (the coordinates of its indicators, their
+coding undone): its main level, the level of largest proportion, whose
+colour fades to white as this proportion decreases. With <code>"bars"</code> in
+<code>form</code>, the proportions of the levels at each unit are drawn as bars,
+and with <code>"props"</code> each level has its own plane. The title of the
+plane of a factor gives the share of the variance of its indicators,
+taken together as the map codes them, that the map explains. The
+planes of several kinds are one plot each, combined by patchwork (in
+Suggests).</p>
 <p><code>planes</code>, a one-sided formula, chooses the planes, in its order, as
 for a self-organising map (see <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>): each term
 separated by <code>+</code> gives one plane or more. A training variable shows
-the mapping, as above. Any other term is evaluated in <code>data</code>, one row
+the mapping, as above, a factor of the training data included. Any
+other term is evaluated in <code>data</code>, one row
 per training observation (by default the training data of a GTM of
 vector data), and drawn as a property landscape (Lin et al., 2018):</p><ul><li><p>a term giving one number per observation, such as <code>log(gdp)</code>, gives
 the mean of these numbers at each unit, weighted by the
