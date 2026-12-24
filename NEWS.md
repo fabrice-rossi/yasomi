@@ -693,7 +693,13 @@ given by `fortify()` methods and by functions returning data frames.
     of their units. The super-cluster of an observation is its most
     probable one, which is not always that of its most probable unit: in
     `predict()` (with the new column `.probability`), `summary()`,
-    `describe_units()` and the colours of the posterior means.
+    `describe_units()` and the colours of the posterior means;
+  - `som_reliability()` takes a `gtm_model`: two observations are
+    neighbours when their posterior means are at most `radius` apart in
+    the latent space (a tenth of the diameter of the grid by default),
+    and the mean log-likelihood in and out of the bag is measured beside
+    the quantisation error. Its `"stability"` display draws the posterior
+    means coloured by the stability of the observations.
 * `som_association()` has a new column `chance`, the mean association
   under the permutations of its test, for every map: an association is
   read against it, as many small groups explain much of the variance of

@@ -26,7 +26,8 @@ som_reliability(
 \method{print}{som_reliability}(x, ...)
 }
 \arguments{
-\item{model}{the specification of the map, created by \code{\link[=som_model]{som_model()}}, or
+\item{model}{the specification of the map, created by \code{\link[=som_model]{som_model()}} or
+\code{\link[=gtm_model]{gtm_model()}} (see the section "Generative topographic mapping"), or
 of a k-means, created by \code{\link[=kmeans_model]{kmeans_model()}} (see the section
 "k-means").}
 
@@ -39,7 +40,8 @@ or a kernel matrix.}
 \item{weights}{optional weights of the observations, as for \code{\link[=fit]{fit()}}.}
 
 \item{radius}{the largest distance on the grid between the units of two
-observations that are neighbours.}
+observations that are neighbours; for a GTM, between their posterior
+means (by default a tenth of the diameter of the grid).}
 
 \item{clusters}{\code{NULL} (default) or a function that groups the units of a
 fitted map into super-clusters: it takes a fitted map and returns an
@@ -48,7 +50,8 @@ or a vector with the super-cluster of each unit.}
 
 \item{measures}{the errors computed on the bootstrap maps: one or more
 of \code{"quantisation_error"}, \code{"topographic_error"} and
-\code{"kaski_lagus_error"} (default, all of them).}
+\code{"kaski_lagus_error"} (default, all of them); for a GTM, see its
+section.}
 
 \item{diagonals}{whether the diagonal units of a rectangular grid are
 neighbours, for the topographic error and the error of Kaski and Lagus
@@ -193,6 +196,39 @@ clusters by the stabilities of their clusters: a cluster of stability
 below 0.5 is not found again in the samples.
 }
 
+\section{Generative topographic mapping}{
+
+With a specification created by \code{\link[=gtm_model]{gtm_model()}}, the observations are
+placed at their posterior means (see \code{\link[=posterior_means]{posterior_means()}}), which use all
+their responsibilities, where a self-organising map places them on
+their units:
+\itemize{
+\item two observations are neighbours when their posterior means are at
+most \code{radius} apart in the latent space, in spacings of the latent
+grid (between the nearest copies along a direction that wraps, along
+the great circle on a sphere). By default, \code{radius} is a tenth of the
+diameter of the grid: the grid of a GTM is much finer than that of a
+self-organising map, and a radius of 1 would leave almost no
+neighbours;
+\item the probability that two observations are neighbours by chance is the
+proportion of the pairs of observations that are neighbours on each
+map, as for a self-organising map;
+\item \code{measures} are \code{"log_likelihood"}, the mean log-likelihood of the
+observations (see \link[=logLik.gtm_fit]{logLik()}), and
+\code{"quantisation_error"} by default; \code{"topographic_error"} and
+\code{"kaski_lagus_error"} on request. A GTM whose log-likelihood falls out
+of the bag fits the sample rather than the data;
+\item the super-cluster of an observation is its most probable one (see
+\link[=predict.som_super_cluster]{predict()}).
+}
+
+The reference map gives the warnings of \link[=fit.gtm_model]{fit()}; those
+of the bootstrap maps are not shown. The result has class
+\code{"gtm_reliability"} before \code{"som_reliability"}, and \code{glance()} gives the
+columns \code{log_likelihood}, \code{log_likelihood_in_bag} and
+\code{log_likelihood_out_of_bag} before those of the errors.
+}
+
 \examples{
 X <- scale(iris[1:4])
 model <- som_model(som_grid(6, 5, topology = "hexagonal"))
@@ -206,6 +242,9 @@ glance(reliability)
 
 # the stability of the clusters of a k-means
 som_reliability(kmeans_model(3), X, n_boot = 20)
+
+# a generative topographic mapping
+som_reliability(gtm_model(som_grid(14, 10)), X, n_boot = 10)
 }
 \references{
 de Bodt, E., Cottrell, M. and Verleysen, M. (2002)
