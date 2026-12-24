@@ -1,6 +1,7 @@
 ## Component planes of a GTM chosen by a formula (#157): `planes = ~ ...`
 ## of the "components" display of autoplot.gtm_fit(). A training variable
-## shows the mapping, as the component planes; any other term is evaluated
+## shows the mapping, as the component planes, a factor through the
+## proportions of its levels (#226); any other term is evaluated
 ## on the training observations and drawn as a property landscape (Gaspar
 ## et al. 2013, Lin et al. 2018): the means of the observations weighted by
 ## the responsibilities of the units, or the proportions of the levels of a
@@ -14,6 +15,9 @@
 #' @param options the options of the display (`planes`, `data`,
 #'   `new_data`, `form`, `common_scale`, `order` and `fade`).
 #' @param call the environment of the call, for the error messages.
+#' @param terms `NULL` for the terms of `options$planes`, or the terms
+#'   themselves: the variables of a map fitted with factors, whose planes
+#'   are drawn without a formula.
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`),
 #'   `planes`, the description of each plane named by its label, as
 #'   `planes_display()`, `specs`, the planes (see `gtm_plane_spec()`),
@@ -22,10 +26,11 @@
 #'   the smooth planes (columns `x`, `y`, `variable`, `kind`, `value`,
 #'   `relative` and `level`, `unit` and `group` missing) or the polygons of
 #'   the cells and of the bars (see `planes_display()`), with a column
-#'   `r_squared` (missing for the planes of the levels) and, with `fade =
-#'   TRUE`, a column `density` (see `mass_density()`).
+#'   `r_squared` (missing for the planes of the levels of a factor that is
+#'   not a training variable) and, with `fade = TRUE`, a column `density`
+#'   (see `mass_density()`).
 #' @noRd
-gtm_planes_display <- function(object, options, call) {
+gtm_planes_display <- function(object, options, call, terms = NULL) {
   forms <- gtm_plane_forms(options$form, call)
   common_scale <- options$common_scale
   check_flag(common_scale, arg = "common_scale", call = call)
@@ -36,9 +41,13 @@ gtm_planes_display <- function(object, options, call) {
   fade <- options$fade
   check_flag(fade, arg = "fade", call = call)
   grid <- object$model$grid
-  terms <- plane_terms(options$planes, call)
+  env <- rlang::empty_env()
+  if (is.null(terms)) {
+    terms <- plane_terms(options$planes, call)
+    env <- rlang::f_env(options$planes)
+  }
   context <- gtm_plane_context(
-    object, terms, options$data, rlang::f_env(options$planes), call,
+    object, terms, options$data, env, call,
     new_data = options$new_data
   )
   context$form <- forms$factor %||% "main"
@@ -96,7 +105,8 @@ gtm_planes_display <- function(object, options, call) {
   planes <- lapply(specs, function(spec) {
     list(
       kind = spec$kind, legend = spec$legend, levels = spec$levels,
-      proportions = FALSE, values = if (spec$kind == "value") spec$value
+      proportions = isTRUE(spec$proportions),
+      values = if (spec$kind == "value") spec$value
     )
   })
   list(
@@ -112,7 +122,9 @@ gtm_planes_display <- function(object, options, call) {
 #'   `label`, `kind`, `legend` and `levels`, and `value`, the HTML text of
 #'   its value in each unit: the number, the main level and its share, or
 #'   the posterior counts of the levels, those below 0.5% of the total of
-#'   the unit left out; empty for a unit without them.
+#'   the unit left out (for a training factor, the proportions of its
+#'   levels as percentages, those that round to 0% left out); empty for a
+#'   unit without them.
 #' @noRd
 gtm_plane_tips <- function(specs) {
   lapply(unname(specs), function(spec) {
@@ -124,12 +136,19 @@ gtm_plane_tips <- function(specs) {
         round(100 * spec$proportion), "%)"
       )),
       bars = apply(spec$counts, 1, function(counts) {
-        shown <- counts >= 0.005 * sum(counts) & counts > 0
+        if (isTRUE(spec$proportions)) {
+          percent <- round(100 * counts)
+          shown <- percent > 0
+          text <- paste0(percent, "%")
+        } else {
+          shown <- counts >= 0.005 * sum(counts) & counts > 0
+          text <- format_values(counts)
+        }
         if (!any(shown)) {
           return("")
         }
         paste0("<b>", name, ":</b> ", paste(
-          html_escape(spec$levels[shown]), format_values(counts[shown]),
+          html_escape(spec$levels[shown]), text[shown],
           collapse = ", "
         ))
       })
@@ -168,7 +187,10 @@ gtm_plane_forms <- function(form, call) {
 #' @param new_data `NULL`, or new observations, which the terms evaluated
 #'   on observations describe instead of the training observations.
 #' @returns A list with the map (`object`), the names of its variables
-#'   (`names`, `NULL` for a GTM of dissimilarities or of a kernel), the
+#'   (`names`, `NULL` for a GTM of dissimilarities or of a kernel), for a
+#'   map fitted with a coding the columns of its variables (`columns`, see
+#'   `variable_columns()`) and its factors (`factors`, the variables of the
+#'   coding by name), the
 #'   `data` (a data frame, or `NULL` when every term is a training
 #'   variable), the `weights` of the observations described (those of the
 #'   training observations, or 1 for new ones), their `responsibilities`
@@ -182,15 +204,23 @@ gtm_plane_context <- function(object, terms, data, env, call,
   names <- if (inherits(object, "som_numeric")) {
     original_variable_names(object)
   }
+  ## the variables of a coding, each factor as a whole
+  columns <- if (!is.null(object$coding)) variable_columns(object)
+  factors <- Filter(
+    function(variable) variable$kind == "factor",
+    object$coding$variables %||% list()
+  )
+  factors <- stats::setNames(factors, vapply(factors, `[[`, "", "name"))
   training <- vapply(terms, function(term) {
-    rlang::is_symbol(term) && rlang::as_string(term) %in% names
+    rlang::is_symbol(term) &&
+      rlang::as_string(term) %in% c(names, names(columns))
   }, logical(1))
   if (!is.null(new_data)) {
     responsibilities <- gtm_responsibilities(object, new_data, call = call)$
       responsibilities
     n <- nrow(responsibilities)
     return(list(
-      object = object, names = names,
+      object = object, names = names, columns = columns, factors = factors,
       data = if (!all(training)) new_plane_data(data, n, call),
       weights = rep(1, n), responsibilities = responsibilities, env = env,
       mass = colSums(responsibilities)
@@ -208,7 +238,8 @@ gtm_plane_context <- function(object, terms, data, env, call,
       responsibilities
   }
   list(
-    object = object, names = names, data = data,
+    object = object, names = names, columns = columns, factors = factors,
+    data = data,
     weights = object$weights %||% rep(1, length(object$unit)),
     responsibilities = responsibilities, env = env
   )
@@ -261,7 +292,8 @@ new_plane_data <- function(data, n, call) {
 #'   `numerator` and the `denominator` (`NULL` for the counts) of the
 #'   values of the units, which are smoothed separately (see
 #'   `gtm_plane_surface()`); the main level and the bars keep their
-#'   `counts`.
+#'   `counts`. A training factor gives the planes of
+#'   `gtm_factor_planes()`.
 #' @noRd
 gtm_plane_spec <- function(term, context, call) {
   label <- if (rlang::is_symbol(term)) {
@@ -270,13 +302,18 @@ gtm_plane_spec <- function(term, context, call) {
     paste(rlang::expr_deparse(term, width = Inf), collapse = " ")
   }
   if (rlang::is_symbol(term) && label %in% context$names) {
-    column <- match(label, context$names)
-    r_squared <- gtm_r_squared(context$object, column, call)
-    return(list(list(
-      kind = "value", label = label, column = column,
-      value = unname(original_prototypes(context$object, column)[, 1]),
-      r_squared = unname(r_squared)
-    )))
+    return(list(gtm_mapping_plane(match(label, context$names), context, call)))
+  }
+  if (rlang::is_symbol(term) && label %in% names(context$factors)) {
+    return(gtm_factor_planes(
+      context$factors[[label]], context$columns[[label]], context, call
+    ))
+  }
+  if (rlang::is_symbol(term) && label %in% names(context$columns)) {
+    ## a variable of several columns, such as `poly(x, 2)` in a formula
+    return(lapply(context$columns[[label]], gtm_mapping_plane,
+      context = context, call = call
+    ))
   }
   rows <- seq_along(context$weights)
   summary <- level_summary(term, label, context$env, call)
@@ -308,6 +345,103 @@ gtm_plane_spec <- function(term, context, call) {
   }
   values <- plane_levels(values, label, context, call)
   gtm_level_planes(context$form, values, label, label, context)
+}
+
+#' Plane of a column of the mapping of a GTM
+#'
+#' @param column the index of the variable.
+#' @param context the context of the terms (see `gtm_plane_context()`).
+#' @param call the environment of the call, for the error messages.
+#' @returns A numerical plane (see `gtm_plane_spec()`): the prototypes of
+#'   the units, with the `column` that its smooth surface evaluates and the
+#'   share of the variance of the variable that the map explains (see
+#'   `gtm_r_squared()`).
+#' @noRd
+gtm_mapping_plane <- function(column, context, call) {
+  r_squared <- gtm_r_squared(context$object, column, call)
+  list(
+    kind = "value", label = context$names[column], column = column,
+    value = unname(original_prototypes(context$object, column)[, 1]),
+    r_squared = unname(r_squared)
+  )
+}
+
+#' Proportions of the levels of a factor in rows of a GTM
+#'
+#' @param object a GTM fitted with factors.
+#' @param values a matrix in the variables of the map, such as its
+#'   prototypes or its mapping at other points (see `mapping_at()`).
+#' @param columns the indices of the indicators of the factor.
+#' @returns The columns of the indicators with their scaling undone (a map
+#'   with indicators always has one, see `data_scaling()`): the
+#'   proportions of the levels, as the prototypes of a self-organising map
+#'   give them (see `prototype_level_planes()`). The mapping of a GTM is a
+#'   linear combination of its basis functions fitted to the indicators: the
+#'   proportions of a factor without missing values sum to 1, but they can
+#'   leave \[0, 1\].
+#' @noRd
+level_proportions <- function(object, values, columns) {
+  values <- unname(values[, columns, drop = FALSE])
+  scaling <- object$scaling
+  sweep(
+    sweep(values, 2, unname(scaling$scale[columns]), "*"),
+    2, unname(scaling$centre[columns]), "+"
+  )
+}
+
+#' The planes of a factor of the training data of a GTM
+#'
+#' The mapping of the indicators of a factor, its scaling undone, gives the
+#' proportions of its levels at each point of the latent space, as the
+#' prototypes of a self-organising map (see `prototype_level_planes()`):
+#' the main level, bars in the cells of the units on a scale from 0 to 1,
+#' or one plane per level. They are clipped to \[0, 1\] in the bars and in
+#' the share of the main level.
+#'
+#' @param variable the variable of the coding (see `new_coding()`).
+#' @param columns the indices of its columns in the prototypes.
+#' @param context the context of the terms (see `gtm_plane_context()`),
+#'   with the `form` of the factors.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list of planes (see `gtm_plane_spec()`). The main level has
+#'   the `columns` that its smooth surface evaluates, the bars
+#'   `proportions = TRUE`, and the plane of each level its `column` and
+#'   `unscaled = TRUE`. `r_squared` is the share of the variance of the
+#'   indicators of the factor, as the map codes them, that the map explains
+#'   (see `gtm_r_squared()`), or that of the indicator of a level.
+#' @noRd
+gtm_factor_planes <- function(variable, columns, context, call) {
+  object <- context$object
+  name <- variable$name
+  levels <- variable$levels
+  proportions <- level_proportions(object, object$prototypes, columns)
+  colnames(proportions) <- levels
+  clipped <- pmin(pmax(proportions, 0), 1)
+  if (context$form == "props") {
+    r_squared <- gtm_r_squared(object, columns, call)
+    return(lapply(seq_along(levels), function(k) {
+      list(
+        kind = "value", label = level_label(name, levels[k], FALSE),
+        column = columns[k], unscaled = TRUE, value = proportions[, k],
+        r_squared = unname(r_squared[k])
+      )
+    }))
+  }
+  r_squared <- gtm_r_squared(object, columns, call, pooled = TRUE)
+  if (context$form == "bars") {
+    return(list(list(
+      kind = "bars", label = name, legend = name, counts = clipped,
+      limits = c(0, 1), levels = levels, proportions = TRUE,
+      r_squared = r_squared
+    )))
+  }
+  main <- max.col(proportions, ties.method = "first")
+  list(list(
+    kind = "main", label = name, legend = name,
+    level = factor(levels[main], levels = levels),
+    proportion = clipped[cbind(seq_along(main), main)], levels = levels,
+    columns = columns, r_squared = r_squared
+  ))
 }
 
 #' Plane of a numerical property of the observations of a GTM
@@ -458,7 +592,9 @@ gtm_level_planes <- function(fun, values, label, legend, context,
 #' Smooth surfaces of the planes of a GTM
 #'
 #' A training variable is the mapping, computed at each node (see
-#' `mapping_at()`). The posterior sums of the other planes are smoothed
+#' `mapping_at()`): its value, or for a factor the proportions of its
+#' levels (see `level_proportions()`), whose largest gives the main level.
+#' The posterior sums of the other planes are smoothed
 #' over half a unit spacing (see `latent_smooth()`), as the posterior mass:
 #' a numerical property is the ratio of its smoothed weighted sum and of
 #' its smoothed posterior mass, a mean of the observations weighted by the
@@ -485,22 +621,30 @@ gtm_plane_surface <- function(object, specs, fade, mass = NULL) {
   numerical <- Filter(function(spec) spec$kind == "value", specs)
   main <- Filter(function(spec) spec$kind == "main", specs)
   mapping <- vapply(numerical, function(spec) !is.null(spec$column), logical(1))
+  ## the main levels of the training factors come from the mapping too
+  mapped <- vapply(main, function(spec) !is.null(spec$columns), logical(1))
   sums <- c(
     lapply(numerical[!mapping], function(spec) {
       cbind(spec$numerator, spec$denominator)
     }),
-    lapply(main, `[[`, "counts")
+    lapply(main[!mapped], `[[`, "counts")
   )
   widths <- vapply(sums, ncol, integer(1))
   grid <- object$model$grid
   nodes <- surface_grid(grid, magnification_nodes(grid))
   points <- nodes$latent
   values <- matrix(NA_real_, nrow(points), length(numerical))
+  at_nodes <- if (any(mapping) || any(mapped)) mapping_at(object, points)
   if (any(mapping)) {
     columns <- vapply(numerical[mapping], `[[`, integer(1), "column")
-    values[, mapping] <- original_values(
-      object, mapping_at(object, points), columns
-    )
+    values[, mapping] <- original_values(object, at_nodes, columns)
+    for (j in which(mapping)) {
+      if (isTRUE(numerical[[j]]$unscaled)) {
+        values[, j] <- level_proportions(
+          object, at_nodes, numerical[[j]]$column
+        )
+      }
+    }
   }
   smoothed <- if (length(sums) > 0L) {
     latent_smooth(object, do.call(cbind, sums), points, 0.5)
@@ -519,7 +663,16 @@ gtm_plane_surface <- function(object, specs, fade, mass = NULL) {
     values[, which(!mapping)[k]] <- value
   }
   main <- lapply(seq_along(main), function(k) {
-    counts <- piece(sum(!mapping) + k)
+    if (mapped[k]) {
+      proportions <- level_proportions(object, at_nodes, main[[k]]$columns)
+      best <- max.col(proportions, ties.method = "first")
+      share <- proportions[cbind(seq_along(best), best)]
+      return(list(
+        level = factor(main[[k]]$levels[best], levels = main[[k]]$levels),
+        share = pmin(pmax(share, 0), 1), proportions = proportions
+      ))
+    }
+    counts <- piece(sum(!mapping) + sum(!mapped[seq_len(k)]))
     totals <- rowSums(counts)
     best <- max.col(counts, ties.method = "first")
     proportions <- counts / totals

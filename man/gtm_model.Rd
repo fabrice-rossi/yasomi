@@ -14,6 +14,8 @@ gtm_model(
   tol = 1e-04,
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance"),
+  factors = c("balanced", "raw", "standardised", "famd"),
+  ordered = c("indicators", "integer"),
   dimension = NULL
 )
 
@@ -51,6 +53,10 @@ Dissimilarities and kernels take \code{"none"} or \code{"unit_variance"}, which
 scales them as a whole (see the section "Dissimilarities and kernels"
 of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
 
+\item{factors, ordered}{the coding of the factors and of the ordered
+factors of the data, as for \code{\link[=som_model]{som_model()}} (see its section "Factors",
+and the section "Factors and formulas" of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
+
 \item{dimension}{for dissimilarities and kernels, the dimension of the
 space of the data, or \code{NULL} for the rank of their embedding in a
 Euclidean space (see the section "Dissimilarities and kernels" of
@@ -66,7 +72,7 @@ name; \code{NULL} restores the default value of an argument.}
 An object of class \code{"gtm_model"}, a list with components \code{grid},
 \code{basis} (the prior structure of the basis functions, the default one
 when \code{basis} is \code{NULL}), \code{width}, \code{regularisation}, \code{max_iter}, \code{tol},
-\code{init}, \code{scaling} and \code{dimension}.
+\code{init}, \code{scaling}, \code{factors}, \code{ordered} and \code{dimension}.
 }
 \description{
 \code{gtm_model()} specifies a generative topographic mapping (GTM, Bishop,

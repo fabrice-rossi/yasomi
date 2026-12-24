@@ -72,10 +72,25 @@
 #'   of the original variables (see the section "Principal coordinates" of
 #'   [fit.gtm_model()]).
 #'
+#'   A GTM fitted with factors (see the section "Factors and formulas" of
+#'   [fit.gtm_model()]) draws one plane per variable, and `variables` then
+#'   names the variables of the data, not their columns. A factor is drawn
+#'   whole, from the proportions of its levels that the mapping gives at
+#'   each place of the map (the coordinates of its indicators, their
+#'   coding undone): its main level, the level of largest proportion, whose
+#'   colour fades to white as this proportion decreases. With `"bars"` in
+#'   `form`, the proportions of the levels at each unit are drawn as bars,
+#'   and with `"props"` each level has its own plane. The title of the
+#'   plane of a factor gives the share of the variance of its indicators,
+#'   taken together as the map codes them, that the map explains. The
+#'   planes of several kinds are one plot each, combined by patchwork (in
+#'   Suggests).
+#'
 #'   `planes`, a one-sided formula, chooses the planes, in its order, as
 #'   for a self-organising map (see [autoplot.som_fit()]): each term
 #'   separated by `+` gives one plane or more. A training variable shows
-#'   the mapping, as above. Any other term is evaluated in `data`, one row
+#'   the mapping, as above, a factor of the training data included. Any
+#'   other term is evaluated in `data`, one row
 #'   per training observation (by default the training data of a GTM of
 #'   vector data), and drawn as a property landscape (Lin et al., 2018):
 #'   - a term giving one number per observation, such as `log(gdp)`, gives
@@ -166,8 +181,9 @@
 #'   (default), the values computed or smoothed over the whole map (filled
 #'   contours of the magnification factors), or `"cells"`, the values of
 #'   the units in their cells (the magnification factors on a logarithmic
-#'   scale). For `"components"` with `planes`, also the form of the
-#'   factors: `"main"` (default), `"props"` or `"bars"` (see Details).
+#'   scale). For `"components"`, also the form of the factors, those of
+#'   the training data and those of `planes`: `"main"` (default),
+#'   `"props"` or `"bars"` (see Details).
 #' @param observation for `"responsibilities"`: the observation, its index
 #'   or its name (a row name of the data).
 #' @param variables,common_scale,order for `"components"`: see
@@ -213,12 +229,13 @@
 #'     column `r_squared`, the share of the variance of the variable
 #'     explained by the map, and with `fade = TRUE` a column `density`, the
 #'     density of the observations relative to its mean over the map. With
-#'     `planes`, the columns of [fortify.som_fit()] (`unit`, `x`, `y`,
+#'     `planes`, and for a GTM fitted with factors, the columns of
+#'     [fortify.som_fit()] (`unit`, `x`, `y`,
 #'     `group`, `variable`, `kind`, `value`, `relative` and `level`): the
 #'     smooth planes give their nodes, `unit` and `group` missing, the main
 #'     level of a factor its share in `value`; the cells and the bars give
 #'     their polygons. `r_squared` is missing for the planes of the levels
-#'     of a factor;
+#'     of a factor that is not a training variable;
 #'   - `"prototypes"` and `"projection"`: see [fortify.som_fit()];
 #'   - `"training"`: one row per iteration, with columns `iteration` and
 #'     `log_likelihood`.
@@ -776,6 +793,15 @@ gtm_components_display <- function(object, options, call) {
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object, arg = "object", call = call)
   }
+  if (has_factors(object)) {
+    ## the planes of the variables, each factor as a whole
+    names <- names(variable_columns(object))
+    selected <- select_variables(options$variables, names, call)
+    options$new_data <- NULL
+    return(gtm_planes_display(
+      object, options, call, rlang::syms(names[selected])
+    ))
+  }
   form <- match.arg(options$form, c("smooth", "cells"))
   display <- if (form == "cells") {
     components_display(
@@ -887,12 +913,21 @@ fade_alpha <- function(density) {
 #' @param grid the spherical prior structure, with its projection.
 #' @returns The bands of the density below half its mean, clipped to the
 #'   outline of the map (see `sphere_contours()`), with a column `alpha`,
-#'   the opacity of the cover at the middle of the band.
+#'   the opacity of the cover at the middle of the band; no row when the
+#'   density is nowhere below half its mean on the map.
 #' @noRd
 fade_bands <- function(surface, grid) {
   breaks <- seq(0, 0.5, by = 0.05)
   breaks[1] <- -1
-  bands <- sphere_contours(surface, grid, "value1", breaks)
+  scarce <- any(surface$value1[surface$inside] < 0.5)
+  bands <- if (scarce) sphere_contours(surface, grid, "value1", breaks)
+  if (is.null(bands)) {
+    ## nothing to fade: an empty cover, which the layer draws as nothing
+    return(data.frame(
+      x = numeric(0), y = numeric(0), group = character(0),
+      subgroup = integer(0), alpha = numeric(0)
+    ))
+  }
   middles <- (pmax(breaks[-1] - 0.05, 0) + breaks[-1]) / 2
   bands$alpha <- fade_alpha(middles[as.integer(bands$level)])
   bands
@@ -965,6 +1000,9 @@ latent_points <- function(grid) {
 #' @param columns the indices of the variables, in the order of the
 #'   result, or `NULL` for all of them.
 #' @param call the environment of the call, for the error messages.
+#' @param pooled whether the variables are measured together, as the
+#'   indicators of a factor: the ratio of the sums of their residuals and
+#'   of their totals, in the units of the map.
 #' @returns `NULL` when the map keeps no data, otherwise the coefficient of
 #'   determination of each variable, \eqn{1 - \sum_n w_n (t_{nj} -
 #'   \hat{t}_{nj})^2 / \sum_n w_n (t_{nj} - \bar{t}_j)^2}{1 - sum w (t -
@@ -974,7 +1012,7 @@ latent_points <- function(grid) {
 #'   (missing for a constant variable).
 #' @noRd
 gtm_r_squared <- function(object, columns = NULL,
-                          call = rlang::caller_env()) {
+                          call = rlang::caller_env(), pooled = FALSE) {
   if (is.null(object$data)) {
     return(NULL)
   }
@@ -989,6 +1027,14 @@ gtm_r_squared <- function(object, columns = NULL,
   means <- colSums(weights * replace(data, is.na(data), 0)) / colSums(weights)
   residual <- colSums(weights * (data - rebuilt)^2, na.rm = TRUE)
   total <- colSums(weights * sweep(data, 2, means)^2, na.rm = TRUE)
+  if (pooled) {
+    r_squared <- 1 - sum(residual) / sum(total)
+    ## a factor of a single level has no variance to explain
+    if (sum(total) == 0) {
+      r_squared <- NA_real_
+    }
+    return(r_squared)
+  }
   r_squared <- 1 - residual / total
   ## a constant variable has no variance to explain
   r_squared[total == 0] <- NA

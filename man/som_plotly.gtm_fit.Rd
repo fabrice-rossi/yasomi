@@ -89,8 +89,10 @@ displayed at the unit (the magnification factor, the posterior mass, the
 responsibility, the variable of a component plane). The units of the
 smooth displays only sample the latent space and are not drawn. The
 component planes show one variable at a time, chosen in a menu, faded
-as in \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}; the smooth planes of \code{planes} must be
-numerical, the factors being drawn in cells (\code{form = "cells"}). The
+as in \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}}; the smooth planes must be numerical, the
+factors being drawn in cells (\code{form = "cells"}), which is the default
+form of the planes of a GTM fitted with factors when they include one.
+The
 glyphs of the prototypes are switched by
 buttons, and a variable is highlighted across them, as in the
 \code{"prototypes"} display of \code{\link[=som_plotly]{som_plotly()}}.

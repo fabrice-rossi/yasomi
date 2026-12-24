@@ -7,6 +7,7 @@
 \method{fit}{gtm_model}(
   object,
   data,
+  formula = NULL,
   ...,
   weights = NULL,
   keep_data = TRUE,
@@ -17,10 +18,15 @@
 \arguments{
 \item{object}{a GTM specification, created by \code{\link[=gtm_model]{gtm_model()}}.}
 
-\item{data}{the data: a numeric matrix or data frame, the principal
+\item{data}{the data: a numeric matrix, a data frame (whose factors are
+coded, see the section "Factors and formulas"), the principal
 coordinates of vector data (see the section "Principal coordinates"),
 a \code{"dist"} object or a kernel matrix (see the section "Dissimilarities
 and kernels").}
+
+\item{formula}{an optional one-sided formula, the variables of \code{data} (a
+data frame) to which the mapping is fitted (see the section "Factors
+and formulas").}
 
 \item{...}{not used.}
 
@@ -110,6 +116,39 @@ prototype, is the mode of its responsibilities: \code{unit} holds them, so
 that \link[=predict.som_numeric]{predict()}, the quality measures and the
 displays of a self-organising map apply.
 }
+\section{Factors and formulas}{
+
+As for a self-organising map (see \link[=fit.som_model]{fit()}), \code{formula},
+a one-sided formula, chooses the variables of a data frame and
+transforms them (\code{~ log(gdp) + region}), without interactions, and the
+factors of the data, their character and logical columns included, are
+coded by the indicators of their levels. \code{factors} and \code{ordered} in
+\code{\link[=gtm_model]{gtm_model()}} choose their coding, which sets the weight of a factor
+against the numerical variables (see the section "Factors" of
+\code{\link[=som_model]{som_model()}}). The fitted mapping keeps the coding:
+\link[=predict.som_numeric]{predict()}, \code{\link[=responsibilities]{responsibilities()}},
+\code{\link[=posterior_means]{posterior_means()}} and \link[=logLik.gtm_fit]{logLik()} take new data as
+the training data were given, a level unknown to the map being a
+missing value (with a warning of class \code{"yasomi_warning_novel_level"}).
+A missing factor is integrated out, as the other missing values.
+\link[=augment.gtm_fit]{augment()} and \link[=tidy.som_fit]{tidy()} give the
+data and the prototypes in the units of the data, the factors decoded
+for the first.
+
+The Gaussian noise of the model is an approximation for the indicators,
+which only take two values: the log-likelihood is that of the coded
+data, to compare only between mappings of the same variables with the
+same coding. The mapping gives at each point of the latent space the
+proportions of the levels of a factor, the coordinates of its
+indicators with their coding undone (\link[=tidy.som_fit]{tidy()} gives
+those of the units). The mapping is a linear combination of the basis
+functions: the proportions of the levels of a factor sum to 1 (without
+missing values), but they can leave the interval from 0 to 1 where the
+mapping extrapolates, away from the observations.
+\link[=autoplot.gtm_fit]{autoplot()} draws one plane per variable, a factor
+by its main level.
+}
+
 \section{Dissimilarities and kernels}{
 
 The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the

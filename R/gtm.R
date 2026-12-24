@@ -124,6 +124,9 @@
 #'   Dissimilarities and kernels take `"none"` or `"unit_variance"`, which
 #'   scales them as a whole (see the section "Dissimilarities and kernels"
 #'   of [fit.gtm_model()]).
+#' @param factors,ordered the coding of the factors and of the ordered
+#'   factors of the data, as for [som_model()] (see its section "Factors",
+#'   and the section "Factors and formulas" of [fit.gtm_model()]).
 #' @param dimension for dissimilarities and kernels, the dimension of the
 #'   space of the data, or `NULL` for the rank of their embedding in a
 #'   Euclidean space (see the section "Dissimilarities and kernels" of
@@ -132,7 +135,7 @@
 #' @returns An object of class `"gtm_model"`, a list with components `grid`,
 #'   `basis` (the prior structure of the basis functions, the default one
 #'   when `basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`,
-#'   `init`, `scaling` and `dimension`.
+#'   `init`, `scaling`, `factors`, `ordered` and `dimension`.
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
 #'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
 #'   215--234.
@@ -160,6 +163,8 @@
 gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
                       max_iter = 500, tol = 1e-4, init = som_init_pca(),
                       scaling = c("none", "centre", "unit_variance"),
+                      factors = c("balanced", "raw", "standardised", "famd"),
+                      ordered = c("indicators", "integer"),
                       dimension = NULL) {
   check_som_grid(grid)
   if (grid$size < 2L) {
@@ -170,10 +175,12 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
     )
   }
   scaling <- rlang::arg_match(scaling)
+  factors <- rlang::arg_match(factors)
+  ordered <- rlang::arg_match(ordered)
   args <- list(
     basis = basis, width = width, regularisation = regularisation,
     max_iter = max_iter, tol = tol, init = init, scaling = scaling,
-    dimension = dimension
+    factors = factors, ordered = ordered, dimension = dimension
   )
   if (is.null(basis)) {
     basis <- default_basis(grid)
@@ -199,7 +206,8 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
     list(
       grid = grid, basis = basis, width = width,
       regularisation = regularisation, max_iter = max_iter, tol = tol,
-      init = init, scaling = scaling, dimension = dimension, args = args
+      init = init, scaling = scaling, factors = factors, ordered = ordered,
+      dimension = dimension, args = args
     ),
     class = "gtm_model"
   )
@@ -247,9 +255,11 @@ print.gtm_model <- function(x, ...) {
 #'   fitted GTM (see `som_type()`).
 #' @param dimension,scale the dimension of the space of the data and the
 #'   factor dividing the dissimilarities of a fitted GTM.
+#' @param coding the coding of the variables of a fitted GTM, or `NULL`.
 #' @returns The value of the last cli call, used for its side effect.
 #' @noRd
-gtm_cli_items <- function(model, type = NULL, dimension = NULL, scale = 1) {
+gtm_cli_items <- function(model, type = NULL, dimension = NULL, scale = 1,
+                          coding = NULL) {
   # nolint start: object_usage_linter. Used in a cli message.
   sigma <- signif(latent_basis(model)$sigma, 4)
   functions <- model$basis$size
@@ -283,6 +293,7 @@ gtm_cli_items <- function(model, type = NULL, dimension = NULL, scale = 1) {
     }
     cli::cli_li("Scaling: {description}.")
   }
+  coding_cli_items(model, coding)
 }
 
 #' Default basis of a GTM
@@ -545,6 +556,37 @@ basis_positions <- function(grid, basis) {
 #' that [predict()][predict.som_numeric()], the quality measures and the
 #' displays of a self-organising map apply.
 #'
+#' @section Factors and formulas:
+#' As for a self-organising map (see [fit()][fit.som_model()]), `formula`,
+#' a one-sided formula, chooses the variables of a data frame and
+#' transforms them (`~ log(gdp) + region`), without interactions, and the
+#' factors of the data, their character and logical columns included, are
+#' coded by the indicators of their levels. `factors` and `ordered` in
+#' [gtm_model()] choose their coding, which sets the weight of a factor
+#' against the numerical variables (see the section "Factors" of
+#' [som_model()]). The fitted mapping keeps the coding:
+#' [predict()][predict.som_numeric()], [responsibilities()],
+#' [posterior_means()] and [logLik()][logLik.gtm_fit()] take new data as
+#' the training data were given, a level unknown to the map being a
+#' missing value (with a warning of class `"yasomi_warning_novel_level"`).
+#' A missing factor is integrated out, as the other missing values.
+#' [augment()][augment.gtm_fit()] and [tidy()][tidy.som_fit()] give the
+#' data and the prototypes in the units of the data, the factors decoded
+#' for the first.
+#'
+#' The Gaussian noise of the model is an approximation for the indicators,
+#' which only take two values: the log-likelihood is that of the coded
+#' data, to compare only between mappings of the same variables with the
+#' same coding. The mapping gives at each point of the latent space the
+#' proportions of the levels of a factor, the coordinates of its
+#' indicators with their coding undone ([tidy()][tidy.som_fit()] gives
+#' those of the units). The mapping is a linear combination of the basis
+#' functions: the proportions of the levels of a factor sum to 1 (without
+#' missing values), but they can leave the interval from 0 to 1 where the
+#' mapping extrapolates, away from the observations.
+#' [autoplot()][autoplot.gtm_fit()] draws one plane per variable, a factor
+#' by its main level.
+#'
 #' @section Dissimilarities and kernels:
 #' The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
 #' mapping to dissimilarities (a `"dist"` object), and the kernel GTM to a
@@ -611,10 +653,14 @@ basis_positions <- function(grid, basis) {
 #' [gtm_model()]: scale them before their reduction.
 #'
 #' @param object a GTM specification, created by [gtm_model()].
-#' @param data the data: a numeric matrix or data frame, the principal
+#' @param data the data: a numeric matrix, a data frame (whose factors are
+#'   coded, see the section "Factors and formulas"), the principal
 #'   coordinates of vector data (see the section "Principal coordinates"),
 #'   a `"dist"` object or a kernel matrix (see the section "Dissimilarities
 #'   and kernels").
+#' @param formula an optional one-sided formula, the variables of `data` (a
+#'   data frame) to which the mapping is fitted (see the section "Factors
+#'   and formulas").
 #' @param ... not used.
 #' @param weights optional weights of the observations (see Details).
 #' @param keep_data whether the data are stored in the fitted mapping,
@@ -681,7 +727,7 @@ basis_positions <- function(grid, basis) {
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' ggplot2::autoplot(gtm, colour = iris$Species)
 #' @export
-fit.gtm_model <- function(object, data, ..., weights = NULL,
+fit.gtm_model <- function(object, data, formula = NULL, ..., weights = NULL,
                           keep_data = TRUE, keep_history = FALSE,
                           verbose = FALSE) {
   rlang::check_dots_empty()
@@ -689,7 +735,8 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
   check_flag(keep_history)
   check_flag(verbose)
   call <- rlang::current_env()
-  data <- prepare_data(data, missing = TRUE, multiple = TRUE)
+  arguments <- formula_first(data, formula)
+  data <- prepare_training_data(arguments$data, arguments$formula, object)
   type <- data_type(data)
   if (!type %in% c("numerical", "reduced", "relational", "kernel")) {
     # nolint next: object_usage_linter. Used in a cli message.
@@ -732,6 +779,7 @@ fit.gtm_model <- function(object, data, ..., weights = NULL,
     class = fitted$class
   )
   map$scaling <- fitted$scaling
+  map$coding <- fitted$coding
   map$mapping <- result$mapping
   map$beta <- result$beta
   map$dimension <- fitted$dimension
@@ -779,7 +827,9 @@ gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
       call = call
     )
   }
-  scaling <- data_scaling(data, weights, model$scaling)
+  coding <- attr(data, "coding")
+  attr(data, "coding") <- NULL
+  scaling <- data_scaling(data, weights, model$scaling, coding)
   data <- apply_scaling(data, scaling)
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
@@ -794,7 +844,8 @@ gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
       keep_history
     ),
     data = data, class = c("gtm_numeric", "gtm_fit", "som_numeric"),
-    scaling = scaling, dimension = ncol(data), cache = list()
+    scaling = scaling, coding = coding, dimension = ncol(data),
+    cache = list()
   )
 }
 

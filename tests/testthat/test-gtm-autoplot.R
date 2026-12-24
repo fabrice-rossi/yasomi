@@ -118,6 +118,26 @@ test_that("the density of the fade is the smoothed mass (#157)", {
   expect_equal(fade_alpha(c(0, 0.25, 0.5, 2)), c(0.85, 0.425, 0, 0))
 })
 
+test_that("a sphere without scarce places is not faded", {
+  # observations all around the sphere: the density is nowhere below half
+  # its mean, and the cover of the fade has no band
+  sphere <- som_sphere(2)
+  X <- sphere$sphere[rep(1:42, 2), ] + matrix(sin(1:252) / 20, ncol = 3)
+  map <- small_gtm(sphere, X)
+  surface <- latent_surface(map, function(points) {
+    matrix(mass_density(map, points))
+  })
+  expect_true(all(surface$value1[surface$inside] >= 0.5))
+  expect_identical(nrow(fade_bands(surface, sphere)), 0L)
+  expect_no_error(
+    ggplot2::ggplot_build(ggplot2::autoplot(map, type = "components"))
+  )
+  planes <- ggplot2::autoplot(map, type = "components", planes = ~ V1 + V2)
+  expect_no_error(ggplot2::ggplot_build(planes))
+  faded <- ggplot2::fortify(map, type = "components")
+  expect_true(all(faded$density >= 0.5, na.rm = TRUE))
+})
+
 test_that("the smooth displays cover the latent space (#157)", {
   grids <- gtm_grids()
   sheet <- grids$hexagonal
