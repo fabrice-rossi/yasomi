@@ -651,7 +651,8 @@ given by `fortify()` methods and by functions returning data frames.
   initialisation of a robust GTM weights the observations by a first
   Student fit of all of them, as outliers grouped on one side of the data
   turn the principal axes, and a map started across them stays there
-  whatever its noise (#228).
+  whatever its noise. `vignette("gtm")` fits it to the countries and
+  `vignette("gtm-explained")` to a curve with outliers (#228).
 
 ## Grids and preprocessing
 
