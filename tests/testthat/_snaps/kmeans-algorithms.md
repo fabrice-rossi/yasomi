@@ -28,28 +28,6 @@
       * 5 clusters of 150 observations.
       * Quantisation error: 0.601517, after 2 iterations.
 
-# a k-means of approximated data is that of its coordinates (#223)
-
-    Code
-      withr::with_seed(1, fit(kmeans_model(3), reduced))
-    Output
-      
-      -- Batch k-means clustering --
-      
-      * 3 clusters of 150 observations.
-      * Quantisation error: 0.425466, after 6 iterations (best of 10 starts).
-      * Principal coordinates of 4 variables: 2 coordinates, holding 97.8% of the
-      variance.
-    Code
-      km
-    Output
-      
-      -- Batch k-means clustering --
-      
-      * 3 clusters of 150 observations.
-      * Quantisation error: 0.525676, after 5 iterations (best of 10 starts).
-      * Nyström approximation of dissimilarities: 40 landmarks, 4 coordinates.
-
 # the relational k-means is described and predicts (#223)
 
     Code
@@ -69,15 +47,6 @@
       
       * 3 clusters, at most 75 iterations.
       * Initialisation: random (observations), best of 10 starts.
-      * Robust updates: bisquare robust weights (tuning 7).
-    Code
-      rkm
-    Output
-      
-      -- Relational batch k-means clustering --
-      
-      * 3 clusters of 75 observations.
-      * Quantisation error: 0.854546, after 10 iterations (best of 10 starts).
       * Robust updates: bisquare robust weights (tuning 7).
     Code
       kmeans_model(3, algorithm = som_batch(adaptive = TRUE))

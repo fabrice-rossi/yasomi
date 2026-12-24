@@ -431,10 +431,17 @@ test_that("a k-means of approximated data is that of its coordinates (#223)", {
   expect_equal(
     predict(km, as.matrix(dist(X))[nystrom$landmarks, ])$.cluster, km$cluster
   )
-  expect_snapshot({
-    withr::with_seed(1, fit(kmeans_model(3), reduced))
-    km
-  })
+  # the numbers of iterations depend on the platform: the coordinates come
+  # from eigenvectors, which differ at the rounding errors
+  expect_match(
+    format(withr::with_seed(1, fit(kmeans_model(3), reduced))),
+    "Principal coordinates of 4 variables: 2 coordinates",
+    all = FALSE
+  )
+  expect_match(
+    format(km), "approximation of dissimilarities: 40 landmarks, 4 coordinates",
+    all = FALSE
+  )
 })
 
 test_that("the relational k-means is described and predicts (#223)", {
@@ -466,9 +473,15 @@ test_that("the relational k-means is described and predicts (#223)", {
   expect_equal(tidy(rkm), tidy(km)[c("cluster", "size")])
   expect_snapshot({
     model
-    rkm
     kmeans_model(3, algorithm = som_batch(adaptive = TRUE))
   })
+  # without its number of iterations, which may depend on the platform
+  described <- format(rkm)
+  expect_match(described, "Relational batch k-means clustering", all = FALSE)
+  expect_match(described, "3 clusters of 75 observations", all = FALSE)
+  expect_match(described, "Robust updates: bisquare robust weights",
+    all = FALSE
+  )
 })
 
 test_that("negative squared dissimilarities give a single warning (#223)", {
