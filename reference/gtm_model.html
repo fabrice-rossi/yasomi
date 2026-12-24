@@ -93,7 +93,7 @@ self-organising map.</p>
 <span>  tol <span class="op">=</span> <span class="fl">1e-04</span>,</span>
 <span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_pca</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
-<span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span><span class="op">)</span>,</span>
+<span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span>, <span class="st">"multinomial"</span><span class="op">)</span>,</span>
 <span>  ordered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indicators"</span>, <span class="st">"integer"</span><span class="op">)</span>,</span>
 <span>  dimension <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
@@ -156,7 +156,11 @@ of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p></dd>
 <dt id="arg-factors-ordered">factors, ordered<a class="anchor" aria-label="anchor" href="#arg-factors-ordered"></a></dt>
 <dd><p>the coding of the factors and of the ordered
 factors of the data, as for <code><a href="som_model.html">som_model()</a></code> (see its section "Factors",
-and the section "Factors and formulas" of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p></dd>
+and the section "Factors and formulas" of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>). A GTM
+also takes <code>factors = "multinomial"</code>: the factors are not coded as
+numerical variables, but have multinomial distributions whose
+probabilities the mapping gives (see the section "Multinomial
+factors" of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>).</p></dd>
 
 
 <dt id="arg-dimension">dimension<a class="anchor" aria-label="anchor" href="#arg-dimension"></a></dt>
@@ -289,6 +293,12 @@ visualization of chemical data, <em>Molecular Informatics</em>,
 <p>MacKay, D. J. C. (1998) Introduction to Gaussian processes, in:
 Bishop, C. M. (ed.) <em>Neural Networks and Machine Learning</em>, NATO ASI
 Series F 168, Springer, pp. 133–165.</p>
+<p>Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
+Visualisation of heterogeneous data with the generalised generative
+topographic mapping, in: <em>Proceedings of the 6th International
+Conference on Information Visualization Theory and Applications</em>, pp.
+233–238, <a href="https://doi.org/10.5220/0005305002330238" class="external-link">doi:10.5220/0005305002330238</a>
+.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

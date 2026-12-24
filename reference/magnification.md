@@ -39,7 +39,12 @@ the data, scaled if the specification scales them. For a GTM of
 dissimilarities or of a kernel, the space of the data is that of the
 observations embedded in a Euclidean space (pseudo-Euclidean for
 dissimilarities that are not Euclidean, whose directions of negative
-squared length are then ignored).
+squared length are then ignored). For a GTM with multinomial factors,
+the areas follow the Fisher information of the model, in the units of
+the numerical variables: the probabilities \\p\\ of the levels of a
+factor count through \\2 \sqrt{p / \beta}\\ (see the section
+"Multinomial factors" of
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
 ## References
 

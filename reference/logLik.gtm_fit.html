@@ -125,6 +125,13 @@ a kernel, the number of variables is the dimension of the space of the data
 the observations embedded in a Euclidean space of this dimension: it is
 the log-likelihood of the vector GTM when the dissimilarities are the
 Euclidean distances between vectors.</p>
+<p>For a GTM with multinomial factors (see the section "Multinomial
+factors" of <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>), the density of an observation at a
+latent point is the Gaussian density of its observed numerical
+variables times the probabilities of its observed levels. A factor
+counts in <code>df</code> for its number of levels minus one, as its probabilities
+sum to one, and \(\beta\) only when there are numerical
+variables.</p>
 <p>The log-likelihood of new data measures how well the map generalises,
 to compare maps of different sizes or basis functions.</p>
     </div>

@@ -23,7 +23,7 @@ gtm_model(
   tol = 1e-04,
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance"),
-  factors = c("balanced", "raw", "standardised", "famd"),
+  factors = c("balanced", "raw", "standardised", "famd", "multinomial"),
   ordered = c("indicators", "integer"),
   dimension = NULL
 )
@@ -95,6 +95,11 @@ update(object, ...)
   for
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
   (see its section "Factors", and the section "Factors and formulas" of
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
+  A GTM also takes `factors = "multinomial"`: the factors are not coded
+  as numerical variables, but have multinomial distributions whose
+  probabilities the mapping gives (see the section "Multinomial factors"
+  of
   [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
 - dimension:
@@ -239,6 +244,14 @@ visualization of chemical data, *Molecular Informatics*,
 MacKay, D. J. C. (1998) Introduction to Gaussian processes, in: Bishop,
 C. M. (ed.) *Neural Networks and Machine Learning*, NATO ASI Series F
 168, Springer, pp. 133–165.
+
+Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
+Visualisation of heterogeneous data with the generalised generative
+topographic mapping, in: *Proceedings of the 6th International
+Conference on Information Visualization Theory and Applications*, pp.
+233–238,
+[doi:10.5220/0005305002330238](https://doi.org/10.5220/0005305002330238)
+.
 
 ## See also
 

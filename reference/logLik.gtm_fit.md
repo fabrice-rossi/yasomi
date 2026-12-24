@@ -69,6 +69,15 @@ the observations embedded in a Euclidean space of this dimension: it is
 the log-likelihood of the vector GTM when the dissimilarities are the
 Euclidean distances between vectors.
 
+For a GTM with multinomial factors (see the section "Multinomial
+factors" of
+[`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)),
+the density of an observation at a latent point is the Gaussian density
+of its observed numerical variables times the probabilities of its
+observed levels. A factor counts in `df` for its number of levels minus
+one, as its probabilities sum to one, and \\\beta\\ only when there are
+numerical variables.
+
 The log-likelihood of new data measures how well the map generalises, to
 compare maps of different sizes or basis functions.
 

@@ -124,7 +124,12 @@ its <code>"grid"</code> attribute. <code><a href="https://rdrr.io/r/base/matrix.
 of its prototypes:</p><ul><li><p>for vector data, the Euclidean distances between the prototypes, in
 the space of the data scaled by <code>scaling</code> (see <code><a href="som_model.html">som_model()</a></code>) and, for
 a map with adaptive weights (<code><a href="som_adaptive.html">som_adaptive()</a></code>), weighted by the weights of
-the variables, which are folded into the scaling;</p></li>
+the variables, which are folded into the scaling. For a GTM with
+multinomial factors (see <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>), the probabilities
+\(p\) of the levels of a factor are replaced by \(2 \sqrt{p /
+  \beta}\): the distances between the distributions
+of the levels are their Hellinger distances, in the units of the
+numerical variables;</p></li>
 <li><p>for a relational map, the distances given by the relational formula
 (Rossi, 2014), which can give negative squared distances when the
 dissimilarities are not Euclidean. For a map of several dissimilarities,

@@ -188,6 +188,72 @@ basis functions: the proportions of the levels of a factor sum to 1
 where the mapping extrapolates, away from the observations.
 [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)
 draws one plane per variable, a factor by its main level.
+`factors = "multinomial"` gives the factors a distribution of their own
+instead (next section).
+
+## Multinomial factors
+
+With `factors = "multinomial"` in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+the model is the generalised GTM of Randrianandrasana, Mumtaz and Nabney
+(2015), which extends the latent trait model of Kabán and Girolami
+(2001). The numerical variables keep their Gaussian noise, and each
+factor has a multinomial distribution: at each point of the latent
+space, the mapping gives the means of the numerical variables and,
+through a softmax, the probabilities of the levels of each factor, which
+lie between 0 and 1 and sum to 1. The variables are independent given
+the latent point. `scaling` applies to the numerical variables, among
+them the ordered factors coded by integers (`ordered = "integer"`). Data
+with factors only have no Gaussian noise, and `beta` is then 1.
+
+The EM algorithm is that of the GTM. For the responsibilities of an
+observation, the Gaussian density of its numerical variables is
+multiplied by the probabilities of its levels; its missing values,
+numerical or not, are left out. The update of the means is unchanged.
+That of the probabilities of a factor has no closed form: each iteration
+takes ten steps of the quadratic bound of Böhning (1992). Each step
+solves a linear system and cannot decrease the penalised log-likelihood,
+where the gradient steps of the papers need a learning rate.
+`regularisation` is the precision of the prior of all the weights. Where
+a level never occurs on a part of the map, only this prior keeps the
+weights of its probabilities finite:
+[`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+chooses it by the log-likelihood of observations left out.
+
+The prototypes hold the means of the numerical variables and the
+probabilities of the levels, in the columns of their indicators, and
+[tidy()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+gives them in the units of the data. The functions for fitted maps
+follow the geometry of the model:
+
+- the squared distance between an observation and a prototype is its
+  deviance: the squared Euclidean distance on the numerical variables,
+  plus `2 / beta` times minus the logarithm of the probability of each
+  of its levels. The closest prototype is then the most probable latent
+  point, and
+  [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
+  [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
+  and the other measures are on this scale;
+
+- the distances between prototypes
+  ([`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md))
+  and the magnification factors
+  ([`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md))
+  follow the Fisher information of the model, in the units of the
+  numerical variables: the probabilities \\p\\ of a factor count through
+  \\2 \sqrt{p / \beta}\\, which gives the Hellinger distance between two
+  distributions of its levels. Between close prototypes, the squared
+  distance is the mean increase of the deviance of the observations
+  drawn from one when they are compared with the other: both scales
+  agree.
+
+No weight sets the balance between the numerical variables and the
+factors: each variable counts by the logarithm of its density. The
+factors therefore count for less among many numerical variables, or when
+the map fits these closely (a large `beta`). The log-likelihood is that
+of the data themselves, a density of the numerical variables times
+probabilities of the levels: it cannot be compared with that of a GTM of
+coded factors, a density of their indicators.
 
 ## Dissimilarities and kernels
 
@@ -281,9 +347,26 @@ Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998b) Developments
 of the generative topographic mapping, *Neurocomputing*, 21(1–3),
 203–224.
 
+Böhning, D. (1992) Multinomial logistic regression algorithm, *Annals of
+the Institute of Statistical Mathematics*, 44(1), 197–200,
+[doi:10.1007/BF00048682](https://doi.org/10.1007/BF00048682) .
+
 Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
 topographic mapping, *Neurocomputing*, 74(9), 1359–1371,
 [doi:10.1016/j.neucom.2010.12.011](https://doi.org/10.1016/j.neucom.2010.12.011)
+.
+
+Kabán, A. and Girolami, M. (2001) A combined latent class and trait
+model for the analysis and visualization of discrete data, *IEEE
+Transactions on Pattern Analysis and Machine Intelligence*, 23(8),
+859–872, [doi:10.1109/34.946989](https://doi.org/10.1109/34.946989) .
+
+Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
+Visualisation of heterogeneous data with the generalised generative
+topographic mapping, in: *Proceedings of the 6th International
+Conference on Information Visualization Theory and Applications*, pp.
+233–238,
+[doi:10.5220/0005305002330238](https://doi.org/10.5220/0005305002330238)
 .
 
 ## See also

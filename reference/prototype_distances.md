@@ -70,7 +70,12 @@ of its prototypes:
   and, for a map with adaptive weights
   ([`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)),
   weighted by the weights of the variables, which are folded into the
-  scaling;
+  scaling. For a GTM with multinomial factors (see
+  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)),
+  the probabilities \\p\\ of the levels of a factor are replaced by \\2
+  \sqrt{p / \beta}\\: the distances between the distributions of the
+  levels are their Hellinger distances, in the units of the numerical
+  variables;
 
 - for a relational map, the distances given by the relational formula
   (Rossi, 2014), which can give negative squared distances when the
