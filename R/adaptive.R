@@ -4,8 +4,8 @@
 #' or of several dissimilarities, adapted during the batch training, for the
 #' `adaptive` argument of [som_batch()]. A variable that the map organises
 #' well receives a large weight. They also apply to a k-means
-#' ([kmeans_model()]), a map without neighbourhood, except for the sparse
-#' weights.
+#' ([kmeans_model()]), a map without neighbourhood, whose help page
+#' describes the sparse weights of a k-means.
 #'
 #' The squared distances between the observations and the prototypes of
 #' vector data are weighted sums of the squared differences of their

@@ -363,6 +363,8 @@ sparse_component <- function(map, phase, weights) {
 #' of the model, with the default number of radii (the power schedule
 #' starts at `max_radius - 1`).
 #'
+#' A k-means has its own refit, from new starts (see `sparse_refit()`).
+#'
 #' @param model the SOM specification.
 #' @param prototypes the prototypes of the sparse map.
 #' @returns The specification of the refit, without adaptive weights.

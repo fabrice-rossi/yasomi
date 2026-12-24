@@ -120,9 +120,6 @@ test_that("kmeans_model() and its fit() check their arguments", {
     kmeans_model(3, algorithm = "batch")
     kmeans_model(3, algorithm = som_online())
     kmeans_model(3, algorithm = som_median())
-    kmeans_model(3, algorithm = som_batch(adaptive = som_adaptive(
-      sparse = TRUE
-    )))
     kmeans_model(3, algorithm = som_batch(cut = 0.1))
     kmeans_model(3, init = data$train[1:2, ])
     kmeans_model(3, init = som_init_pca())
