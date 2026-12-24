@@ -731,10 +731,16 @@ given by `fortify()` methods and by functions returning data frames.
     updates and its adaptive weights;
   - `fit()` draws the initial prototypes `n_init` times, ten by default,
     and keeps the best clustering; its `starts` component describes them.
-    A robust k-means starts by default from observations drawn at random,
-    as k-means++ draws the outliers, and chooses its best start by a
-    robust error;
+    A robust k-means starts by default from k-means++ with capped
+    distances (see below), as k-means++ draws the outliers, and chooses
+    its best start by a robust error;
   - `keep_history = TRUE` keeps the prototypes of each iteration.
+* `som_init_random("kmeans++", cap = )` caps the squared distances of
+  k-means++ at one of their quantiles, so that outliers are drawn no more
+  often than the other observations far from the prototypes already drawn
+  (a simpler form of the seeding of Bhaskara, Vadgama and Xu, 2019). With
+  `cap = 0.2`, the default of a robust k-means, the seeding is as good as
+  k-means++ on data without outliers (#234).
 * A k-means is described as a map (#224): `describe_units()`,
   `variable_importance()`, `som_association()`, `som_impute()`,
   `prototype_distances()`, `super_cluster()` and `project_graph()` accept

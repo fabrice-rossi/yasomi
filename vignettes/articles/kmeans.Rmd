@@ -304,7 +304,7 @@ robust <- fit(
 head(sort(setNames(robust$robust_weights, complete$country)), 4)
 ```
 
-These data have few outliers: three countries only have a weight below 1.
+These data have few outliers: two countries only have a weight below 1.
 
 The adaptive weights give more weight to the variables that the clusters
 organise well.

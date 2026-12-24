@@ -62,6 +62,45 @@
       ! `candidates` is only used by the "kmeans++" method
       x `method` is "partition".
 
+# capped distances keep k-means++ away from the outliers (#234)
+
+    Code
+      som_init_random("kmeans++", cap = 0.2)
+    Output
+      Initialisation of the prototypes: random (kmeans++, capped at 20%).
+    Code
+      som_init_random("kmeans++", candidates = 3, cap = 0.25)
+    Output
+      Initialisation of the prototypes: random (kmeans++, 3 candidates, capped at
+      25%).
+
+---
+
+    Code
+      som_init_random("kmeans++", cap = 1)
+    Condition
+      Error in `som_init_random()`:
+      ! `cap` must be a share below 1
+      x `cap` is 1.
+    Code
+      som_init_random("kmeans++", cap = -0.1)
+    Condition
+      Error in `som_init_random()`:
+      ! `cap` must be a non-negative number
+      x `cap` is -0.1.
+    Code
+      som_init_random("observations", cap = 0.2)
+    Condition
+      Error in `som_init_random()`:
+      ! `cap` is only used by the "kmeans++" method
+      x `method` is "observations".
+    Code
+      som_init_random("uniform", candidates = 2, cap = 0.2)
+    Condition
+      Error in `som_init_random()`:
+      ! `candidates` and `cap` are only used by the "kmeans++" method
+      x `method` is "uniform".
+
 # update() changes a k-means specification (#221)
 
     Code

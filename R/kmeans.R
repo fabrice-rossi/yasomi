@@ -23,11 +23,13 @@
 #' seed of the random number generator of R with [set.seed()] to reproduce a
 #' clustering.
 #'
-#' With robust updates, the default is `som_init_random("observations")`:
-#' observations drawn uniformly. The outliers are far from the other
-#' observations, so that k-means++ starts from them, and the robust updates
-#' cannot move a prototype away from an outlier that is alone in its
-#' cluster.
+#' With robust updates, the default is `som_init_random("kmeans++", cap =
+#' 0.2)`. The outliers are far from the other observations, so that
+#' k-means++ starts from them, and the robust updates cannot move a
+#' prototype away from an outlier that is alone in its cluster. The cap
+#' makes the farthest fifth of the observations no more likely than the
+#' others (see [som_init_random()]): raise it for data with more than 20% of
+#' outliers.
 #'
 #' The initial prototypes can also be given, as a matrix (one row per
 #' cluster), with [som_init_given()], or as a k-means or a map fitted to
@@ -82,8 +84,8 @@
 #' @param init the initialisation of the prototypes: an object created by
 #'   [som_init_random()] or [som_init_given()], a matrix of initial
 #'   prototypes, in the space of the scaled data, or a fitted k-means or
-#'   map. By default (`NULL`), k-means++ or, with robust updates,
-#'   observations drawn at random (see the section "Initialisation").
+#'   map. By default (`NULL`), k-means++, with capped distances for robust
+#'   updates (see the section "Initialisation").
 #' @param n_init the number of random starts (10 by default), among which
 #'   the best clustering is kept. Given prototypes are used once.
 #' @param algorithm the algorithm, given by [som_batch()] (see the section
@@ -161,9 +163,9 @@ kmeans_model <- function(k, init = NULL, n_init = 10,
     scaling = scaling, factors = factors, ordered = ordered
   )
   if (is.null(init)) {
-    # k-means++ starts from the outliers
+    # k-means++ starts from the outliers, unless their distances are capped
     robust <- !is.null(algorithm$robust)
-    init <- som_init_random(if (robust) "observations" else "kmeans++")
+    init <- som_init_random("kmeans++", cap = if (robust) 0.2 else 0)
   }
   init <- as_som_init(init)
   if (inherits(init, c("som_init_pca", "som_init_layout"))) {

@@ -266,6 +266,22 @@ test_that("k-means++ draws spread observations", {
       one_hot
     )
   }
+  # capped distances, for the three types of data
+  for (candidates in c(1, 2)) {
+    init <- som_init_random("kmeans++", candidates = candidates, cap = 0.3)
+    for (w in list(NULL, weights)) {
+      seeds <- withr::with_seed(9, naive_plus_plus(squared, 12,
+        weights = w, candidates = candidates, cap = 0.3
+      ))
+      expect_identical(
+        withr::with_seed(9, initial_prototypes(init, X, grid, w)), X[seeds, ]
+      )
+      expect_identical(
+        withr::with_seed(9, initial_prototypes(init, dist(X), grid, w)),
+        diag(1, 150)[seeds, ]
+      )
+    }
+  }
   # more seeds than distinct observations: they are drawn again
   few <- X[c(1, 51, 101, 1), ]
   seeds <- withr::with_seed(2, initial_prototypes(
@@ -301,6 +317,37 @@ test_that("k-means++ is the default initialisation of the k-means", {
   })
   expect_snapshot(som_init_random("partition", candidates = 2), error = TRUE)
   expect_error(som_init_random("kmeans++", candidates = 0))
+})
+
+test_that("capped distances keep k-means++ away from the outliers (#234)", {
+  X <- withr::with_seed(12, rbind(
+    matrix(stats::rnorm(120), 60), matrix(stats::rnorm(120), 60) + 6,
+    c(500, -500), c(-800, 300)
+  ))
+  outliers <- function(init) {
+    withr::with_seed(13, mean(replicate(200, {
+      seeds <- initial_prototypes(init, X, som_grid(3, 1))
+      any(abs(seeds) > 100)
+    })))
+  }
+  # k-means++ nearly always starts from an outlier, the capped version rarely
+  expect_gt(outliers(som_init_random("kmeans++")), 0.95)
+  capped <- outliers(som_init_random("kmeans++", cap = 0.2))
+  expect_lt(capped, 0.15)
+  # as often as uniform draws would, in order of magnitude: 2 of 122, 3 times
+  expect_gt(capped, 0)
+  expect_identical(weighted_quantile(c(5, 1, 3, 2), c(1, 0, 2, 1), 0.5), 3)
+  expect_identical(weighted_quantile(c(5, 1, 3, 2), rep(1, 4), 0.5), 2)
+  expect_snapshot({
+    som_init_random("kmeans++", cap = 0.2)
+    som_init_random("kmeans++", candidates = 3, cap = 0.25)
+  })
+  expect_snapshot(error = TRUE, {
+    som_init_random("kmeans++", cap = 1)
+    som_init_random("kmeans++", cap = -0.1)
+    som_init_random("observations", cap = 0.2)
+    som_init_random("uniform", candidates = 2, cap = 0.2)
+  })
 })
 
 test_that("the quantisation error of a k-means takes data and weights (#221)", {

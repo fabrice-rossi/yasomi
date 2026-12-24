@@ -46,7 +46,7 @@
       -- Batch k-means specification --
       
       * 3 clusters, at most 75 iterations.
-      * Initialisation: random (observations), best of 10 starts.
+      * Initialisation: random (kmeans++, capped at 20%), best of 10 starts.
       * Robust updates: bisquare robust weights (tuning 7).
     Code
       kmeans_model(3, algorithm = som_batch(adaptive = TRUE))
