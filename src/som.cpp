@@ -47,6 +47,11 @@ enum robust_type {
 // Whether the robust update reweights the observations
 bool reweighted(int robust) { return robust >= huber && robust <= absolute; }
 
+// The robust weights of a k-means are stable when the sum of their absolute
+// changes is at most this fraction of their sum (see robust_settled() in
+// R/utils.R)
+const double robust_tolerance = 1e-4;
+
 // Weighted median of the values x[order[0]], ..., x[order[m - 1]], sorted
 // in increasing order, of weights w[order[o]] and total weight total: the
 // first value at which the cumulative weight reaches half the total, or the
@@ -153,6 +158,11 @@ struct BatchSom {
   std::vector<int> step, iteration;
   std::vector<double> radius, error;
   std::vector<int> stable;
+  // the batch k-means: whether a training is one, whether its observations
+  // have been assigned, and the relative change of their robust weights at
+  // the last assignment
+  bool kmeans, assigned;
+  double drift;
   // the prototypes used by each assignment, when they are kept
   bool keep_history;
   std::vector<double> history;
@@ -160,7 +170,7 @@ struct BatchSom {
   BatchSom(NumericMatrix &prototypes, const NumericMatrix &x,
            const NumericVector &w, int assignment, const NumericMatrix &g,
            int kernel_, bool normalised_, double cut_, int threads_,
-           bool keep_history_, int robust_, double tuning_)
+           bool keep_history_, int robust_, double tuning_, bool kmeans_)
       : proto(prototypes.begin()), nproto(prototypes.nrow()),
         data(x.begin()), ndata(x.nrow()), dim(x.ncol()), weights(w.begin()),
         heskes(assignment == 1), grid(g.begin()), kernel(kernel_),
@@ -171,7 +181,7 @@ struct BatchSom {
         // assigned to the first unit
         classif(ndata, 0), nv(static_cast<size_t>(nproto) * nproto),
         neighbourhood(grid, nproto), pre_proto(nproto * dim),
-        cluster_weight(nproto),
+        cluster_weight(nproto), kmeans(kmeans_), assigned(false), drift(0),
         keep_history(keep_history_) {
     if (missing) {
       observed_weight.resize(nproto * dim);
@@ -204,8 +214,22 @@ struct BatchSom {
                            classif.data(), &total_error, threads, missing,
                            distances());
     }
-    reweight();
+    changed = finish_assignment(changed);
     record(s, r, iter, total_error, changed);
+    return changed;
+  }
+
+  // updates the robust weights after an assignment, and says whether the
+  // partition changed. The first assignment of a k-means always counts as a
+  // change (no cluster holds the observations before it, whereas a map
+  // starts from its first unit), and its partition is not stable while the
+  // robust weights still change, as they still move the prototypes
+  bool finish_assignment(bool changed) {
+    reweight();
+    if (kmeans) {
+      changed = changed || !assigned || drift > robust_tolerance;
+      assigned = true;
+    }
     return changed;
   }
 
@@ -221,9 +245,14 @@ struct BatchSom {
     }
     robust_weights(squared.data(), weights, ndata, robust, tuning,
                    robust_weight.data());
+    double moved = 0, total = 0;
     for (int i = 0; i < ndata; i++) {
-      update_weight[i] = weights[i] * robust_weight[i];
+      const double updated = weights[i] * robust_weight[i];
+      moved += std::fabs(updated - update_weight[i]);
+      total += updated;
+      update_weight[i] = updated;
     }
+    drift = total > 0 ? moved / total : 0;
   }
 
   // final assignment with the single rule
@@ -232,7 +261,7 @@ struct BatchSom {
     bool changed = bmu_assign(proto, nproto, data, ndata, dim, weights,
                               classif.data(), &total_error, threads, missing,
                               distances());
-    reweight();
+    changed = finish_assignment(changed);
     record(s, r, NA_INTEGER, total_error, changed);
   }
 
@@ -489,6 +518,12 @@ NumericVector cpp_robust_weights(NumericVector squared, NumericVector weights,
 //' @param robust the robust updates (0 none, 1 Huber, 2 bisquare, 3
 //'   absolute, 4 coordinate-wise medians, see `som_batch()`).
 //' @param tuning the tuning constant of the robust weights.
+//' @param kmeans whether the training is a batch k-means (a map without
+//'   neighbourhood, trained with a single radius in the stepwise mode). No
+//'   cluster then holds the observations at the start, so that the first
+//'   assignment always counts as a change; the partition is stable when
+//'   the robust weights are too; and when the last epoch changed the
+//'   partition, the prototypes are updated before the final assignment.
 //' @returns A list with components `prototypes`, `classif` (from 1),
 //'   `errors`, the quantisation error after each assignment, and `trace`, a
 //'   data frame with one row per assignment: `step` (index of the radius),
@@ -507,7 +542,7 @@ List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
                    NumericMatrix grid_dist, NumericVector radii, int max_iter,
                    int kernel, bool normalised, double cut, bool continuous,
                    bool keep_history, int threads = 1, int robust = 0,
-                   double tuning = 0) {
+                   double tuning = 0, bool kmeans = false) {
   const int nradii = radii.size();
   if (nradii == 0) {
     stop("the annealing schedule has no radius");
@@ -521,7 +556,7 @@ List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
               "one weight per observation is needed");
   NumericMatrix proto = clone(prototypes);
   BatchSom som(proto, data, weights, assignment, grid_dist, kernel,
-               normalised, cut, threads, keep_history, robust, tuning);
+               normalised, cut, threads, keep_history, robust, tuning, kmeans);
   bool changed = true;
   if (continuous) {
     for (int r = 0; r < nradii; r++) {
@@ -552,7 +587,11 @@ List cpp_batch_som(NumericMatrix prototypes, NumericMatrix data,
   // the training ends with an assignment to the final prototypes: in the
   // continuous mode, they were updated after the last epoch (#55); in the
   // stepwise mode, they were not, and the final assignment repeats the last
-  // one when it changed the partition
+  // one when it changed the partition. A k-means has no annealing to cut
+  // short: its last epoch is complete, the update included
+  if (kmeans && changed) {
+    som.update_prototypes();
+  }
   if (changed || continuous) {
     som.final_assign(nradii - 1, radii[nradii - 1]);
   }

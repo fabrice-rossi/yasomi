@@ -745,7 +745,7 @@ model_control <- function(model, keep_history = FALSE) {
   )
   list(
     mode = model$algorithm$annealing, radii = model$radii,
-    max.iter = model$algorithm$max_iter, kernel = kernel,
+    max.iter = model$algorithm$max_iter %||% 1, kernel = kernel,
     normalised = model$normalised && model$assignment == "heskes",
     assignment = model$assignment, cut = model$algorithm$cut,
     robust.int = robust_code(model$algorithm),
@@ -766,7 +766,8 @@ model_control <- function(model, keep_history = FALSE) {
       single = 0,
       heskes = 1
     ),
-    keep_history = keep_history
+    keep_history = keep_history,
+    kmeans = isTRUE(model$kmeans)
   )
 }
 

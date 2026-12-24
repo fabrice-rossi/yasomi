@@ -440,10 +440,13 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
         )
         state <- bmus$state
       }
+      previous_robust <- if (j > 1) robust
       robust <- robust_update(bmus$squared, weights, control)
       nclassif <- bmus$clusters
-      no_change <- identical(classif, nclassif)
-      has_loop <- identical(old_classif, nclassif)
+      no_change <- identical(classif, nclassif) &&
+        robust_settled(previous_robust, robust, control)
+      ## a k-means goes on, as the compiled code: its error decreases
+      has_loop <- !control$kmeans && identical(old_classif, nclassif)
       old_classif <- classif
       classif <- nclassif
       tr$add(i, control$radii[i], j, bmus$error, no_change, has_loop,
@@ -462,10 +465,21 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
       }
     }
   }
-  ## the prototypes of the last assignment, defined by the previous one (or
-  ## the initial ones after a single epoch)
-  prototypes <- state$prototypes
-  if (!no_change) {
+  if (!no_change && control$kmeans) {
+    ## the last epoch of a k-means is complete, the update included
+    bmus <- relational_step(
+      classif, somgrid$size, diss, nv, weights, state, robust$update
+    )
+    state <- bmus$state
+    previous_robust <- robust
+    robust <- robust_update(bmus$squared, weights, control)
+    no_change <- identical(classif, bmus$clusters) &&
+      robust_settled(previous_robust, robust, control)
+    classif <- bmus$clusters
+    tr$add(nradii, control$radii[nradii], NA, bmus$error, no_change,
+      prototypes = state$prototypes
+    )
+  } else if (!no_change) {
     ## the compiled code assigns the observations once more when the last
     ## epoch changed the partition: the prototypes have not changed since,
     ## so this final assignment is stable
@@ -473,6 +487,9 @@ relational_som_stepwise <- function(somgrid, diss, prototypes, weights,
       prototypes = state$prototypes
     )
   }
+  ## the prototypes of the last assignment, defined by the previous one (or
+  ## the initial ones after a single epoch)
+  prototypes <- state$prototypes
   d_alpha <- tcrossprod(diss, prototypes)
   ## this is slow
   nf <- 0.5 * diag(prototypes %*% d_alpha)
