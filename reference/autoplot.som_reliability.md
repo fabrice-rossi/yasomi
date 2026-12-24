@@ -49,7 +49,10 @@ one row per measure, bootstrap map and sample, with columns `measure`
 `"Kaski-Lagus error"`), `boot`, `sample` (`"in the bag"` or
 `"out of the bag"`), `error` and `whole` (the error of the reference
 map); for `"clusters"`, one row per bootstrap map and super-cluster,
-with columns `boot`, `super_cluster` and `jaccard`.
+with columns `boot`, `super_cluster` and `jaccard`. For a k-means,
+`"stability"` gives the observations (see
+[`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)),
+and the column `super_cluster` of `"clusters"` is named `cluster`.
 
 ## Details
 
@@ -58,7 +61,8 @@ The display is chosen by `type`:
 - `"stability"` (default): the hit map of the reference map (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)),
   the cells coloured by the mean stability of the neighbourhoods of the
-  observations of the units;
+  observations of the units; for a k-means, the stabilities of the
+  observations of each cluster, as box plots;
 
 - `"errors"`: the errors of the bootstrap maps, on the observations of
   the samples (in the bag) and on the other ones (out of the bag), as
@@ -68,12 +72,14 @@ The display is chosen by `type`:
 - `"clusters"`: the Jaccard similarities of the super-clusters of the
   reference map with those of the bootstrap maps, as box plots, with
   dashed lines at 0.5 and 0.75 (needs `clusters` in
-  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)).
+  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md));
+  for a k-means, those of its clusters.
 
 ## See also
 
 Other graphical tools:
 [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md),
+[`autoplot.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md),
 [`autoplot.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_co_ranking.md),
 [`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
 [`autoplot.som_distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_distortion_decomposition.md),
@@ -96,6 +102,7 @@ Other graphical tools:
 [`som_girafe_options()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe_options.md),
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
 [`som_plotly.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.gtm_fit.md),
+[`som_plotly.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.kmeans_fit.md),
 [`som_plotly.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md),
 [`som_plotly.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_super_cluster.md),
 [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)

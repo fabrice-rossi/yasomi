@@ -14,7 +14,8 @@ som_init_pca(method = c("auto", "exact", "randomised"))
 
 som_init_random(
   method = c("observations", "partition", "uniform", "kmeans++"),
-  candidates = 1
+  candidates = 1,
+  cap = 0
 )
 
 som_init_given(prototypes)
@@ -38,6 +39,11 @@ initial_prototypes(init, data, grid, weights = NULL)
   for `"kmeans++"`, the number of observations drawn at each step: 1
   (default) for the original algorithm, more for the greedy variant (see
   Details).
+
+- cap:
+
+  for `"kmeans++"`, the share of the largest squared distances that are
+  capped, between 0 (default, none) and 1 (see Details).
 
 - prototypes:
 
@@ -185,10 +191,19 @@ methods:
   variant of scikit-learn, whose default is \\2 + \lfloor \log k
   \rfloor\\ candidates for \\k\\ prototypes. It is the default
   initialisation of
-  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md),
-  except with robust updates: k-means++ draws the outliers, far from the
-  other observations. Its prototypes are observations placed on the grid
-  in a random order: a map is better started by the PCA.
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md).
+  Its prototypes are observations placed on the grid in a random order:
+  a map is better started by the PCA.
+
+  k-means++ draws the outliers, which are far from the other
+  observations. With `cap`, the squared distances are capped at their
+  quantile of order `1 - cap` at each step, so that the farthest
+  observations are drawn no more often than the others: a simpler form
+  of the thresholded seeding of Bhaskara, Vadgama and Xu (2019), which
+  needs the number of outliers. `cap` should be at least the share of
+  the outliers; with `cap = 0.2`, the seeding is as spread as k-means++
+  on data without outliers. It is the default of a k-means with robust
+  updates.
 
 `som_init_given()` uses given prototypes: a matrix with one row per unit
 of the prior structure, or the prototypes of a fitted map (for instance
@@ -228,6 +243,11 @@ a tenth of the diameter of the grid, with fewer steps (`max_radius` and
 Arthur, D. and Vassilvitskii, S. (2007) k-means++: the advantages of
 careful seeding, in: *Proceedings of the 18th Annual ACM-SIAM Symposium
 on Discrete Algorithms (SODA 2007)*, pp. 1027–1035.
+
+Bhaskara, A., Vadgama, S. and Xu, H. (2019) Greedy sampling for
+approximate clustering in the presence of outliers, in: *Advances in
+Neural Information Processing Systems 32 (NeurIPS 2019)*, pp.
+11148–11157.
 
 Halko, N., Martinsson, P. G. and Tropp, J. A. (2011) Finding structure
 with randomness: probabilistic algorithms for constructing approximate

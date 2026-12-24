@@ -21,7 +21,7 @@ variable_importance(object, new_data = NULL, n_perm = 10, weights = NULL)
 
 - object:
 
-  a map fitted to vector data.
+  a map, or a k-means clustering, fitted to vector data.
 
 - new_data:
 

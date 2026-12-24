@@ -328,9 +328,11 @@ displays. The measures of the maps apply to it.
   : Interactive displays of a generative topographic mapping with
   ggiraph
 
-## Batch k-means
+## k-means
 
-Functions for the batch k-means and the kernel k-means.
+The k-means, a map without neighbourhood, for the same data as a map.
+The functions that describe a map by its units also describe a k-means
+by its clusters.
 
 - [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
   [`update(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
@@ -345,6 +347,16 @@ Functions for the batch k-means and the kernel k-means.
   [`tidy(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md)
   [`glance(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md)
   : Tidy summaries of a k-means clustering
+- [`summary(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/summary.kmeans_fit.md)
+  [`format(`*`<summary_kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/summary.kmeans_fit.md)
+  [`print(`*`<summary_kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/summary.kmeans_fit.md)
+  : Summarise a k-means clustering
+- [`autoplot(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md)
+  [`fortify(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md)
+  : Display a k-means clustering
+- [`som_plotly(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.kmeans_fit.md)
+  [`som_girafe(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.kmeans_fit.md)
+  : Interactive displays of a k-means clustering
 - [`format(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
   [`print(`*`<kmeans_model>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)
   [`format(`*`<kmeans_fit>`*`)`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md)

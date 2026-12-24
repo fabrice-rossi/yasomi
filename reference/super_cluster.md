@@ -28,7 +28,9 @@ print(x, ...)
 
 - object:
 
-  a fitted self-organising map.
+  a fitted self-organising map, or a k-means clustering (see
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)),
+  whose clusters are then grouped as the units of a map.
 
 - k:
 

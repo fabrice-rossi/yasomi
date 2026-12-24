@@ -37,9 +37,8 @@ update(object, ...)
   or
   [`som_init_given()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md),
   a matrix of initial prototypes, in the space of the scaled data, or a
-  fitted k-means or map. By default (`NULL`), k-means++ or, with robust
-  updates, observations drawn at random (see the section
-  "Initialisation").
+  fitted k-means or map. By default (`NULL`), k-means++, with capped
+  distances for robust updates (see the section "Initialisation").
 
 - n_init:
 
@@ -115,11 +114,14 @@ random number generator of R with
 [`set.seed()`](https://rdrr.io/r/base/Random.html) to reproduce a
 clustering.
 
-With robust updates, the default is `som_init_random("observations")`:
-observations drawn uniformly. The outliers are far from the other
-observations, so that k-means++ starts from them, and the robust updates
-cannot move a prototype away from an outlier that is alone in its
-cluster.
+With robust updates, the default is
+`som_init_random("kmeans++", cap = 0.2)`. The outliers are far from the
+other observations, so that k-means++ starts from them, and the robust
+updates cannot move a prototype away from an outlier that is alone in
+its cluster. The cap makes the farthest fifth of the observations no
+more likely than the others (see
+[`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)):
+raise it for data with more than 20% of outliers.
 
 The initial prototypes can also be given, as a matrix (one row per
 cluster), with
@@ -201,10 +203,13 @@ visualisation; [`stats::kmeans()`](https://rdrr.io/r/stats/kmeans.html)
 for the implementations of the stats package.
 
 Other k-means:
+[`autoplot.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md),
 [`fit.kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md),
 [`format.kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/format.kmeans_model.md),
 [`kmeans_tidiers`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_tidiers.md),
-[`predict.kmeans_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.kmeans_numeric.md)
+[`predict.kmeans_numeric()`](https://fabrice-rossi.github.io/yasomi/reference/predict.kmeans_numeric.md),
+[`som_plotly.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.kmeans_fit.md),
+[`summary.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/summary.kmeans_fit.md)
 
 ## Examples
 
@@ -248,7 +253,7 @@ kmeans_model(3, algorithm = som_batch(robust = TRUE))
 #> ── Batch k-means specification ──
 #> 
 #> • 3 clusters, at most 75 iterations.
-#> • Initialisation: random (observations), best of 10 starts.
+#> • Initialisation: random (kmeans++, capped at 20%), best of 10 starts.
 #> • Robust updates: Huber's robust weights (tuning 2).
 adaptive <- fit(kmeans_model(3, algorithm = som_batch(adaptive = TRUE)), U)
 adaptive$variable_weights

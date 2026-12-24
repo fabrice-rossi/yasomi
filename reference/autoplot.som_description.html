@@ -70,10 +70,23 @@ the data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplo
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'som_description'</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">object</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"labels"</span>, <span class="st">"heatmap"</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">2</span>, threshold <span class="op">=</span> <span class="fl">2</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"labels"</span>, <span class="st">"heatmap"</span>, <span class="st">"bars"</span><span class="op">)</span>,</span>
+<span>  n <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  threshold <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'som_description'</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">data</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"labels"</span>, <span class="st">"heatmap"</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">2</span>, threshold <span class="op">=</span> <span class="fl">2</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/fortify.html" class="external-link">fortify</a></span><span class="op">(</span></span>
+<span>  <span class="va">model</span>,</span>
+<span>  <span class="va">data</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"labels"</span>, <span class="st">"heatmap"</span>, <span class="st">"bars"</span><span class="op">)</span>,</span>
+<span>  n <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  threshold <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -94,8 +107,8 @@ the data drawn by <code><a href="https://ggplot2.tidyverse.org/reference/autoplo
 
 
 <dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>
-<dd><p>for <code>"labels"</code>, the minimal absolute test value of the
-labels.</p></dd>
+<dd><p>the minimal absolute test value of the labels of
+<code>"labels"</code> and of the bars of <code>"bars"</code> that are not pale.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -113,7 +126,11 @@ frame: for <code>"labels"</code>, one row per label, with columns <code>group</c
 <code>label</code>, <code>sign</code> (<code>"+"</code> or <code>"-"</code>), <code>test_value</code>, <code>unit</code> (where the
 label is written), <code>x</code> and <code>y</code> (its position) and <code>size</code> (its font
 size, in millimetres); for <code>"heatmap"</code>, the
-description with a <code>label</code> column (the variable or the level).</p>
+description with a <code>label</code> column (the variable or the level); for
+<code>"bars"</code>, the description with the columns <code>label</code>, <code>panel</code> (the
+title of the panel of the group, with its size), <code>sign</code> (<code>"above"</code> or
+<code>"below"</code> the overall mean) and <code>marked</code> (whether the test value
+reaches <code>threshold</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -131,6 +148,14 @@ most 3.5 mm), so that large regions have larger labels.</p></li>
 <li><p><code>"heatmap"</code>: the test values of all the variables or levels (rows, in
 the order of the data) and groups (columns), as tiles coloured from
 blue (negative) to red (positive).</p></li>
+<li><p><code>"bars"</code>: one panel per group, with one horizontal bar per variable or
+level, in the order of the data: the difference between the mean of
+the group and the overall mean, in standard deviations (the
+<code>deviation</code> of the description), red above the mean and blue below.
+The bars whose test value is below <code>threshold</code> in absolute value are
+pale. It suits a few groups, such as super-clusters or the clusters of
+a k-means: select the rows of some groups of a description of the
+units.</p></li>
 </ul><p>The description is a data frame: its <code>variable</code> column can be changed,
 e.g. to abbreviate long names that would overflow the cells of the map
 (see the examples).</p>
@@ -147,6 +172,7 @@ Science, Springer, pp. 228–237.</p>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other graphical tools:
 <code><a href="autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>,
+<code><a href="autoplot.kmeans_fit.html">autoplot.kmeans_fit()</a></code>,
 <code><a href="autoplot.som_co_ranking.html">autoplot.som_co_ranking()</a></code>,
 <code><a href="autoplot.som_distortion_decomposition.html">autoplot.som_distortion_decomposition()</a></code>,
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>,
@@ -169,6 +195,7 @@ Science, Springer, pp. 228–237.</p>
 <code><a href="som_girafe_options.html">som_girafe_options()</a></code>,
 <code><a href="som_plotly.html">som_plotly()</a></code>,
 <code><a href="som_plotly.gtm_fit.html">som_plotly.gtm_fit()</a></code>,
+<code><a href="som_plotly.kmeans_fit.html">som_plotly.kmeans_fit()</a></code>,
 <code><a href="som_plotly.som_description.html">som_plotly.som_description()</a></code>,
 <code><a href="som_plotly.som_super_cluster.html">som_plotly.som_super_cluster()</a></code>,
 <code><a href="som_rgl.html">som_rgl()</a></code></p></div>
@@ -186,12 +213,14 @@ Science, Springer, pp. 228–237.</p>
 <span class="r-plt img"><img src="autoplot.som_description-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="describe_units.html">describe_units</a></span><span class="op">(</span><span class="va">map</span>, clusters <span class="op">=</span> <span class="va">clusters</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"heatmap"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="autoplot.som_description-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="describe_units.html">describe_units</a></span><span class="op">(</span><span class="va">map</span>, clusters <span class="op">=</span> <span class="va">clusters</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"bars"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="autoplot.som_description-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># shorter names</span></span></span>
 <span class="r-in"><span><span class="va">description</span> <span class="op">&lt;-</span> <span class="fu"><a href="describe_units.html">describe_units</a></span><span class="op">(</span><span class="va">map</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">description</span><span class="op">$</span><span class="va">variable</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"Sepal."</span>, <span class="st">"S."</span>, <span class="va">description</span><span class="op">$</span><span class="va">variable</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">description</span><span class="op">$</span><span class="va">variable</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"Petal."</span>, <span class="st">"P."</span>, <span class="va">description</span><span class="op">$</span><span class="va">variable</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="va">description</span>, n <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="autoplot.som_description-4.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="autoplot.som_description-5.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

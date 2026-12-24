@@ -16,7 +16,9 @@ describe_units(object, data = NULL, clusters = NULL, weights = NULL)
 
 - object:
 
-  a fitted map.
+  a fitted map, or a k-means clustering (see
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)),
+  whose clusters are described as the units of a map.
 
 - data:
 
@@ -44,13 +46,15 @@ describe_units(object, data = NULL, clusters = NULL, weights = NULL)
 An object of class `"som_description"`, a data frame with one row per
 non-empty group and per variable (per level for categorical variables),
 sorted by group and by decreasing test value, with columns `group` (the
-unit or the super-cluster), `size` (the total weight of its
-observations), `variable`, `level` (`NA` for numerical variables),
-`mean` (the mean or the proportion in the group), `overall` (over all
-the observations), `test_value`, `p_value` and `dispersion` (`NA` for
+unit, the super-cluster or the cluster of a k-means), `size` (the total
+weight of its observations), `variable`, `level` (`NA` for numerical
+variables), `mean` (the mean or the proportion in the group), `overall`
+(over all the observations), `deviation` (their difference in overall
+standard deviations), `test_value`, `p_value` and `dispersion` (`NA` for
 the levels). Its
 [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md)
-method writes the characteristic variables on the map.
+method writes the characteristic variables on the map, or draws them as
+bars.
 
 ## Details
 
@@ -71,6 +75,11 @@ considered as significant; the p-values are those of the normal
 approximation. Both are descriptive only: the groups are built from the
 data (at least from the training variables) and the comparisons are
 many.
+
+The test value grows with the size of the group. The `deviation` is the
+same difference between the mean of the group and the overall mean, in
+overall standard deviations, \\(\bar{x}\_g - \bar{x}) / s\\: it compares
+groups of different sizes.
 
 For numerical variables, `dispersion` is the ratio of the standard
 deviation of the variable in the group to its overall standard
@@ -122,13 +131,13 @@ X <- scale(iris[1:4])
 map <- fit(som_model(som_grid(5, 4, topology = "hexagonal")), X)
 description <- describe_units(map, clusters = super_cluster(map, k = 3))
 head(description)
-#>   group size     variable level       mean       overall test_value
-#> 1     1   50  Sepal.Width  <NA>  0.8504137  2.035409e-16   7.364799
-#> 2     1   50 Sepal.Length  <NA> -1.0111914 -4.480675e-16  -8.757174
-#> 3     1   50  Petal.Width  <NA> -1.2507035 -3.714621e-17 -10.831410
-#> 4     1   50 Petal.Length  <NA> -1.3006301 -2.844947e-17 -11.263787
-#> 5     2   63 Sepal.Length  <NA>  0.9444457 -4.480675e-16   9.843131
-#> 6     2   63 Petal.Length  <NA>  0.8681118 -2.844947e-17   9.047569
+#>   group size     variable level       mean       overall  deviation test_value
+#> 1     1   50  Sepal.Width  <NA>  0.8504137  2.035409e-16  0.8532627   7.364799
+#> 2     1   50 Sepal.Length  <NA> -1.0111914 -4.480675e-16 -1.0145790  -8.757174
+#> 3     1   50  Petal.Width  <NA> -1.2507035 -3.714621e-17 -1.2548935 -10.831410
+#> 4     1   50 Petal.Length  <NA> -1.3006301 -2.844947e-17 -1.3049873 -11.263787
+#> 5     2   63 Sepal.Length  <NA>  0.9444457 -4.480675e-16  0.9476097   9.843131
+#> 6     2   63 Petal.Length  <NA>  0.8681118 -2.844947e-17  0.8710200   9.047569
 #>        p_value dispersion
 #> 1 1.774142e-13  0.8638239
 #> 2 2.002060e-18  0.4228116

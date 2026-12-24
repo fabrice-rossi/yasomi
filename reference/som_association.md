@@ -18,7 +18,9 @@ som_association(object, data, clusters = NULL, n_perm = 999, weights = NULL)
 
 - object:
 
-  a fitted map.
+  a fitted map, or a k-means clustering (see
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)),
+  whose clusters are described as the units of a map.
 
 - data:
 

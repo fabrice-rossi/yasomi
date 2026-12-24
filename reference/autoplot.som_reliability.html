@@ -103,13 +103,16 @@ unit; for <code>"errors"</code>, one row per measure, bootstrap map and sample,
 with columns <code>measure</code> (<code>"quantisation error"</code>, <code>"topographic error"</code>
 or <code>"Kaski-Lagus error"</code>), <code>boot</code>, <code>sample</code> (<code>"in the bag"</code> or <code>"out of the bag"</code>), <code>error</code> and <code>whole</code> (the error of the reference map);
 for <code>"clusters"</code>, one row per bootstrap map and super-cluster,
-with columns <code>boot</code>, <code>super_cluster</code> and <code>jaccard</code>.</p>
+with columns <code>boot</code>, <code>super_cluster</code> and <code>jaccard</code>. For a k-means,
+<code>"stability"</code> gives the observations (see <code><a href="som_reliability.html">som_reliability()</a></code>), and
+the column <code>super_cluster</code> of <code>"clusters"</code> is named <code>cluster</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The display is chosen by <code>type</code>:</p><ul><li><p><code>"stability"</code> (default): the hit map of the reference map (see
 <code><a href="autoplot.som_fit.html">autoplot.som_fit()</a></code>), the cells coloured by the mean stability of the
-neighbourhoods of the observations of the units;</p></li>
+neighbourhoods of the observations of the units; for a k-means, the
+stabilities of the observations of each cluster, as box plots;</p></li>
 <li><p><code>"errors"</code>: the errors of the bootstrap maps, on the observations of
 the samples (in the bag) and on the other ones (out of the bag), as box
 plots, one panel per measure, with the error of the reference map as a
@@ -117,12 +120,13 @@ dashed line;</p></li>
 <li><p><code>"clusters"</code>: the Jaccard similarities of the super-clusters of the
 reference map with those of the bootstrap maps, as box plots, with
 dashed lines at 0.5 and 0.75 (needs <code>clusters</code> in
-<code><a href="som_reliability.html">som_reliability()</a></code>).</p></li>
+<code><a href="som_reliability.html">som_reliability()</a></code>); for a k-means, those of its clusters.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other graphical tools:
 <code><a href="autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>,
+<code><a href="autoplot.kmeans_fit.html">autoplot.kmeans_fit()</a></code>,
 <code><a href="autoplot.som_co_ranking.html">autoplot.som_co_ranking()</a></code>,
 <code><a href="autoplot.som_description.html">autoplot.som_description()</a></code>,
 <code><a href="autoplot.som_distortion_decomposition.html">autoplot.som_distortion_decomposition()</a></code>,
@@ -145,6 +149,7 @@ dashed lines at 0.5 and 0.75 (needs <code>clusters</code> in
 <code><a href="som_girafe_options.html">som_girafe_options()</a></code>,
 <code><a href="som_plotly.html">som_plotly()</a></code>,
 <code><a href="som_plotly.gtm_fit.html">som_plotly.gtm_fit()</a></code>,
+<code><a href="som_plotly.kmeans_fit.html">som_plotly.kmeans_fit()</a></code>,
 <code><a href="som_plotly.som_description.html">som_plotly.som_description()</a></code>,
 <code><a href="som_plotly.som_super_cluster.html">som_plotly.som_super_cluster()</a></code>,
 <code><a href="som_rgl.html">som_rgl()</a></code></p></div>

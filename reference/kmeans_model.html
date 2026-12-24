@@ -101,8 +101,8 @@ the partition is stable.</p>
 <dd><p>the initialisation of the prototypes: an object created by
 <code><a href="som_init_pca.html">som_init_random()</a></code> or <code><a href="som_init_pca.html">som_init_given()</a></code>, a matrix of initial
 prototypes, in the space of the scaled data, or a fitted k-means or
-map. By default (<code>NULL</code>), k-means++ or, with robust updates,
-observations drawn at random (see the section "Initialisation").</p></dd>
+map. By default (<code>NULL</code>), k-means++, with capped distances for robust
+updates (see the section "Initialisation").</p></dd>
 
 
 <dt id="arg-n-init">n_init<a class="anchor" aria-label="anchor" href="#arg-n-init"></a></dt>
@@ -171,11 +171,12 @@ therefore draws them <code>n_init</code> times and keeps the clustering of lowes
 quantisation error, the first one when several starts reach it. Set the
 seed of the random number generator of R with <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce a
 clustering.</p>
-<p>With robust updates, the default is <code>som_init_random("observations")</code>:
-observations drawn uniformly. The outliers are far from the other
-observations, so that k-means++ starts from them, and the robust updates
-cannot move a prototype away from an outlier that is alone in its
-cluster.</p>
+<p>With robust updates, the default is <code>som_init_random("kmeans++", cap = 0.2)</code>. The outliers are far from the other observations, so that
+k-means++ starts from them, and the robust updates cannot move a
+prototype away from an outlier that is alone in its cluster. The cap
+makes the farthest fifth of the observations no more likely than the
+others (see <code><a href="som_init_pca.html">som_init_random()</a></code>): raise it for data with more than 20% of
+outliers.</p>
 <p>The initial prototypes can also be given, as a matrix (one row per
 cluster), with <code><a href="som_init_pca.html">som_init_given()</a></code>, or as a k-means or a map fitted to
 the same type of data: there is then a single start. The other random
@@ -242,10 +243,13 @@ regression by means of the minimization of an efficient scale,
 clustering and a visualisation; <code><a href="https://rdrr.io/r/stats/kmeans.html" class="external-link">stats::kmeans()</a></code> for the
 implementations of the stats package.</p>
 <p>Other k-means:
+<code><a href="autoplot.kmeans_fit.html">autoplot.kmeans_fit()</a></code>,
 <code><a href="fit.kmeans_model.html">fit.kmeans_model()</a></code>,
 <code><a href="format.kmeans_model.html">format.kmeans_model()</a></code>,
 <code><a href="kmeans_tidiers.html">kmeans_tidiers</a></code>,
-<code><a href="predict.kmeans_numeric.html">predict.kmeans_numeric()</a></code></p></div>
+<code><a href="predict.kmeans_numeric.html">predict.kmeans_numeric()</a></code>,
+<code><a href="som_plotly.kmeans_fit.html">som_plotly.kmeans_fit()</a></code>,
+<code><a href="summary.kmeans_fit.html">summary.kmeans_fit()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -289,7 +293,7 @@ implementations of the stats package.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means specification</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters, at most <span style="color: #0000BB;">75</span> iterations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (observations), best of <span style="color: #0000BB;">10</span> starts.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (kmeans++, capped at 20%), best of <span style="color: #0000BB;">10</span> starts.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Robust updates: Huber's robust weights (tuning 2).</span>
 <span class="r-in"><span><span class="va">adaptive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu">kmeans_model</span><span class="op">(</span><span class="fl">3</span>, algorithm <span class="op">=</span> <span class="fu"><a href="som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, <span class="va">U</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">adaptive</span><span class="op">$</span><span class="va">variable_weights</span></span></span>

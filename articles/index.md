@@ -39,6 +39,8 @@
   displays](https://fabrice-rossi.github.io/yasomi/articles/interactive.md):
 - [Self-organising maps with
   tidyclust](https://fabrice-rossi.github.io/yasomi/articles/tidyclust.md):
+- [k-means
+  clustering](https://fabrice-rossi.github.io/yasomi/articles/kmeans.md):
 - [The French départements at the presidential election of
   2022](https://fabrice-rossi.github.io/yasomi/articles/departements.md):
 - [Emergent maps, UMAP, t-SNE and

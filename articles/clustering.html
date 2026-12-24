@@ -251,7 +251,8 @@ similar proportion of their variance, 60%, but its clusters are not
 organised on a map. The k-means falls into local optima, which depend on
 its random initial prototypes: <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> draws them ten times
 by default (<code>n_init</code>) and keeps the best clustering. Here,
-the ten starts explain between 56% and 60% of the variance.</p>
+the ten starts explain between 56% and 60% of the variance. The <a href="https://fabrice-rossi.github.io/yasomi/articles/kmeans.html">article
+on the k-means</a> describes its clusters and chooses their number.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">kmeans_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="../reference/kmeans_model.html">kmeans_model</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span>, <span class="va">X</span><span class="op">)</span></span>

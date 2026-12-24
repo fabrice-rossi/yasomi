@@ -101,16 +101,16 @@ in the labels of LabelSOM (Rauber and Merkl, 1999).
 
 description <- describe_units(som, clusters = clusters)
 head(description[description$group == 4, ], 4)
-#>    group size             variable level       mean   overall test_value
-#> 58     4   16            fertility  <NA>   4.589525  2.287016   8.078532
-#> 59     4   16 adolescent_fertility  <NA> 102.771500 35.247653   8.018329
-#> 60     4   16     renewable_energy  <NA>  71.987500 30.263636   7.391166
-#> 61     4   16          agriculture  <NA>  24.280796  9.306735   6.917882
-#>         p_value dispersion
-#> 58 6.555084e-16  0.7417146
-#> 59 1.071934e-15  0.8676686
-#> 60 1.455463e-13  0.4518014
-#> 61 4.584448e-12  0.8466296
+#>    group size             variable level       mean   overall deviation
+#> 58     4   16            fertility  <NA>   4.589525  2.287016  1.889194
+#> 59     4   16 adolescent_fertility  <NA> 102.771500 35.247653  1.875115
+#> 60     4   16     renewable_energy  <NA>  71.987500 30.263636  1.728451
+#> 61     4   16          agriculture  <NA>  24.280796  9.306735  1.617772
+#>    test_value      p_value dispersion
+#> 58   8.078532 6.555084e-16  0.7417146
+#> 59   8.018329 1.071934e-15  0.8676686
+#> 60   7.391166 1.455463e-13  0.4518014
+#> 61   6.917882 4.584448e-12  0.8466296
 ```
 
 Super-cluster 4, the 16 poorest countries, has the highest fertility

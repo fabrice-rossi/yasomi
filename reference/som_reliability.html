@@ -102,7 +102,9 @@ units are grouped into super-clusters, stable super-clusters.</p>
 
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
-<dd><p>the specification of the map, created by <code><a href="som_model.html">som_model()</a></code>.</p></dd>
+<dd><p>the specification of the map, created by <code><a href="som_model.html">som_model()</a></code>, or
+of a k-means, created by <code><a href="kmeans_model.html">kmeans_model()</a></code> (see the section
+"k-means").</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -246,6 +248,31 @@ shortest paths between all the units, whose cost grows as the cube of
 their number: on large maps, leave it out of <code>measures</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="k-means">k-means<a class="anchor" aria-label="anchor" href="#k-means"></a></h2>
+
+
+<p>With a specification created by <code><a href="kmeans_model.html">kmeans_model()</a></code>, the bootstrap measures
+the stability of the clusters of a k-means. Two observations are then
+neighbours when they are in the same cluster:</p><ul><li><p><code>frequency</code> holds, for each pair of observations, the proportion of
+the bootstrap clusterings that put them in the same cluster;</p></li>
+<li><p>the stability of an observation is the mean of these frequencies over
+the other observations of its cluster in the clustering of the whole
+data;</p></li>
+<li><p>the stability of each cluster is its mean Jaccard similarity with the
+clusters of the bootstrap clusterings, as for the super-clusters of a
+map (Hennig, 2007). <code>clusters</code> is not needed: it can group the
+clusters, as the units of a map;</p></li>
+<li><p>only the quantisation error is measured. <code>radius</code>, <code>measures</code> and
+<code>diagonals</code> are not used.</p></li>
+</ul><p>Each clustering is the best of the starts of the specification (see
+<a href="fit.kmeans_model.html">fit()</a>). The result has class
+<code>"kmeans_reliability"</code> before <code>"som_reliability"</code>. Its <code>reference</code> is the
+k-means of the whole data, and the columns <code>unit</code> of <code>observations</code> and
+<code>super_cluster</code> of <code>clusters</code> are named <code>cluster</code>. Compare numbers of
+clusters by the stabilities of their clusters: a cluster of stability
+below 0.5 is not found again in the samples.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>de Bodt, E., Cottrell, M. and Verleysen, M. (2002)
 Statistical tools to assess the reliability of self-organizing maps,
@@ -303,6 +330,20 @@ Statistical tools to assess the reliability of self-organizing maps,
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1               0.07866667                    0.1175786          1.048003</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   kaski_lagus_error_in_bag kaski_lagus_error_out_of_bag   jaccard</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                 1.039095                     1.274066 0.7436399</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># the stability of the clusters of a k-means</span></span></span>
+<span class="r-in"><span><span class="fu">som_reliability</span><span class="op">(</span><span class="fu"><a href="kmeans_model.html">kmeans_model</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span>, <span class="va">X</span>, n_boot <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Reliability of a k-means clustering</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> 20 bootstrap samples.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Pairs of observations in the same cluster by chance: 34.1%; pairs that differ</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   from chance: 90.9%.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Mean stability of the observations, which stay with those of their cluster:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   0.928.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Quantisation error: 0.9259 (whole data), 0.9145 in the bag and 1.005 out of</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   the bag (means).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Stability of the clusters (mean Jaccard similarity): 1.00, 0.86, and 0.87.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

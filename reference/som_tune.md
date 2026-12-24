@@ -38,7 +38,9 @@ print(x, ...)
   the specification of the map, created by
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
   or
-  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md).
+  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+  or of a k-means, created by
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md).
 
 - data:
 
@@ -52,7 +54,9 @@ print(x, ...)
   the candidate values of arguments of
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
   (or of
-  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)),
+  [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
+  or
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)),
   by name (see Details).
 
 - n_init:
@@ -64,9 +68,10 @@ print(x, ...)
 
   the error criterion, a function (see Details), or `NULL` (default) for
   [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
-  for a self-organising map, and the negative log-likelihood per
-  observation for a GTM (see the section "Generative topographic
-  mappings").
+  for a self-organising map, the negative log-likelihood per observation
+  for a GTM (see the section "Generative topographic mappings") and
+  minus the average silhouette width for a k-means (see the section
+  "k-means").
 
 - measures:
 
@@ -200,6 +205,30 @@ flexible mapping: compare the mappings by the log-likelihood of
 observations left out of their fit, with `folds` (see the section
 "Cross-validation").
 
+## k-means
+
+With a specification created by
+[`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md),
+`som_tune()` tunes its arguments, chiefly the number of clusters `k`.
+The quantisation error always decreases when clusters are added, also on
+observations left out, so that it cannot choose their number. The
+default criterion is then minus the average silhouette width: the
+silhouette of an observation (Rousseeuw, 1987) compares its mean
+distance \\a\\ to the other observations of its cluster with its
+smallest mean distance \\b\\ to those of another cluster, as \\(b - a) /
+\max(a, b)\\, from -1 to 1. Its computing time grows as the square of
+the number of observations. The measures known for a k-means are
+`"quantisation_error"`, `"silhouette"`, `"explained_variance"` (the
+proportion of variance explained by the clusters), `"pseudo_f"` (the
+statistic of Caliński and Harabasz, 1974, see
+[summary()](https://fabrice-rossi.github.io/yasomi/reference/summary.kmeans_fit.md))
+and `"size"` (the number of clusters): the last one is minimised, the
+three before are maximised. Each configuration is fitted by
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md),
+which already keeps the best of its `n_init` starts.
+[`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+measures the stability of the clusters of a configuration by bootstrap.
+
 ## Cross-validation
 
 With `folds`, the criterion of each configuration is cross-validated.
@@ -270,6 +299,15 @@ criterion counts as an objective of the front too.
 [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
 ([`autoplot.som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_tune.md))
 draws the front in the plane of two objectives.
+
+## References
+
+Caliński, T. and Harabasz, J. (1974) A dendrite method for cluster
+analysis, *Communications in Statistics*, 3(1), 1–27.
+
+Rousseeuw, P. J. (1987) Silhouettes: a graphical aid to the
+interpretation and validation of cluster analysis, *Journal of
+Computational and Applied Mathematics*, 20, 53–65.
 
 ## See also
 
@@ -344,12 +382,12 @@ tuned$results
 #>   neighbourhood                         init run  criterion quantisation_error
 #> 1      gaussian principal component analysis   1 0.05803108         0.05803108
 #> 2        linear principal component analysis   1 0.05832446         0.05832446
-#> 3      gaussian        random (observations)   1 0.05611155         0.05611155
-#> 4      gaussian        random (observations)   2 0.06542022         0.06542022
-#> 5      gaussian        random (observations)   3 0.06685487         0.06685487
-#> 6        linear        random (observations)   1 0.05423510         0.05423510
-#> 7        linear        random (observations)   2 0.05449047         0.05449047
-#> 8        linear        random (observations)   3 0.05839237         0.05839237
+#> 3      gaussian        random (observations)   1 0.05233327         0.05233327
+#> 4      gaussian        random (observations)   2 0.06773254         0.06773254
+#> 5      gaussian        random (observations)   3 0.05508218         0.05508218
+#> 6        linear        random (observations)   1 0.05494395         0.05494395
+#> 7        linear        random (observations)   2 0.05494395         0.05494395
+#> 8        linear        random (observations)   3 0.05587856         0.05587856
 
 # the trade-off between the quantisation and the organisation along the
 # final radius: the Pareto front
@@ -407,4 +445,18 @@ tuned$results
 #> 2   TRUE
 #> 3  FALSE
 #> 4   TRUE
+
+# the number of clusters of a k-means, chosen by the silhouette
+som_tune(kmeans_model(2), X, k = 2:5, measures = "explained_variance")
+#> 
+#> ── Tuning of a k-means ──
+#> 
+#> • 4 fits, tuning `k`.
+#> • Best fit: 1, with minus the average silhouette width -0.382681 and
+#> quantisation error 11.338.
+#> • Best setting: `k = 2`.
+#> • Pareto front of the minus the average silhouette width and explained
+#> variance: 3 of 4 fits (fits 1, 3, and 4).
+#> Best clustering:
+#>   • 2 clusters of 121 observations.
 ```

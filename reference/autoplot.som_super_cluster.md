@@ -13,8 +13,9 @@ gives the data drawn by
 # S3 method for class 'som_super_cluster'
 autoplot(
   object,
-  type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data", "smoothed_hits", "p_matrix", "u_star_matrix", "gradient"),
+  type = c("hits", "dendrogram", "variance", "bars", "profiles", "u_matrix",
+    "components", "prototypes", "data", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   ...
 )
 
@@ -22,8 +23,9 @@ autoplot(
 fortify(
   model,
   data,
-  type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data", "smoothed_hits", "p_matrix", "u_star_matrix", "gradient"),
+  type = c("hits", "dendrogram", "variance", "bars", "profiles", "u_matrix",
+    "components", "prototypes", "data", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   ...
 )
 ```
@@ -46,13 +48,18 @@ fortify(
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md),
   or of
   [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)
-  for a GTM; nothing otherwise.
+  for a GTM; for `"bars"`, `data` and `threshold`; for `"profiles"`,
+  `data`; nothing otherwise.
 
 - data:
 
   for `"components"` with `planes` (in `...`): `NULL` (default) or the
   data in which the planes are evaluated (see
-  [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)).
+  [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md));
+  for `"bars"` and `"profiles"`: `NULL` or the variables that describe
+  the super-clusters, with one row per training observation (for
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  given in `...`).
 
 ## Value
 
@@ -63,7 +70,11 @@ returns a data frame: for the displays of the map, that of
 [`fortify.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md);
 for `"dendrogram"`, one row per segment of the tree, with columns `x`,
 `y`, `xend`, `yend` and `super_cluster` (`NA` for the branches above the
-cut); for `"variance"`, columns `k` and `r_squared`.
+cut); for `"variance"`, columns `k` and `r_squared`; for `"bars"`, that
+of
+[fortify()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md);
+for `"profiles"`, that of
+[fortify()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md).
 
 ## Details
 
@@ -90,7 +101,23 @@ The display is chosen by `type`:
   [`summary.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/summary.som_super_cluster.md)),
   against their number, from 1 to 20 (or to the number of units, or to
   `k` when it is larger); the dashed line is the proportion explained by
-  the units of the map, the circle the chosen number.
+  the units of the map, the circle the chosen number;
+
+- `"bars"`: one panel per super-cluster, with one bar per variable: the
+  difference between the mean of the super-cluster and the overall mean,
+  in standard deviations (the `"bars"` display of
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
+  see
+  [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md)).
+  The training variables of a map of vector data are described, or the
+  variables given in `data`; `threshold` is the test value below which a
+  bar is pale;
+
+- `"profiles"`: one panel per super-cluster, with one line per
+  observation, through its values of the numerical variables in standard
+  deviations from their overall means, and a thick line through the
+  means of the super-cluster (as for a k-means, see
+  [autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md)).
 
 The super-clusters of a generative topographic mapping (GTM) are drawn
 by its own displays (see
@@ -103,9 +130,9 @@ posterior means of the observations, coloured by super-cluster (unless
 (dark) separates distant groups, a border in a light region cuts a dense
 group. `"dendrogram"` and `"variance"` are those of a map.
 
-The displays of the map need a cut of the tree; `"dendrogram"` and
-`"variance"` need a tree (not a clustering given by the user), and
-`"variance"` the training data of the map.
+The displays of the map, `"bars"` and `"profiles"` need a cut of the
+tree; `"dendrogram"` and `"variance"` need a tree (not a clustering
+given by the user), and `"variance"` the training data of the map.
 
 ## See also
 
@@ -116,6 +143,7 @@ Other clustering:
 
 Other graphical tools:
 [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md),
+[`autoplot.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md),
 [`autoplot.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_co_ranking.md),
 [`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
 [`autoplot.som_distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_distortion_decomposition.md),
@@ -138,6 +166,7 @@ Other graphical tools:
 [`som_girafe_options()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe_options.md),
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
 [`som_plotly.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.gtm_fit.md),
+[`som_plotly.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.kmeans_fit.md),
 [`som_plotly.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md),
 [`som_plotly.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_super_cluster.md),
 [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
@@ -154,6 +183,10 @@ autoplot(clusters)
 autoplot(clusters, type = "dendrogram")
 
 autoplot(clusters, type = "variance")
+
+autoplot(clusters, type = "bars")
+
+autoplot(clusters, type = "profiles")
 
 autoplot(clusters, type = "components")
 

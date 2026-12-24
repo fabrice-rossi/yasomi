@@ -16,7 +16,7 @@ gives its super-cluster as its group.
 som_girafe(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "smoothed_hits",
-    "p_matrix", "u_star_matrix", "gradient"),
+    "p_matrix", "u_star_matrix", "gradient", "bars", "profiles"),
   ...,
   ggplot = FALSE
 )
@@ -32,8 +32,11 @@ som_girafe(
 
 - type:
 
-  the display of the map (see
-  [`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md)).
+  the display of the map, or `"bars"` or `"profiles"`, the charts of the
+  observations of the super-clusters (see
+  [`autoplot.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_super_cluster.md)),
+  with the tooltips of
+  [som_girafe()](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.kmeans_fit.md).
 
 - ...:
 
@@ -44,7 +47,8 @@ som_girafe(
   (whose editor starts from the super-clusters), `tooltip` and
   `glyph_size`; for a GTM, those of
   [som_girafe()](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md)
-  except `borders`.
+  except `borders`; for `"bars"`, `data` and `threshold`, and for
+  `"profiles"`, `data`.
 
 - ggplot:
 
@@ -72,6 +76,7 @@ whose slider switches between several numbers of super-clusters.
 
 Other graphical tools:
 [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md),
+[`autoplot.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md),
 [`autoplot.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_co_ranking.md),
 [`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
 [`autoplot.som_distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_distortion_decomposition.md),
@@ -94,6 +99,7 @@ Other graphical tools:
 [`som_girafe_options()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe_options.md),
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
 [`som_plotly.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.gtm_fit.md),
+[`som_plotly.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.kmeans_fit.md),
 [`som_plotly.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md),
 [`som_plotly.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_super_cluster.md),
 [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)

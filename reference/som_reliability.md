@@ -36,7 +36,10 @@ print(x, ...)
 - model:
 
   the specification of the map, created by
-  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md).
+  [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+  or of a k-means, created by
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
+  (see the section "k-means").
 
 - data:
 
@@ -206,6 +209,36 @@ thousand observations. The error of Kaski and Lagus needs the shortest
 paths between all the units, whose cost grows as the cube of their
 number: on large maps, leave it out of `measures`.
 
+## k-means
+
+With a specification created by
+[`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md),
+the bootstrap measures the stability of the clusters of a k-means. Two
+observations are then neighbours when they are in the same cluster:
+
+- `frequency` holds, for each pair of observations, the proportion of
+  the bootstrap clusterings that put them in the same cluster;
+
+- the stability of an observation is the mean of these frequencies over
+  the other observations of its cluster in the clustering of the whole
+  data;
+
+- the stability of each cluster is its mean Jaccard similarity with the
+  clusters of the bootstrap clusterings, as for the super-clusters of a
+  map (Hennig, 2007). `clusters` is not needed: it can group the
+  clusters, as the units of a map;
+
+- only the quantisation error is measured. `radius`, `measures` and
+  `diagonals` are not used.
+
+Each clustering is the best of the starts of the specification (see
+[fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)).
+The result has class `"kmeans_reliability"` before `"som_reliability"`.
+Its `reference` is the k-means of the whole data, and the columns `unit`
+of `observations` and `super_cluster` of `clusters` are named `cluster`.
+Compare numbers of clusters by the stabilities of their clusters: a
+cluster of stability below 0.5 is not found again in the samples.
+
 ## References
 
 de Bodt, E., Cottrell, M. and Verleysen, M. (2002) Statistical tools to
@@ -267,4 +300,18 @@ glance(reliability)
 #> 1               0.07866667                    0.1175786          1.048003
 #>   kaski_lagus_error_in_bag kaski_lagus_error_out_of_bag   jaccard
 #> 1                 1.039095                     1.274066 0.7436399
+
+# the stability of the clusters of a k-means
+som_reliability(kmeans_model(3), X, n_boot = 20)
+#> 
+#> ── Reliability of a k-means clustering ──
+#> 
+#> • 20 bootstrap samples.
+#> • Pairs of observations in the same cluster by chance: 34.1%; pairs that differ
+#>   from chance: 90.9%.
+#> • Mean stability of the observations, which stay with those of their cluster:
+#>   0.928.
+#> • Quantisation error: 0.9259 (whole data), 0.9145 in the bag and 1.005 out of
+#>   the bag (means).
+#> • Stability of the clusters (mean Jaccard similarity): 1.00, 0.86, and 0.87.
 ```

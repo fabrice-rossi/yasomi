@@ -230,7 +230,9 @@ a map. The k-means falls into local optima, which depend on its random
 initial prototypes:
 [`fit()`](https://generics.r-lib.org/reference/fit.html) draws them ten
 times by default (`n_init`) and keeps the best clustering. Here, the ten
-starts explain between 56% and 60% of the variance.
+starts explain between 56% and 60% of the variance. The [article on the
+k-means](https://fabrice-rossi.github.io/yasomi/articles/kmeans.html)
+describes its clusters and chooses their number.
 
 ``` r
 

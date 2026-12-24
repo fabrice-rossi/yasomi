@@ -100,7 +100,7 @@ keeps the best one.</p>
 
 <dl><dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
 <dd><p>the specification of the map, created by <code><a href="som_model.html">som_model()</a></code> or
-<code><a href="gtm_model.html">gtm_model()</a></code>.</p></dd>
+<code><a href="gtm_model.html">gtm_model()</a></code>, or of a k-means, created by <code><a href="kmeans_model.html">kmeans_model()</a></code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -111,7 +111,7 @@ object or a kernel matrix.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>the candidate values of arguments of <code><a href="som_model.html">som_model()</a></code> (or of
-<code><a href="gtm_model.html">gtm_model()</a></code>), by name (see Details).</p></dd>
+<code><a href="gtm_model.html">gtm_model()</a></code> or <code><a href="kmeans_model.html">kmeans_model()</a></code>), by name (see Details).</p></dd>
 
 
 <dt id="arg-n-init">n_init<a class="anchor" aria-label="anchor" href="#arg-n-init"></a></dt>
@@ -122,8 +122,9 @@ random: with a random initialisation or the online algorithm.</p></dd>
 <dt id="arg-criterion">criterion<a class="anchor" aria-label="anchor" href="#arg-criterion"></a></dt>
 <dd><p>the error criterion, a function (see Details), or
 <code>NULL</code> (default) for <code><a href="quantisation_error.html">quantisation_error()</a></code> for a self-organising map,
-and the negative log-likelihood per observation for a GTM (see the
-section "Generative topographic mappings").</p></dd>
+the negative log-likelihood per observation for a GTM (see the
+section "Generative topographic mappings") and minus the average
+silhouette width for a k-means (see the section "k-means").</p></dd>
 
 
 <dt id="arg-measures">measures<a class="anchor" aria-label="anchor" href="#arg-measures"></a></dt>
@@ -227,6 +228,29 @@ log-likelihood of observations left out of their fit, with <code>folds</code>
 (see the section "Cross-validation").</p>
     </div>
     <div class="section level2">
+    <h2 id="k-means">k-means<a class="anchor" aria-label="anchor" href="#k-means"></a></h2>
+
+
+<p>With a specification created by <code><a href="kmeans_model.html">kmeans_model()</a></code>, <code>som_tune()</code> tunes its
+arguments, chiefly the number of clusters <code>k</code>. The quantisation error
+always decreases when clusters are added, also on observations left
+out, so that it cannot choose their number. The default criterion is
+then minus the average silhouette width: the silhouette of an
+observation (Rousseeuw, 1987) compares its mean distance \(a\) to the
+other observations of its cluster with its smallest mean distance
+\(b\) to those of another cluster, as \((b - a) / \max(a, b)\), from
+-1 to 1. Its computing time grows as the square of the number of
+observations. The measures known for a k-means are
+<code>"quantisation_error"</code>, <code>"silhouette"</code>, <code>"explained_variance"</code> (the
+proportion of variance explained by the clusters), <code>"pseudo_f"</code> (the
+statistic of Caliński and Harabasz, 1974, see
+<a href="summary.kmeans_fit.html">summary()</a>) and <code>"size"</code> (the number of
+clusters): the last one is minimised, the three before are maximised.
+Each configuration is fitted by <a href="fit.kmeans_model.html">fit()</a>, which
+already keeps the best of its <code>n_init</code> starts. <code><a href="som_reliability.html">som_reliability()</a></code>
+measures the stability of the clusters of a configuration by bootstrap.</p>
+    </div>
+    <div class="section level2">
     <h2 id="cross-validation">Cross-validation<a class="anchor" aria-label="anchor" href="#cross-validation"></a></h2>
 
 
@@ -281,6 +305,14 @@ minimise, named by the names of a list (e.g. <code>measures = list("organisation
 as an objective of the front too. <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>
 (<code><a href="autoplot.som_tune.html">autoplot.som_tune()</a></code>) draws the front in the plane of two
 objectives.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Caliński, T. and Harabasz, J. (1974) A dendrite method for
+cluster analysis, <em>Communications in Statistics</em>, 3(1), 1–27.</p>
+<p>Rousseeuw, P. J. (1987) Silhouettes: a graphical aid to the
+interpretation and validation of cluster analysis, <em>Journal of
+Computational and Applied Mathematics</em>, 20, 53–65.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -353,12 +385,12 @@ objectives.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   neighbourhood                         init run  criterion quantisation_error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1      gaussian principal component analysis   1 0.05803108         0.05803108</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2        linear principal component analysis   1 0.05832446         0.05832446</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      gaussian        random (observations)   1 0.05611155         0.05611155</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      gaussian        random (observations)   2 0.06542022         0.06542022</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      gaussian        random (observations)   3 0.06685487         0.06685487</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6        linear        random (observations)   1 0.05423510         0.05423510</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7        linear        random (observations)   2 0.05449047         0.05449047</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8        linear        random (observations)   3 0.05839237         0.05839237</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      gaussian        random (observations)   1 0.05233327         0.05233327</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      gaussian        random (observations)   2 0.06773254         0.06773254</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      gaussian        random (observations)   3 0.05508218         0.05508218</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6        linear        random (observations)   1 0.05494395         0.05494395</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7        linear        random (observations)   2 0.05494395         0.05494395</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8        linear        random (observations)   3 0.05587856         0.05587856</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># the trade-off between the quantisation and the organisation along the</span></span></span>
 <span class="r-in"><span><span class="co"># final radius: the Pareto front</span></span></span>
@@ -416,6 +448,20 @@ objectives.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2   TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3  FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4   TRUE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># the number of clusters of a k-means, chosen by the silhouette</span></span></span>
+<span class="r-in"><span><span class="fu">som_tune</span><span class="op">(</span><span class="fu"><a href="kmeans_model.html">kmeans_model</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span>, <span class="va">X</span>, k <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">5</span>, measures <span class="op">=</span> <span class="st">"explained_variance"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Tuning of a k-means</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">4</span> fits, tuning `k`.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Best fit: <span style="color: #0000BB;">1</span>, with minus the average silhouette width <span style="color: #0000BB;">-0.382681</span> and</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> quantisation error <span style="color: #0000BB;">11.338</span>.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Best setting: `k = 2`.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Pareto front of the minus the average silhouette width and explained</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> variance: <span style="color: #0000BB;">3</span> of <span style="color: #0000BB;">4</span> fits (fits <span style="color: #0000BB;">1</span>, <span style="color: #0000BB;">3</span>, and <span style="color: #0000BB;">4</span>).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Best clustering:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   • <span style="color: #0000BB;">2</span> clusters of <span style="color: #0000BB;">121</span> observations.</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

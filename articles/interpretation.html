@@ -172,16 +172,16 @@ Merkl, 1999).</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">description</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/describe_units.html">describe_units</a></span><span class="op">(</span><span class="va">som</span>, clusters <span class="op">=</span> <span class="va">clusters</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">description</span><span class="op">[</span><span class="va">description</span><span class="op">$</span><span class="va">group</span> <span class="op">==</span> <span class="fl">4</span>, <span class="op">]</span>, <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    group size             variable level       mean   overall test_value</span></span>
-<span><span class="co">#&gt; 58     4   16            fertility  &lt;NA&gt;   4.589525  2.287016   8.078532</span></span>
-<span><span class="co">#&gt; 59     4   16 adolescent_fertility  &lt;NA&gt; 102.771500 35.247653   8.018329</span></span>
-<span><span class="co">#&gt; 60     4   16     renewable_energy  &lt;NA&gt;  71.987500 30.263636   7.391166</span></span>
-<span><span class="co">#&gt; 61     4   16          agriculture  &lt;NA&gt;  24.280796  9.306735   6.917882</span></span>
-<span><span class="co">#&gt;         p_value dispersion</span></span>
-<span><span class="co">#&gt; 58 6.555084e-16  0.7417146</span></span>
-<span><span class="co">#&gt; 59 1.071934e-15  0.8676686</span></span>
-<span><span class="co">#&gt; 60 1.455463e-13  0.4518014</span></span>
-<span><span class="co">#&gt; 61 4.584448e-12  0.8466296</span></span></code></pre></div>
+<span><span class="co">#&gt;    group size             variable level       mean   overall deviation</span></span>
+<span><span class="co">#&gt; 58     4   16            fertility  &lt;NA&gt;   4.589525  2.287016  1.889194</span></span>
+<span><span class="co">#&gt; 59     4   16 adolescent_fertility  &lt;NA&gt; 102.771500 35.247653  1.875115</span></span>
+<span><span class="co">#&gt; 60     4   16     renewable_energy  &lt;NA&gt;  71.987500 30.263636  1.728451</span></span>
+<span><span class="co">#&gt; 61     4   16          agriculture  &lt;NA&gt;  24.280796  9.306735  1.617772</span></span>
+<span><span class="co">#&gt;    test_value      p_value dispersion</span></span>
+<span><span class="co">#&gt; 58   8.078532 6.555084e-16  0.7417146</span></span>
+<span><span class="co">#&gt; 59   8.018329 1.071934e-15  0.8676686</span></span>
+<span><span class="co">#&gt; 60   7.391166 1.455463e-13  0.4518014</span></span>
+<span><span class="co">#&gt; 61   6.917882 4.584448e-12  0.8466296</span></span></code></pre></div>
 <p>Super-cluster 4, the 16 poorest countries, has the highest fertility
 (4.6 children per woman on average, against 2.3 for all the countries)
 and the largest shares of renewable energy and of agriculture; its

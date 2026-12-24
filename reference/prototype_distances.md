@@ -27,7 +27,10 @@ as.matrix(x, ..., path = FALSE, diagonals = FALSE)
 - object:
 
   a fitted map, an object of class `"som_fit"` (see
-  [`fit()`](https://generics.r-lib.org/reference/fit.html)).
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)), or a
+  k-means clustering (see
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)),
+  whose clusters are the units of a map in a row.
 
 - ...:
 

@@ -21,7 +21,9 @@ project_graph(object, graph, clusters = NULL)
 
 - object:
 
-  a fitted map.
+  a fitted map, or a k-means clustering (see
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)),
+  whose clusters are described as the units of a map.
 
 - graph:
 

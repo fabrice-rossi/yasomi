@@ -76,7 +76,8 @@ a fit.</p>
 <span></span>
 <span><span class="fu">som_init_random</span><span class="op">(</span></span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observations"</span>, <span class="st">"partition"</span>, <span class="st">"uniform"</span>, <span class="st">"kmeans++"</span><span class="op">)</span>,</span>
-<span>  candidates <span class="op">=</span> <span class="fl">1</span></span>
+<span>  candidates <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  cap <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">som_init_given</span><span class="op">(</span><span class="va">prototypes</span><span class="op">)</span></span>
@@ -102,6 +103,11 @@ the random initialisation method, <code>"observations"</code> (default),
 <dd><p>for <code>"kmeans++"</code>, the number of observations drawn at
 each step: 1 (default) for the original algorithm, more for the greedy
 variant (see Details).</p></dd>
+
+
+<dt id="arg-cap">cap<a class="anchor" aria-label="anchor" href="#arg-cap"></a></dt>
+<dd><p>for <code>"kmeans++"</code>, the share of the largest squared distances
+that are capped, between 0 (default, none) and 1 (see Details).</p></dd>
 
 
 <dt id="arg-prototypes">prototypes<a class="anchor" aria-label="anchor" href="#arg-prototypes"></a></dt>
@@ -236,11 +242,18 @@ observations and keeps the one that lowers most the sum of the squared
 distances of the observations to their closest prototypes: the greedy
 variant of scikit-learn, whose default is \(2 + \lfloor \log k
   \rfloor\) candidates for \(k\) prototypes. It is
-the default initialisation of <code><a href="kmeans_model.html">kmeans_model()</a></code>, except with robust
-updates: k-means++ draws the outliers, far from the other
-observations. Its prototypes are
+the default initialisation of <code><a href="kmeans_model.html">kmeans_model()</a></code>. Its prototypes are
 observations placed on the grid in a random order: a map is better
-started by the PCA.</p></li>
+started by the PCA.</p>
+<p>k-means++ draws the outliers, which are far from the other
+observations. With <code>cap</code>, the squared distances are capped at their
+quantile of order <code>1 - cap</code> at each step, so that the farthest
+observations are drawn no more often than the others: a simpler form
+of the thresholded seeding of Bhaskara, Vadgama and Xu (2019), which
+needs the number of outliers. <code>cap</code> should be at least the share of
+the outliers; with <code>cap = 0.2</code>, the seeding is as spread as k-means++
+on data without outliers. It is the default of a k-means with robust
+updates.</p></li>
 </ul><p><code>som_init_given()</code> uses given prototypes: a matrix with one row per unit
 of the prior structure, or the prototypes of a fitted map (for instance to
 resume a training). For vector data, the prototypes are vectors with one
@@ -275,6 +288,10 @@ the grid, with fewer steps (<code>max_radius</code> and <code>steps</code> of <c
     <p>Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
 advantages of careful seeding, in: <em>Proceedings of the 18th Annual
 ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)</em>, pp. 1027–1035.</p>
+<p>Bhaskara, A., Vadgama, S. and Xu, H. (2019) Greedy sampling for
+approximate clustering in the presence of outliers, in: <em>Advances in
+Neural Information Processing Systems 32 (NeurIPS 2019)</em>, pp.
+11148–11157.</p>
 <p>Halko, N., Martinsson, P. G. and Tropp, J. A. (2011) Finding structure
 with randomness: probabilistic algorithms for constructing approximate
 matrix decompositions, <em>SIAM Review</em>, 53(2), 217–288.</p>

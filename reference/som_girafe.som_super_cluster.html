@@ -79,7 +79,7 @@ the tooltip of each unit gives its super-cluster as its group.</p>
 <span><span class="fu"><a href="som_girafe.html">som_girafe</a></span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hits"</span>, <span class="st">"u_matrix"</span>, <span class="st">"components"</span>, <span class="st">"prototypes"</span>, <span class="st">"data"</span>, <span class="st">"smoothed_hits"</span>,</span>
-<span>    <span class="st">"p_matrix"</span>, <span class="st">"u_star_matrix"</span>, <span class="st">"gradient"</span><span class="op">)</span>,</span>
+<span>    <span class="st">"p_matrix"</span>, <span class="st">"u_star_matrix"</span>, <span class="st">"gradient"</span>, <span class="st">"bars"</span>, <span class="st">"profiles"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  ggplot <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -95,7 +95,10 @@ the tooltip of each unit gives its super-cluster as its group.</p>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>the display of the map (see <code><a href="autoplot.som_super_cluster.html">autoplot.som_super_cluster()</a></code>).</p></dd>
+<dd><p>the display of the map, or <code>"bars"</code> or <code>"profiles"</code>, the
+charts of the observations of the super-clusters (see
+<code><a href="autoplot.som_super_cluster.html">autoplot.som_super_cluster()</a></code>), with the tooltips of
+<a href="som_plotly.kmeans_fit.html">som_girafe()</a>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -104,7 +107,8 @@ the tooltip of each unit gives its super-cluster as its group.</p>
 displays, <code>link</code> (whose menu of the groups selects the observations of
 the super-clusters), <code>edit_groups</code> (whose editor starts from the
 super-clusters), <code>tooltip</code> and <code>glyph_size</code>; for a GTM, those of
-<a href="som_girafe.gtm_fit.html">som_girafe()</a> except <code>borders</code>.</p></dd>
+<a href="som_girafe.gtm_fit.html">som_girafe()</a> except <code>borders</code>; for <code>"bars"</code>,
+<code>data</code> and <code>threshold</code>, and for <code>"profiles"</code>, <code>data</code>.</p></dd>
 
 
 <dt id="arg-ggplot">ggplot<a class="anchor" aria-label="anchor" href="#arg-ggplot"></a></dt>
@@ -129,6 +133,7 @@ super-cluster by default (see <code><a href="autoplot.som_super_cluster.html">au
 switches between several numbers of super-clusters.</p>
 <p>Other graphical tools:
 <code><a href="autoplot.gtm_fit.html">autoplot.gtm_fit()</a></code>,
+<code><a href="autoplot.kmeans_fit.html">autoplot.kmeans_fit()</a></code>,
 <code><a href="autoplot.som_co_ranking.html">autoplot.som_co_ranking()</a></code>,
 <code><a href="autoplot.som_description.html">autoplot.som_description()</a></code>,
 <code><a href="autoplot.som_distortion_decomposition.html">autoplot.som_distortion_decomposition()</a></code>,
@@ -151,6 +156,7 @@ switches between several numbers of super-clusters.</p>
 <code><a href="som_girafe_options.html">som_girafe_options()</a></code>,
 <code><a href="som_plotly.html">som_plotly()</a></code>,
 <code><a href="som_plotly.gtm_fit.html">som_plotly.gtm_fit()</a></code>,
+<code><a href="som_plotly.kmeans_fit.html">som_plotly.kmeans_fit()</a></code>,
 <code><a href="som_plotly.som_description.html">som_plotly.som_description()</a></code>,
 <code><a href="som_plotly.som_super_cluster.html">som_plotly.som_super_cluster()</a></code>,
 <code><a href="som_rgl.html">som_rgl()</a></code></p></div>

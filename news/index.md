@@ -1055,10 +1055,67 @@ methods and by functions returning data frames.
   - [`fit()`](https://generics.r-lib.org/reference/fit.html) draws the
     initial prototypes `n_init` times, ten by default, and keeps the
     best clustering; its `starts` component describes them. A robust
-    k-means starts by default from observations drawn at random, as
-    k-means++ draws the outliers, and chooses its best start by a robust
-    error;
+    k-means starts by default from k-means++ with capped distances (see
+    below), as k-means++ draws the outliers, and chooses its best start
+    by a robust error;
   - `keep_history = TRUE` keeps the prototypes of each iteration.
+- `som_init_random("kmeans++", cap = )` caps the squared distances of
+  k-means++ at one of their quantiles, so that outliers are drawn no
+  more often than the other observations far from the prototypes already
+  drawn (a simpler form of the seeding of Bhaskara, Vadgama and Xu,
+  2019). With `cap = 0.2`, the default of a robust k-means, the seeding
+  is as good as k-means++ on data without outliers
+  ([\#234](https://github.com/fabrice-rossi/yasomi/issues/234)).
+- A k-means is described as a map
+  ([\#224](https://github.com/fabrice-rossi/yasomi/issues/224)):
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),
+  [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md),
+  [`som_association()`](https://fabrice-rossi.github.io/yasomi/reference/som_association.md),
+  [`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md),
+  [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),
+  [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  and
+  [`project_graph()`](https://fabrice-rossi.github.io/yasomi/reference/project_graph.md)
+  accept a k-means, whose clusters are then the units.
+  [`summary()`](https://rdrr.io/r/base/summary.html) of a k-means gives
+  the dispersion of each cluster, the proportion of variance that the
+  clusters explain, the pseudo-F statistic and the analysis of variance
+  of each variable.
+- [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  and
+  [`fortify()`](https://ggplot2.tidyverse.org/reference/fortify.html)
+  draw a k-means by charts of its clusters
+  ([\#224](https://github.com/fabrice-rossi/yasomi/issues/224)): the
+  bars of their description (`"bars"`, the default), the profiles of
+  their observations with their means (`"profiles"`), their sizes, which
+  a factor can split (`"sizes"`), the projection on the principal axes,
+  the training and the adaptive weights. The super-clusters of a map
+  have the same `"bars"` and `"profiles"` displays.
+- [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)
+  draw these charts too, for a k-means, for super-clusters and for the
+  `"bars"` of a description, with tooltips giving the means, the test
+  values and the names of the observations
+  ([\#224](https://github.com/fabrice-rossi/yasomi/issues/224)).
+- [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  and
+  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  accept a k-means, to choose its number of clusters
+  ([\#225](https://github.com/fabrice-rossi/yasomi/issues/225)).
+  [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
+  minimises minus the average silhouette width by default, as the
+  quantisation error always prefers more clusters, and knows the
+  measures `"silhouette"`, `"explained_variance"`, `"pseudo_f"` and
+  `"size"`.
+  [`som_reliability()`](https://fabrice-rossi.github.io/yasomi/reference/som_reliability.md)
+  measures by bootstrap how often the observations of a cluster stay
+  together, and the stability of each cluster (Hennig, 2007).
+- A new article of the site, “k-means clustering”, fits a k-means to the
+  `countries`, describes its clusters, chooses their number and compares
+  the results with those of stats and flexclust
+  ([\#224](https://github.com/fabrice-rossi/yasomi/issues/224),
+  [\#225](https://github.com/fabrice-rossi/yasomi/issues/225)).
 - The k-means behaves as the maps where it can
   ([\#221](https://github.com/fabrice-rossi/yasomi/issues/221)):
   [`update()`](https://rdrr.io/r/stats/update.html) changes a
@@ -1605,6 +1662,14 @@ methods and by functions returning data frames.
   ([\#66](https://github.com/fabrice-rossi/yasomi/issues/66)). The
   labels of a super-cluster are written where its region is widest, as
   large as the region allows, so that they stay legible on large maps.
+- `autoplot(describe_units(...), type = "bars")` draws one panel per
+  group, with a bar per variable: the difference between the mean of the
+  group and the overall mean, in standard deviations, pale when its test
+  value is small. It suits a few groups, such as super-clusters or the
+  clusters of a k-means.
+  [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md)
+  gives this difference in its new column `deviation`
+  ([\#224](https://github.com/fabrice-rossi/yasomi/issues/224)).
 - [`variable_importance()`](https://fabrice-rossi.github.io/yasomi/reference/variable_importance.md)
   measures the importance of the variables of a map of vector data by
   permutation, as the proportion of the observations assigned to another

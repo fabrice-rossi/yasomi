@@ -15,7 +15,9 @@ som_impute(object, new_data = NULL)
 - object:
 
   a map fitted to vector data, an object of class `"som_numeric"` (see
-  [`fit()`](https://generics.r-lib.org/reference/fit.html)).
+  [`fit()`](https://generics.r-lib.org/reference/fit.html)), or a
+  k-means clustering of vector data (see
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)).
 
 - new_data:
 

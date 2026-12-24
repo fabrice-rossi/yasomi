@@ -16,7 +16,7 @@ as interactive figures of ggiraph, with the tooltips of
 # S3 method for class 'som_description'
 som_girafe(
   object,
-  type = c("labels", "heatmap"),
+  type = c("labels", "heatmap", "bars"),
   n = 2,
   threshold = 2,
   tooltip = "glyph",
@@ -78,7 +78,9 @@ and `"values"`, the test values larger than `threshold` in absolute
 value; the units of the group hovered are outlined. The tooltip of each
 tile of the `"heatmap"` display gives the mean of the variable (or the
 proportion of the level) in the group and over all the observations, the
-test value and its p-value.
+test value and its p-value. The tooltip of each bar of the `"bars"`
+display gives the same means, their difference in standard deviations
+and the test value; the variable hovered is outlined in every group.
 
 ## See also
 
@@ -86,6 +88,7 @@ test value and its p-value.
 
 Other graphical tools:
 [`autoplot.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md),
+[`autoplot.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.kmeans_fit.md),
 [`autoplot.som_co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_co_ranking.md),
 [`autoplot.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_description.md),
 [`autoplot.som_distortion_decomposition()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_distortion_decomposition.md),
@@ -108,6 +111,7 @@ Other graphical tools:
 [`som_girafe_options()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe_options.md),
 [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md),
 [`som_plotly.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.gtm_fit.md),
+[`som_plotly.kmeans_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.kmeans_fit.md),
 [`som_plotly.som_description()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_description.md),
 [`som_plotly.som_super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.som_super_cluster.md),
 [`som_rgl()`](https://fabrice-rossi.github.io/yasomi/reference/som_rgl.md)
