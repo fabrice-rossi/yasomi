@@ -85,7 +85,7 @@ som_girafe.gtm_fit <- function(object,
                                type = c(
                                  "means", "responsibilities", "magnification",
                                  "mass", "components", "prototypes",
-                                 "projection", "training"
+                                 "projection", "training", "saliency"
                                ),
                                new_data = NULL,
                                colour = NULL,
@@ -185,12 +185,12 @@ gtm_girafe_display <- function(object, type, options, given,
   ## by the display of the prototypes
   extra <- if (type == "prototypes") {
     c("tooltip", "glyph_size")
-  } else if (type != "training") {
+  } else if (!type %in% c("training", "saliency")) {
     c("tooltip", "glyph", "glyph_size", "global_scale", "clock")
   }
   display <- gtm_display(object, type, options, given, call, extra)
   plot <- display$draw()
-  if (type == "training") {
+  if (type %in% c("training", "saliency")) {
     return(plot)
   }
   grid <- object$model$grid

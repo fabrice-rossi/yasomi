@@ -7,7 +7,7 @@
 \method{som_girafe}{gtm_fit}(
   object,
   type = c("means", "responsibilities", "magnification", "mass", "components",
-    "prototypes", "projection", "training"),
+    "prototypes", "projection", "training", "saliency"),
   new_data = NULL,
   colour = NULL,
   labels = FALSE,
@@ -156,6 +156,7 @@ Other GTM:
 \code{\link[=format.gtm_fit]{format.gtm_fit()}},
 \code{\link[=gtm_model]{gtm_model()}},
 \code{\link[=gtm_robust]{gtm_robust()}},
+\code{\link[=gtm_saliency]{gtm_saliency()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},

@@ -130,6 +130,9 @@ gtm_responsibilities <- function(object, new_data, ..., call) {
   if (is_multinomial(object)) {
     return(mixed_posterior(object, data))
   }
+  if (is_saliency(object)) {
+    return(saliency_posterior(object, data))
+  }
   ## centred on the mean prototype, which keeps the distances accurate
   centre <- colMeans(object$prototypes)
   centred <- sweep(data, 2, centre)
@@ -256,6 +259,14 @@ sphere_means <- function(grid, responsibilities) {
 #' the Gaussians, and their degrees of freedom count for one more
 #' parameter when they are estimated.
 #'
+#' With saliencies (see [gtm_saliency()]), the density of an observation
+#' at a latent point is the product of the mixtures of its observed
+#' variables. `df` counts the parameters of the distributions that the
+#' model uses: the weights of the mapping and the variance of each column
+#' of a variable of positive saliency, the mean and the variance of the
+#' common distribution of each column of a variable of saliency below 1,
+#' and each estimated saliency strictly between 0 and 1.
+#'
 #' The log-likelihood of new data measures how well the map generalises,
 #' to compare maps of different sizes or basis functions.
 #'
@@ -312,6 +323,8 @@ logLik.gtm_fit <- function(object, new_data = NULL, weights = NULL, ...) {
   variables <- object$dimension %||% ncol(object$mapping)
   parameters <- if (is_multinomial(object)) {
     mixed_parameters(object)
+  } else if (is_saliency(object)) {
+    saliency_free_parameters(object)
   } else {
     nrow(object$mapping) * variables + 1L
   }
@@ -447,6 +460,12 @@ latent_jacobian <- function(object, points = NULL) {
       values = images, factors = factors, beta = noise_precision(object)
     )
   }
+  if (is_saliency(object)) {
+    ## each variable weighted by its saliency over its variance (see
+    ## `saliency_scales()`)
+    scales <- saliency_scales(object)
+    derivatives <- lapply(derivatives, sweep, MARGIN = 2, STATS = scales, "*")
+  }
   if (!is_sphere(model$grid)) {
     return(derivatives)
   }
@@ -473,6 +492,8 @@ latent_jacobian <- function(object, points = NULL) {
 #'   vector. `summary()` returns an object of class `"summary_gtm_fit"`, a
 #'   list with components `model`, `log_likelihood`, `aic`, `bic`, `beta`,
 #'   `nu` (the degrees of freedom of a robust noise, or `NULL`),
+#'   `saliency` and `variances` (the saliencies of the variables and the
+#'   variances of their noise, see [gtm_saliency()], or `NULL`),
 #'   `trace`, `converged`, `error` (the quantisation error), `n` (the
 #'   number of observations), `empty` (the number of units with no
 #'   observation), `type` (the type of the data: `"numerical"`,
@@ -497,7 +518,8 @@ format.gtm_fit <- function(x, ...) {
       x$model, som_type(x), x$dimension, x$scale %||% 1, x$coding
     )
     gtm_fit_items(
-      x$trace, x$converged, x$beta, x$dimension, x$model$robust, x$nu
+      x$trace, x$converged, x$beta, x$dimension, x$model$robust, x$nu,
+      x[["saliency"]], x$variances
     )
     cli::cli_end()
   })
@@ -526,7 +548,8 @@ summary.gtm_fit <- function(object, ...) {
       empty = object$model$grid$size - length(unique(object$unit)),
       type = som_type(object), dimension = object$dimension,
       scale = object$scale %||% 1, reduction = object$reduction,
-      coding = object$coding
+      coding = object$coding, saliency = object[["saliency"]],
+      variances = object$variances
     ),
     class = "summary_gtm_fit"
   )
@@ -552,7 +575,8 @@ format.summary_gtm_fit <- function(x, ...) {
       x$model, x$type %||% "numerical", x$dimension, x$scale %||% 1, x$coding
     )
     gtm_fit_items(
-      x$trace, x$converged, x$beta, x$dimension, x$model$robust, x$nu
+      x$trace, x$converged, x$beta, x$dimension, x$model$robust, x$nu,
+      x[["saliency"]], x$variances
     )
     cli::cli_end()
   })
@@ -577,10 +601,15 @@ print.summary_gtm_fit <- function(x, ...) {
 #' @param robust the robust noise of the specification, or `NULL`.
 #' @param nu the degrees of freedom of the Student distributions of a
 #'   robust GTM.
+#' @param saliency the saliencies of the variables of a GTM fitted with
+#'   them, or `NULL`.
+#' @param variances the variances of the noise of the columns of a GTM
+#'   with saliencies.
 #' @returns The value of the last cli call, used for its side effect.
 #' @noRd
 gtm_fit_items <- function(trace, converged, beta, dimension = NULL,
-                          robust = NULL, nu = NULL) {
+                          robust = NULL, nu = NULL, saliency = NULL,
+                          variances = NULL) {
   # nolint start: object_usage_linter. Used in a cli message.
   iterations <- trace$iteration[nrow(trace)]
   status <- if (converged) "converged" else "did not converge"
@@ -588,7 +617,9 @@ gtm_fit_items <- function(trace, converged, beta, dimension = NULL,
   # nolint end
   cli::cli_li("Training: EM algorithm, {iterations} iteration{?s},
                {status}.")
-  if (!is.null(robust)) {
+  if (!is.null(saliency)) {
+    saliency_fit_items(saliency, variances)
+  } else if (!is.null(robust)) {
     cli::cli_li("Noise: {robust_noise_description(robust, nu)}, squared
                  scale {.val {variance}}.")
   } else if (!identical(dimension, 0L)) {

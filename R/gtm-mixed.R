@@ -142,13 +142,17 @@ mixed_parts <- function(data, prototypes, factors) {
 #' @param object a fitted map of vector data.
 #' @param data the coded observations, scaled as those of the map.
 #' @returns A matrix (observations x units): the squared Euclidean
-#'   distances, or for a generalised GTM those of `mixed_distances()`.
+#'   distances, for a generalised GTM those of `mixed_distances()`, and for
+#'   a GTM with saliencies those of `saliency_distances()`.
 #' @noRd
 vector_distances <- function(object, data) {
   if (is_multinomial(object)) {
     return(mixed_distances(
       data, object$prototypes, object$multinomial, object$beta, object$nu
     ))
+  }
+  if (is_saliency(object)) {
+    return(saliency_distances(object, data))
   }
   t(cross_distances(object$prototypes, data))^2
 }
@@ -158,11 +162,12 @@ vector_distances <- function(object, data) {
 #' @param object a fitted map of vector data.
 #' @param data the coded observations, scaled as those of the map.
 #' @returns The index of the closest prototype of each observation; for a
-#'   generalised GTM, its most probable unit (see `mixed_distances()`), the
-#'   first one in case of ties.
+#'   generalised GTM or a GTM with saliencies, its most probable unit (see
+#'   `mixed_distances()` and `saliency_distances()`), the first one in case
+#'   of ties.
 #' @noRd
 vector_units <- function(object, data) {
-  if (is_multinomial(object)) {
+  if (model_distances(object)) {
     return(as.double(max.col(-vector_distances(object, data), "first")))
   }
   bmu(object$prototypes, data)$clusters
@@ -231,11 +236,15 @@ mixed_posterior <- function(object, data) {
 #'   between the two distributions, in the units of the numerical
 #'   variables (the squared distance of the means, plus 4 / beta times the
 #'   squared Hellinger distances of the factors). With Student noise,
-#'   beta is the precision of `noise_precision()`. The prototypes of any
-#'   other map, unchanged.
+#'   beta is the precision of `noise_precision()`. For a GTM with
+#'   saliencies, its prototypes scaled by `saliency_scales()`. The
+#'   prototypes of any other map, unchanged.
 #' @noRd
 metric_prototypes <- function(object) {
   prototypes <- object$prototypes
+  if (is_saliency(object)) {
+    return(sweep(prototypes, 2, saliency_scales(object), "*"))
+  }
   if (is_multinomial(object)) {
     indicators <- unlist(object$multinomial, use.names = FALSE)
     prototypes[, indicators] <- 2 / sqrt(noise_precision(object)) *

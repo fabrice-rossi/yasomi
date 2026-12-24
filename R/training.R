@@ -159,6 +159,9 @@ training_quality <- function(object, measures = NULL, diagonals = FALSE) {
         map$beta <- trace$beta[k]
         map$nu <- trace$nu[k]
       }
+      if (is_saliency(object)) {
+        map <- saliency_iteration(map, trace$beta[k], k)
+      }
       if (decompose) {
         totals <- distortion_totals(
           distortion_decomposition(map, radius = trace$radius[k])

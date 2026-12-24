@@ -653,6 +653,31 @@ given by `fortify()` methods and by functions returning data frames.
   turn the principal axes, and a map started across them stays there
   whatever its noise. `vignette("gtm")` fits it to the countries and
   `vignette("gtm-explained")` to a curve with outliers (#228).
+* `gtm_model()` gains `saliency`, the saliency of the variables: with
+  `saliency = TRUE` or a specification made by the new `gtm_saliency()`,
+  each variable has a variance of the noise of its own and a saliency,
+  the probability that its values are related to the map. This is the
+  feature saliency of Law, Figueiredo and Jain (2004), which Maniyar and
+  Nabney (2006) and Vellido (2006) applied to the GTM. A variable
+  unrelated to the others gets a saliency close to 0 and no longer shapes
+  the map. The saliencies are estimated with the other parameters, by
+  the penalised update of Law, Figueiredo and Jain by default, or given:
+  `gtm_saliency(1)` is a GTM with a variance per variable, and a saliency
+  of 0 leaves a variable out of the map. The fitted map has `saliency`,
+  `variances`, `common` and `saliency_history`, and
+  `autoplot(type = "saliency")` draws the saliencies, their history or
+  the share of the variance of each variable that the map explains. The
+  outputs of the map follow the model, as those of a GTM with multinomial
+  factors. The model departs from the published ones in two ways, as
+  their likelihood is unbounded: the distribution of the values that the
+  map does not explain is that of all the observations of the variable,
+  not an estimated one, and the variances have a weak prior.
+  `?gtm_saliency` says what a saliency does not tell: a variable with two
+  modes or tied values has an intermediate saliency without any relation
+  to the map, and small samples give uncertain saliencies. The
+  saliencies are for numerical variables with Gaussian noise.
+  `vignette("gtm")` shows them on the countries with five added noise
+  variables, beside the sparse weights of a self-organising map (#229).
 
 ## Grids and preprocessing
 

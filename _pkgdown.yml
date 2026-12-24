@@ -148,6 +148,7 @@ reference:
   contents:
   - gtm_model
   - gtm_robust
+  - gtm_saliency
   - fit.gtm_model
   - format.gtm_fit
   - responsibilities

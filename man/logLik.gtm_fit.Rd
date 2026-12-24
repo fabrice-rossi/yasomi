@@ -63,6 +63,14 @@ With a robust noise (see \code{\link[=gtm_robust]{gtm_robust()}}), Student distr
 the Gaussians, and their degrees of freedom count for one more
 parameter when they are estimated.
 
+With saliencies (see \code{\link[=gtm_saliency]{gtm_saliency()}}), the density of an observation
+at a latent point is the product of the mixtures of its observed
+variables. \code{df} counts the parameters of the distributions that the
+model uses: the weights of the mapping and the variance of each column
+of a variable of positive saliency, the mean and the variance of the
+common distribution of each column of a variable of saliency below 1,
+and each estimated saliency strictly between 0 and 1.
+
 The log-likelihood of new data measures how well the map generalises,
 to compare maps of different sizes or basis functions.
 }
@@ -82,6 +90,7 @@ Other GTM:
 \code{\link[=format.gtm_fit]{format.gtm_fit()}},
 \code{\link[=gtm_model]{gtm_model()}},
 \code{\link[=gtm_robust]{gtm_robust()}},
+\code{\link[=gtm_saliency]{gtm_saliency()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},
 \code{\link[=som_girafe.gtm_fit]{som_girafe.gtm_fit()}},

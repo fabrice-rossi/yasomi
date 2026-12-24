@@ -140,11 +140,18 @@
 #'   `TRUE` or a specification made by [gtm_robust()] for Student
 #'   distributions, whose heavy tails make the mapping robust to outliers
 #'   (`TRUE` is `gtm_robust()`).
+#' @param saliency the role of the variables: `FALSE` (default) when they
+#'   all count the same, `TRUE` or a specification made by
+#'   [gtm_saliency()] for a variance of the noise per variable and its
+#'   saliency, the probability that it is related to the map (`TRUE` is
+#'   `gtm_saliency()`). For numerical variables with Gaussian noise.
 #' @returns An object of class `"gtm_model"`, a list with components `grid`,
 #'   `basis` (the prior structure of the basis functions, the default one
 #'   when `basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`,
-#'   `init`, `scaling`, `factors`, `ordered`, `dimension` and `robust` (the
-#'   specification of the robust noise, or `NULL` for Gaussians).
+#'   `init`, `scaling`, `factors`, `ordered`, `dimension`, `robust` (the
+#'   specification of the robust noise, or `NULL` for Gaussians) and
+#'   `saliency` (the specification of the saliencies, or `NULL` without
+#'   them).
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
 #'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
 #'   215--234.
@@ -163,8 +170,8 @@
 #'   Conference on Information Visualization Theory and Applications*, pp.
 #'   233--238, \doi{10.5220/0005305002330238}.
 #' @seealso [fit.gtm_model()] to fit it, [gtm_robust()] for its robust
-#'   noise, [som_model()] for the
-#'   self-organising map.
+#'   noise, [gtm_saliency()] for the saliency of its variables,
+#'   [som_model()] for the self-organising map.
 #' @family GTM
 #' @examples
 #' model <- gtm_model(som_grid(20, 20), scaling = "unit_variance")
@@ -184,7 +191,7 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
                         "multinomial"
                       ),
                       ordered = c("indicators", "integer"),
-                      dimension = NULL, robust = FALSE) {
+                      dimension = NULL, robust = FALSE, saliency = FALSE) {
   check_som_grid(grid)
   if (grid$size < 2L) {
     cli::cli_abort(
@@ -200,9 +207,10 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
     basis = basis, width = width, regularisation = regularisation,
     max_iter = max_iter, tol = tol, init = init, scaling = scaling,
     factors = factors, ordered = ordered, dimension = dimension,
-    robust = robust
+    robust = robust, saliency = saliency
   )
   robust <- robust_noise(robust)
+  saliency <- saliency_specification(saliency)
   if (is.null(basis)) {
     basis <- default_basis(grid)
   } else {
@@ -228,7 +236,8 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
       grid = grid, basis = basis, width = width,
       regularisation = regularisation, max_iter = max_iter, tol = tol,
       init = init, scaling = scaling, factors = factors, ordered = ordered,
-      dimension = dimension, robust = robust, args = args
+      dimension = dimension, robust = robust, saliency = saliency,
+      args = args
     ),
     class = "gtm_model"
   )
@@ -318,6 +327,11 @@ gtm_cli_items <- function(model, type = NULL, dimension = NULL, scale = 1,
   ## a fitted GTM describes its noise with its fit
   if (is.null(type) && !is.null(model$robust)) {
     cli::cli_li("Noise: {robust_noise_description(model$robust)}.")
+  }
+  if (is.null(type) && !is.null(model$saliency)) {
+    cli::cli_li(
+      "Saliency of the variables: {saliency_description(model$saliency)}."
+    )
   }
 }
 
@@ -695,6 +709,18 @@ basis_positions <- function(grid, basis) {
 #'   2)}{beta (nu + D) / (nu + D + 2)}, which replaces \eqn{\beta}{beta}
 #'   in the scale of the probabilities.
 #'
+#' @section Saliency of the variables:
+#' With `saliency` in [gtm_model()], each variable has a variance of the
+#' noise of its own and a saliency, the probability that its values are
+#' related to the map: the feature saliency of Law, Figueiredo and Jain
+#' (2004), which Maniyar and Nabney (2006) applied to the GTM. A variable
+#' unrelated to the others gets a saliency close to 0
+#' and no longer shapes the map. [gtm_saliency()] describes the model, its
+#' estimation, what a saliency says and what it does not, and the outputs
+#' of the fitted map, which follow the model. The saliencies are for
+#' numerical variables with Gaussian noise: factors, a robust noise,
+#' principal coordinates, dissimilarities and kernels refuse them.
+#'
 #' @section Dissimilarities and kernels:
 #' The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
 #' mapping to dissimilarities (a `"dist"` object), and the kernel GTM to a
@@ -797,10 +823,20 @@ basis_positions <- function(grid, basis) {
 #'     dissimilarities and kernels (the coefficients of the prototypes being
 #'     \eqn{\Phi W}{Phi W});
 #'   - `beta`: the inverse of the variance of the Gaussians, or of the
-#'     squared scale of the Student distributions of a robust noise;
+#'     squared scale of the Student distributions of a robust noise; with
+#'     saliencies, the inverse of the mean of the variances of the
+#'     variables, weighted by their saliencies;
 #'   - `nu` and `robust_weights`: with the robust noise of [gtm_robust()],
 #'     the degrees of freedom of the Student distributions and the robust
 #'     weight of each observation, small for the outliers (`NULL`
+#'     otherwise);
+#'   - `saliency`, `variances`, `common` and `saliency_history`: with the
+#'     saliencies of [gtm_saliency()], the saliency of each variable,
+#'     named as the variables; the variance of the noise of each column
+#'     of the data, in the units of the scaled data; a data frame with
+#'     the `mean` and the `variance` of all the observations of each
+#'     column, those of its common distribution; and a matrix of the
+#'     saliencies at each E step, one row per row of `trace` (`NULL`
 #'     otherwise);
 #'   - `dimension`: the dimension of the space of the data, the number of
 #'     variables of vector data (see the section "Dissimilarities and
@@ -830,6 +866,16 @@ basis_positions <- function(grid, basis) {
 #'   model for the analysis and visualization of discrete data, *IEEE
 #'   Transactions on Pattern Analysis and Machine Intelligence*, 23(8),
 #'   859--872, \doi{10.1109/34.946989}.
+#'
+#'   Law, M. H. C., Figueiredo, M. A. T. and Jain, A. K. (2004)
+#'   Simultaneous feature selection and clustering using mixture models,
+#'   *IEEE Transactions on Pattern Analysis and Machine Intelligence*,
+#'   26(9), 1154--1166, \doi{10.1109/TPAMI.2004.71}.
+#'
+#'   Maniyar, D. M. and Nabney, I. T. (2006) Data visualization with
+#'   simultaneous feature selection, *IEEE Symposium on Computational
+#'   Intelligence in Bioinformatics and Computational Biology*,
+#'   \doi{10.1109/CIBCB.2006.330985}.
 #'
 #'   Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
 #'   Visualisation of heterogeneous data with the generalised generative
@@ -933,6 +979,11 @@ fit.gtm_model <- function(object, data, formula = NULL, ..., weights = NULL,
   map$beta <- result$beta
   map$nu <- result$nu
   map$robust_weights <- result$robust_weights
+  map$saliency <- result$saliency
+  map$variances <- result$variances
+  map$common <- result$common
+  map$saliency_history <- result$saliency_history
+  map$noise_history <- result$noise_history
   map$dimension <- fitted$dimension
   map$scale <- fitted$scale
   map$converged <- result$converged
@@ -983,6 +1034,23 @@ gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
   scaling <- data_scaling(data, weights, model$scaling, coding)
   data <- apply_scaling(data, scaling)
   factors <- multinomial_columns(coding)
+  if (!is.null(model$saliency)) {
+    numerical <- vapply(
+      coding$variables, function(variable) variable$kind == "numeric", TRUE
+    )
+    if (!all(numerical)) {
+      check_saliency_data(model, "factors", call)
+    }
+    ## a relevant and a common distribution for each variable
+    return(list(
+      result = gtm_fit_saliency(
+        model, data, weights, coding, keep_history, call
+      ),
+      data = data, class = c("gtm_numeric", "gtm_fit", "som_numeric"),
+      scaling = scaling, coding = coding, dimension = ncol(data),
+      cache = list()
+    ))
+  }
   if (length(factors) > 0L) {
     ## the generalised GTM: a multinomial distribution for each factor
     return(list(
@@ -1031,6 +1099,7 @@ gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
 #' @noRd
 gtm_fit_reduced <- function(model, data, weights, keep_history, call) {
   check_scaling(model, data, call)
+  check_saliency_data(model, "principal coordinates", call)
   fitted <- gtm_fit_vectors(
     model, data$coordinates, weights, keep_history, call
   )
@@ -1247,7 +1316,8 @@ gtm_em <- function(space, model, phi, mapping, beta, keep_history) {
 #' @param data a numeric matrix, possibly with missing values.
 #' @param weights the weights of the observations, or `NULL`.
 #' @returns A list with `total` (the total weight), `dimension` (the number
-#'   of variables) and the functions `centre_prototypes()`,
+#'   of variables), `centre` (the weighted means of the variables) and the
+#'   functions `centre_prototypes()`,
 #'   `uncentre_mapping()`, `centre_mapping()`, `restore_mapping()`,
 #'   `steps()`, `expectation()`, `penalty()`, `prototypes()`, `assign()`,
 #'   `targets()`, `residuals()` and `history()`.
@@ -1268,6 +1338,7 @@ vector_space <- function(data, weights) {
     total = sum(weights),
     weights = weights,
     dimension = ncol(data),
+    centre = centre,
     centre_prototypes = function(prototypes) sweep(prototypes, 2, centre),
     uncentre_mapping = function(mapping) last_row(mapping, centre),
     centre_mapping = function(mapping) last_row(mapping, -centre),
