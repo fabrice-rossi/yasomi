@@ -77,6 +77,7 @@ Other GTM:
 \code{\link[=fit.gtm_model]{fit.gtm_model()}},
 \code{\link[=format.gtm_fit]{format.gtm_fit()}},
 \code{\link[=gtm_model]{gtm_model()}},
+\code{\link[=gtm_robust]{gtm_robust()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=som_girafe.gtm_fit]{som_girafe.gtm_fit()}},

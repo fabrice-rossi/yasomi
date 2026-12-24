@@ -51,15 +51,6 @@ gtm_em_relational_r <- function(squared, weights, phi, mapping, beta,
   )
 }
 
-#' Evaluate an expression without the warnings of negative squared
-#' distances
-#' @noRd
-without_negative_warning <- function(expr) {
-  withCallingHandlers(expr,
-    yasomi_warning_negative = function(w) invokeRestart("muffleWarning")
-  )
-}
-
 test_that("the GTM of Euclidean distances is the GTM of the vectors (#157)", {
   data <- gtm_data()
   weights <- rep(c(1, 2, 0.5), length.out = nrow(data))

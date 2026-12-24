@@ -29,6 +29,7 @@ an object of class \code{"summary_gtm_fit"}.}
 \code{print()} returns \code{x} invisibly and \code{format()} a character
 vector. \code{summary()} returns an object of class \code{"summary_gtm_fit"}, a
 list with components \code{model}, \code{log_likelihood}, \code{aic}, \code{bic}, \code{beta},
+\code{nu} (the degrees of freedom of a robust noise, or \code{NULL}),
 \code{trace}, \code{converged}, \code{error} (the quantisation error), \code{n} (the
 number of observations), \code{empty} (the number of units with no
 observation), \code{type} (the type of the data: \code{"numerical"},
@@ -54,6 +55,7 @@ summary(gtm)
 Other GTM:
 \code{\link[=fit.gtm_model]{fit.gtm_model()}},
 \code{\link[=gtm_model]{gtm_model()}},
+\code{\link[=gtm_robust]{gtm_robust()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},

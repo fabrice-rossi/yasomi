@@ -107,7 +107,7 @@ gtm_responsibilities <- function(object, new_data, ..., call) {
       what = "The posterior distribution of the observations", call = call
     )
     posterior <- distance_posterior(
-      distances, object$beta, object$dimension, ncol(distances)
+      distances, object$beta, object$dimension, ncol(distances), object$nu
     )
     dimnames(posterior$responsibilities) <- list(
       rownames(distances), as.character(seq_len(ncol(distances)))
@@ -141,7 +141,7 @@ gtm_responsibilities <- function(object, new_data, ..., call) {
     gtm_posterior(
       centred[block, , drop = FALSE],
       if (!is.null(observed)) observed[block, , drop = FALSE],
-      prototypes, object$beta
+      prototypes, object$beta, object$nu
     )
   })
   responsibilities <- do.call(rbind, lapply(parts, `[[`, "responsibilities"))
@@ -252,6 +252,10 @@ sphere_means <- function(grid, responsibilities) {
 #' sum to one, and \eqn{\beta}{beta} only when there are numerical
 #' variables.
 #'
+#' With a robust noise (see [gtm_robust()]), Student distributions replace
+#' the Gaussians, and their degrees of freedom count for one more
+#' parameter when they are estimated.
+#'
 #' The log-likelihood of new data measures how well the map generalises,
 #' to compare maps of different sizes or basis functions.
 #'
@@ -311,6 +315,8 @@ logLik.gtm_fit <- function(object, new_data = NULL, weights = NULL, ...) {
   } else {
     nrow(object$mapping) * variables + 1L
   }
+  ## estimated degrees of freedom count for one parameter
+  parameters <- parameters + estimated_nu(object$model$robust)
   structure(value, df = parameters, nobs = n, class = "logLik")
 }
 
@@ -438,7 +444,7 @@ latent_jacobian <- function(object, points = NULL) {
     images <- apply_links(basis$phi %*% object$mapping, factors)
     derivatives <- lapply(
       derivatives, metric_derivatives,
-      values = images, factors = factors, beta = object$beta
+      values = images, factors = factors, beta = noise_precision(object)
     )
   }
   if (!is_sphere(model$grid)) {
@@ -466,6 +472,7 @@ latent_jacobian <- function(object, points = NULL) {
 #' @returns `print()` returns `x` invisibly and `format()` a character
 #'   vector. `summary()` returns an object of class `"summary_gtm_fit"`, a
 #'   list with components `model`, `log_likelihood`, `aic`, `bic`, `beta`,
+#'   `nu` (the degrees of freedom of a robust noise, or `NULL`),
 #'   `trace`, `converged`, `error` (the quantisation error), `n` (the
 #'   number of observations), `empty` (the number of units with no
 #'   observation), `type` (the type of the data: `"numerical"`,
@@ -489,7 +496,9 @@ format.gtm_fit <- function(x, ...) {
     gtm_cli_items(
       x$model, som_type(x), x$dimension, x$scale %||% 1, x$coding
     )
-    gtm_fit_items(x$trace, x$converged, x$beta, x$dimension)
+    gtm_fit_items(
+      x$trace, x$converged, x$beta, x$dimension, x$model$robust, x$nu
+    )
     cli::cli_end()
   })
 }
@@ -510,7 +519,7 @@ summary.gtm_fit <- function(object, ...) {
     list(
       model = object$model, log_likelihood = as.numeric(likelihood),
       aic = stats::AIC(likelihood), bic = stats::BIC(likelihood),
-      beta = object$beta, trace = object$trace,
+      beta = object$beta, nu = object$nu, trace = object$trace,
       converged = object$converged,
       error = object$trace$error[nrow(object$trace)],
       n = length(object$unit),
@@ -542,7 +551,9 @@ format.summary_gtm_fit <- function(x, ...) {
     gtm_cli_items(
       x$model, x$type %||% "numerical", x$dimension, x$scale %||% 1, x$coding
     )
-    gtm_fit_items(x$trace, x$converged, x$beta, x$dimension)
+    gtm_fit_items(
+      x$trace, x$converged, x$beta, x$dimension, x$model$robust, x$nu
+    )
     cli::cli_end()
   })
 }
@@ -563,9 +574,13 @@ print.summary_gtm_fit <- function(x, ...) {
 #' @param beta the inverse of the variance of the Gaussians.
 #' @param dimension the dimension of the space of the data: 0 for a
 #'   generalised GTM of factors alone, which has no Gaussian noise.
+#' @param robust the robust noise of the specification, or `NULL`.
+#' @param nu the degrees of freedom of the Student distributions of a
+#'   robust GTM.
 #' @returns The value of the last cli call, used for its side effect.
 #' @noRd
-gtm_fit_items <- function(trace, converged, beta, dimension = NULL) {
+gtm_fit_items <- function(trace, converged, beta, dimension = NULL,
+                          robust = NULL, nu = NULL) {
   # nolint start: object_usage_linter. Used in a cli message.
   iterations <- trace$iteration[nrow(trace)]
   status <- if (converged) "converged" else "did not converge"
@@ -573,7 +588,10 @@ gtm_fit_items <- function(trace, converged, beta, dimension = NULL) {
   # nolint end
   cli::cli_li("Training: EM algorithm, {iterations} iteration{?s},
                {status}.")
-  if (!identical(dimension, 0L)) {
+  if (!is.null(robust)) {
+    cli::cli_li("Noise: {robust_noise_description(robust, nu)}, squared
+                 scale {.val {variance}}.")
+  } else if (!identical(dimension, 0L)) {
     cli::cli_li("Variance of the Gaussians: {.val {variance}}.")
   }
 }

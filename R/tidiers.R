@@ -85,7 +85,9 @@ generics::glance
 #'     observations needed to compute them were not kept); for a GTM,
 #'     `log_likelihood`, `aic` and `bic` (see [logLik()][logLik.gtm_fit()])
 #'     instead of `energy`, then `beta` (the inverse of the variance of the
-#'     Gaussians), `prototype_step` (the median distance between the
+#'     Gaussians), `nu` (the degrees of freedom of a robust noise, see
+#'     [gtm_robust()], infinite for Gaussians), `prototype_step` (the
+#'     median distance between the
 #'     prototypes of neighbouring units, in standard deviations of the
 #'     noise: the grid samples the latent space well enough when it is
 #'     about two or less, see [gtm_model()]), `iterations` and `converged`
@@ -250,6 +252,7 @@ glance.gtm_fit <- function(x, ...) {
     aic = stats::AIC(likelihood),
     bic = stats::BIC(likelihood),
     beta = x$beta,
+    nu = x$nu %||% Inf,
     prototype_step = prototype_step(x),
     iterations = x$trace$iteration[nrow(x$trace)],
     converged = x$converged

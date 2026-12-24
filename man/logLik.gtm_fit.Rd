@@ -59,6 +59,10 @@ counts in \code{df} for its number of levels minus one, as its probabilities
 sum to one, and \eqn{\beta}{beta} only when there are numerical
 variables.
 
+With a robust noise (see \code{\link[=gtm_robust]{gtm_robust()}}), Student distributions replace
+the Gaussians, and their degrees of freedom count for one more
+parameter when they are estimated.
+
 The log-likelihood of new data measures how well the map generalises,
 to compare maps of different sizes or basis functions.
 }
@@ -77,6 +81,7 @@ Other GTM:
 \code{\link[=fit.gtm_model]{fit.gtm_model()}},
 \code{\link[=format.gtm_fit]{format.gtm_fit()}},
 \code{\link[=gtm_model]{gtm_model()}},
+\code{\link[=gtm_robust]{gtm_robust()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},
 \code{\link[=som_girafe.gtm_fit]{som_girafe.gtm_fit()}},

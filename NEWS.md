@@ -635,6 +635,24 @@ given by `fortify()` methods and by functions returning data frames.
   the other GTMs, and data with factors only have no Gaussian noise.
   `vignette("gtm")` compares it with the coded factors on the countries
   (#227).
+* `gtm_model()` gains `robust`, a noise robust to outliers: with `robust =
+  TRUE` or a specification made by the new `gtm_robust()`, the noise
+  follows Student distributions, the t-GTM of Vellido (2006), whose heavy
+  tails let the outliers weigh less in the mapping and in the scale of the
+  noise. The degrees of freedom are estimated with the other parameters
+  by default, so that the noise of a map of data without outliers is
+  close to the Gaussian one, or given. The fitted map has
+  `robust_weights`, small for the outliers, and `nu`. The robust noise applies to vector data, with
+  missing values and weights, to dissimilarities, to kernels and to the
+  numerical variables of data with multinomial factors. Two parts are
+  not in the paper. With few observations and heavy tails, the likelihood
+  of such a model can be unbounded: the estimated degrees of freedom stay
+  above this limit, and `fit()` warns about given ones under it. The
+  initialisation of a robust GTM weights the observations by a first
+  Student fit of all of them, as outliers grouped on one side of the data
+  turn the principal axes, and a map started across them stays there
+  whatever its noise. `vignette("gtm")` fits it to the countries and
+  `vignette("gtm-explained")` to a curve with outliers (#228).
 
 ## Grids and preprocessing
 

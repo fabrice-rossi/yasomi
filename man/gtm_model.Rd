@@ -16,7 +16,8 @@ gtm_model(
   scaling = c("none", "centre", "unit_variance"),
   factors = c("balanced", "raw", "standardised", "famd", "multinomial"),
   ordered = c("indicators", "integer"),
-  dimension = NULL
+  dimension = NULL,
+  robust = FALSE
 )
 
 \method{update}{gtm_model}(object, ...)
@@ -67,6 +68,11 @@ Euclidean space (see the section "Dissimilarities and kernels" of
 \code{\link[=fit.gtm_model]{fit.gtm_model()}}). Vector data refuse it: their dimension is their
 number of variables.}
 
+\item{robust}{the noise of the model: \code{FALSE} (default) for Gaussians,
+\code{TRUE} or a specification made by \code{\link[=gtm_robust]{gtm_robust()}} for Student
+distributions, whose heavy tails make the mapping robust to outliers
+(\code{TRUE} is \code{gtm_robust()}).}
+
 \item{object}{a GTM specification, created by \code{gtm_model()}.}
 
 \item{...}{for \code{update()}, the arguments of \code{gtm_model()} to change, by
@@ -76,7 +82,8 @@ name; \code{NULL} restores the default value of an argument.}
 An object of class \code{"gtm_model"}, a list with components \code{grid},
 \code{basis} (the prior structure of the basis functions, the default one
 when \code{basis} is \code{NULL}), \code{width}, \code{regularisation}, \code{max_iter}, \code{tol},
-\code{init}, \code{scaling}, \code{factors}, \code{ordered} and \code{dimension}.
+\code{init}, \code{scaling}, \code{factors}, \code{ordered}, \code{dimension} and \code{robust} (the
+specification of the robust noise, or \code{NULL} for Gaussians).
 }
 \description{
 \code{gtm_model()} specifies a generative topographic mapping (GTM, Bishop,
@@ -217,12 +224,14 @@ Conference on Information Visualization Theory and Applications}, pp.
 233--238, \doi{10.5220/0005305002330238}.
 }
 \seealso{
-\code{\link[=fit.gtm_model]{fit.gtm_model()}} to fit it, \code{\link[=som_model]{som_model()}} for the
+\code{\link[=fit.gtm_model]{fit.gtm_model()}} to fit it, \code{\link[=gtm_robust]{gtm_robust()}} for its robust
+noise, \code{\link[=som_model]{som_model()}} for the
 self-organising map.
 
 Other GTM:
 \code{\link[=fit.gtm_model]{fit.gtm_model()}},
 \code{\link[=format.gtm_fit]{format.gtm_fit()}},
+\code{\link[=gtm_robust]{gtm_robust()}},
 \code{\link[=logLik.gtm_fit]{logLik.gtm_fit()}},
 \code{\link[=magnification]{magnification()}},
 \code{\link[=responsibilities]{responsibilities()}},

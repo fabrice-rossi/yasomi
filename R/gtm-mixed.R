@@ -87,13 +87,36 @@ gaussian_columns <- function(factors, columns) {
 #' @param prototypes the prototypes: means and probabilities of the levels.
 #' @param factors the columns of the indicators of each factor.
 #' @param beta the inverse of the variance of the Gaussian noise.
+#' @param nu `NULL` for Gaussian noise, or the degrees of freedom of the
+#'   Student distributions of the numerical variables.
 #' @returns A matrix (observations x units): the squared Euclidean distance
 #'   on the numerical variables, plus 2 / beta times minus the logarithm of
 #'   the probabilities of the levels of the observation. It is minus 2 /
 #'   beta times the logarithm of the density of the observation at each
 #'   latent point, up to a constant that depends on the observation only.
+#'   With Student noise, the squared Euclidean distance is replaced by
+#'   `student_deviance()`, so that the matrix keeps this meaning.
 #' @noRd
-mixed_distances <- function(data, prototypes, factors, beta) {
+mixed_distances <- function(data, prototypes, factors, beta, nu = NULL) {
+  parts <- mixed_parts(data, prototypes, factors)
+  squared <- parts$squared
+  if (!is.null(nu)) {
+    squared <- student_deviance(
+      squared, beta, observed_dimension(data, factors), nu
+    )
+  }
+  squared - 2 / beta * parts$log_levels
+}
+
+#' Parts of the density of observations under a generalised GTM
+#'
+#' @inheritParams mixed_distances
+#' @returns A list of two matrices (observations x units): `squared`, the
+#'   squared Euclidean distances on the numerical variables observed, and
+#'   `log_levels`, the logarithms of the probabilities of the levels of the
+#'   factors observed.
+#' @noRd
+mixed_parts <- function(data, prototypes, factors) {
   indicators <- unlist(factors, use.names = FALSE)
   gaussian <- gaussian_columns(factors, ncol(prototypes))
   squared <- matrix(0, nrow(data), nrow(prototypes))
@@ -108,7 +131,9 @@ mixed_distances <- function(data, prototypes, factors, beta) {
   log_probabilities <- log(pmax(
     prototypes[, indicators, drop = FALSE], .Machine$double.xmin
   ))
-  squared - 2 / beta * tcrossprod(levels, log_probabilities)
+  list(
+    squared = squared, log_levels = tcrossprod(levels, log_probabilities)
+  )
 }
 
 #' Squared distances between coded observations and the prototypes of a
@@ -122,7 +147,7 @@ mixed_distances <- function(data, prototypes, factors, beta) {
 vector_distances <- function(object, data) {
   if (is_multinomial(object)) {
     return(mixed_distances(
-      data, object$prototypes, object$multinomial, object$beta
+      data, object$prototypes, object$multinomial, object$beta, object$nu
     ))
   }
   t(cross_distances(object$prototypes, data))^2
@@ -167,11 +192,24 @@ mixed_posterior <- function(object, data) {
   factors <- object$multinomial
   units <- nrow(object$prototypes)
   dimension <- observed_dimension(data, factors)
+  nu <- object$nu
   parts <- lapply(observation_blocks(nrow(data), units), function(block) {
-    distances <- mixed_distances(
-      data[block, , drop = FALSE], object$prototypes, factors, object$beta
+    rows <- data[block, , drop = FALSE]
+    if (is.null(nu)) {
+      distances <- mixed_distances(
+        rows, object$prototypes, factors, object$beta
+      )
+      return(
+        distance_posterior(distances, object$beta, dimension[block], units)
+      )
+    }
+    ## Student noise: the density of the numerical variables is not a
+    ## function of the sum of both parts
+    densities <- mixed_parts(rows, object$prototypes, factors)
+    distance_posterior(
+      densities$squared, object$beta, dimension[block], units, nu,
+      densities$log_levels
     )
-    distance_posterior(distances, object$beta, dimension[block], units)
   })
   responsibilities <- do.call(rbind, lapply(parts, `[[`, "responsibilities"))
   dimnames(responsibilities) <- list(
@@ -192,14 +230,15 @@ mixed_posterior <- function(object, data) {
 #'   approximates the distance of the Fisher information of the model
 #'   between the two distributions, in the units of the numerical
 #'   variables (the squared distance of the means, plus 4 / beta times the
-#'   squared Hellinger distances of the factors). The prototypes of any
+#'   squared Hellinger distances of the factors). With Student noise,
+#'   beta is the precision of `noise_precision()`. The prototypes of any
 #'   other map, unchanged.
 #' @noRd
 metric_prototypes <- function(object) {
   prototypes <- object$prototypes
   if (is_multinomial(object)) {
     indicators <- unlist(object$multinomial, use.names = FALSE)
-    prototypes[, indicators] <- 2 / sqrt(object$beta) *
+    prototypes[, indicators] <- 2 / sqrt(noise_precision(object)) *
       sqrt(prototypes[, indicators])
   }
   prototypes
@@ -314,11 +353,9 @@ mixed_space <- function(data, weights, factors, steps = 10L) {
     }
     logits[, indicators, drop = FALSE]
   }
-  missing_part <- function(expectation) {
-    if (is.null(observed)) 0 else expectation$g - expectation$gd
-  }
   list(
     total = sum(weights),
+    weights = weights,
     dimension = length(gaussian),
     centre_prototypes = function(prototypes) {
       for (columns in factors) {
@@ -347,11 +384,11 @@ mixed_space <- function(data, weights, factors, steps = 10L) {
         prototypes[pairs[, 2], gaussian, drop = FALSE]
       rowSums(steps^2)
     },
-    expectation = function(current, beta) {
+    expectation = function(current, beta, nu = NULL) {
       mixed_expectation(
         centred, observed, levels, seen,
         current[, gaussian, drop = FALSE], log_probabilities(current),
-        beta, weights
+        beta, weights, nu
       )
     },
     penalty = function(mapping) sum(mapping^2),
@@ -368,19 +405,17 @@ mixed_space <- function(data, weights, factors, steps = 10L) {
         missing_part(expectation) * current[, gaussian, drop = FALSE]
     },
     residuals = function(expectation, current, updated, beta) {
-      missing <- missing_part(expectation)
-      gd <- if (is.null(observed)) expectation$g else expectation$gd
-      current <- current[, gaussian, drop = FALSE]
-      updated <- updated[, gaussian, drop = FALSE]
-      expectation$sum_squares - 2 * sum(expectation$rt * updated) +
-        sum(gd * updated^2) + sum(missing * ((current - updated)^2 + 1 / beta))
+      gaussian_residuals(
+        expectation, current[, gaussian, drop = FALSE],
+        updated[, gaussian, drop = FALSE], beta
+      )
     },
     complete = function(solved, mapping, phi, expectation, regularisation) {
       mapping[, gaussian] <- solved
       for (columns in factors) {
         positions <- match(columns, indicators)
         totals <- if (is.null(seen)) {
-          expectation$g
+          expectation$responsibilities
         } else {
           expectation$seen[, positions[1]]
         }
@@ -449,11 +484,15 @@ multinomial_steps <- function(phi, weights, counts, totals, offsets, ridge,
 #'   levels at the latent points (units x indicators).
 #' @param beta the inverse of the variance of the Gaussians.
 #' @param weights the weights of the observations.
+#' @param nu `NULL` for Gaussian noise, or the degrees of freedom of the
+#'   Student distributions of the numerical variables.
 #' @returns A list with the sums of `gtm_expectation()` for the numerical
-#'   variables (`g`, `rt`, `gd`, `sum_squares`), `counts`, the expected
-#'   numbers of observations of each level at each latent point (units x
-#'   indicators), `seen`, when factors are missing, the sums of the
-#'   responsibilities of the observations in which each indicator is
+#'   variables (`g`, `rt`, `gd`, `sum_squares`, and with Student noise
+#'   `plain`, `robust_weights` and `nu_sum`), `responsibilities`, the
+#'   weighted sums of the responsibilities of each unit, `counts`, the
+#'   expected numbers of observations of each level at each latent point
+#'   (units x indicators), `seen`, when factors are missing, the sums of
+#'   the responsibilities of the observations in which each indicator is
 #'   observed, `log_likelihood`, the weighted log-likelihood of the data,
 #'   `units`, the most probable latent point of each observation, and
 #'   `error`, the weighted mean of the squared distances between the
@@ -461,7 +500,7 @@ multinomial_steps <- function(phi, weights, counts, totals, offsets, ridge,
 #'   `mixed_distances()`).
 #' @noRd
 mixed_expectation <- function(centred, observed, levels, seen, means,
-                              log_probabilities, beta, weights) {
+                              log_probabilities, beta, weights, nu = NULL) {
   units <- nrow(means)
   n <- nrow(centred)
   g <- double(units)
@@ -473,6 +512,12 @@ mixed_expectation <- function(centred, observed, levels, seen, means,
   closest <- double(n)
   log_likelihood <- 0
   squares <- means^2
+  student <- !is.null(nu)
+  responsibilities <- g
+  plain <- if (student && !is.null(observed)) list(g = g, gd = gd)
+  robust_weights <- if (student) double(n)
+  nu_sum <- 0
+  sum_squares <- 0
   for (block in observation_blocks(n, units)) {
     data <- centred[block, , drop = FALSE]
     if (is.null(observed)) {
@@ -483,31 +528,57 @@ mixed_expectation <- function(centred, observed, levels, seen, means,
       distances <- rowSums(data^2) + tcrossprod(mask, squares)
       dimension <- rowSums(mask)
     }
-    distances <- distances - 2 * tcrossprod(data, means) -
-      2 / beta * tcrossprod(levels[block, , drop = FALSE], log_probabilities)
-    posterior <- distance_posterior(distances, beta, dimension, units)
+    log_levels <- tcrossprod(levels[block, , drop = FALSE], log_probabilities)
+    if (student) {
+      distances <- pmax(distances - 2 * tcrossprod(data, means), 0)
+      posterior <- distance_posterior(
+        distances, beta, dimension, units, nu, log_levels
+      )
+      distances <- student_deviance(distances, beta, dimension, nu) -
+        2 / beta * log_levels
+    } else {
+      distances <- distances - 2 * tcrossprod(data, means) -
+        2 / beta * log_levels
+      posterior <- distance_posterior(distances, beta, dimension, units)
+    }
     best <- max.col(posterior$responsibilities, ties.method = "first")
     assigned[block] <- best
     closest[block] <- pmax(distances[cbind(seq_along(block), best)], 0)
     weighted <- posterior$responsibilities * weights[block]
-    g <- g + colSums(weighted)
-    rt <- rt + crossprod(weighted, data)
+    responsibilities <- responsibilities + colSums(weighted)
     counts <- counts + crossprod(weighted, levels[block, , drop = FALSE])
-    if (!is.null(observed)) {
-      gd <- gd + crossprod(weighted, mask)
-    }
     if (!is.null(seen)) {
       seen_sums <- seen_sums +
         crossprod(weighted, seen[block, , drop = FALSE] * 1)
     }
+    if (student) {
+      if (!is.null(plain)) {
+        plain$g <- plain$g + colSums(weighted)
+        plain$gd <- plain$gd + crossprod(weighted, mask)
+      }
+      sums <- student_sums(posterior, weights[block], nu, dimension)
+      weighted <- sums$weighted
+      robust_weights[block] <- sums$observations
+      nu_sum <- nu_sum + sums$nu_sum
+      sum_squares <- sum_squares + sum(rowSums(weighted) * rowSums(data^2))
+    }
+    g <- g + colSums(weighted)
+    rt <- rt + crossprod(weighted, data)
+    if (!is.null(observed)) {
+      gd <- gd + crossprod(weighted, mask)
+    }
     log_likelihood <- log_likelihood +
       sum(weights[block] * posterior$log_likelihood)
   }
+  if (!student) {
+    sum_squares <- sum(weights * rowSums(centred^2))
+  }
   list(
     g = g, rt = rt, gd = gd, counts = counts, seen = seen_sums,
-    sum_squares = sum(weights * rowSums(centred^2)),
+    responsibilities = responsibilities, sum_squares = sum_squares,
     log_likelihood = log_likelihood, units = assigned,
-    error = sum(weights * closest) / sum(weights)
+    error = sum(weights * closest) / sum(weights), plain = plain,
+    robust_weights = robust_weights, nu_sum = nu_sum
   )
 }
 
@@ -524,12 +595,31 @@ mixed_expectation <- function(centred, observed, levels, seen, means,
 #' @noRd
 gtm_fit_mixed <- function(model, data, weights, factors, keep_history,
                           call) {
-  prototypes <- compute_init(model$init, data, model$grid, weights,
+  gaussian <- gaussian_columns(factors, ncol(data))
+  if (length(gaussian) == 0L && !is.null(model$robust)) {
+    cli::cli_abort(
+      c("The robust noise of a GTM is that of its numerical variables",
+        "x" = "{.arg data} holds factors only, which have multinomial
+          distributions.",
+        "i" = "Use {.code robust = FALSE} in {.fn gtm_model}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  ## a robust GTM starts from the observations weighted by a first
+  ## Student fit of their numerical variables (see
+  ## `robust_start_weights()`)
+  values <- data[, gaussian, drop = FALSE]
+  start_weights <- robust_start_weights(
+    model$robust, vector_centre_distances(values), weights,
+    rowSums(!is.na(values)), nrow(data)
+  )
+  prototypes <- compute_init(model$init, data, model$grid, start_weights,
     call = call
   )$prototypes
   phi <- latent_basis(model)$phi
   space <- mixed_space(data, weights, factors)
-  gaussian <- gaussian_columns(factors, ncol(data))
   if (length(gaussian) == 0L) {
     mapping <- solve_regularised(
       crossprod(phi), crossprod(phi, space$centre_prototypes(prototypes)),
@@ -537,7 +627,6 @@ gtm_fit_mixed <- function(model, data, weights, factors, keep_history,
     )
     start <- list(mapping = space$uncentre_mapping(mapping), beta = 1)
   } else {
-    values <- data[, gaussian, drop = FALSE]
     sdev <- weighted_pca(fill_missing_means(values, weights), weights)$sdev
     start <- gtm_start(space, model, phi, prototypes, sdev)
   }

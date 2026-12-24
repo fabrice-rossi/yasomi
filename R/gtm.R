@@ -136,10 +136,15 @@
 #'   Euclidean space (see the section "Dissimilarities and kernels" of
 #'   [fit.gtm_model()]). Vector data refuse it: their dimension is their
 #'   number of variables.
+#' @param robust the noise of the model: `FALSE` (default) for Gaussians,
+#'   `TRUE` or a specification made by [gtm_robust()] for Student
+#'   distributions, whose heavy tails make the mapping robust to outliers
+#'   (`TRUE` is `gtm_robust()`).
 #' @returns An object of class `"gtm_model"`, a list with components `grid`,
 #'   `basis` (the prior structure of the basis functions, the default one
 #'   when `basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`,
-#'   `init`, `scaling`, `factors`, `ordered` and `dimension`.
+#'   `init`, `scaling`, `factors`, `ordered`, `dimension` and `robust` (the
+#'   specification of the robust noise, or `NULL` for Gaussians).
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998)
 #'   GTM: the generative topographic mapping, *Neural Computation*, 10(1),
 #'   215--234.
@@ -157,7 +162,8 @@
 #'   topographic mapping, in: *Proceedings of the 6th International
 #'   Conference on Information Visualization Theory and Applications*, pp.
 #'   233--238, \doi{10.5220/0005305002330238}.
-#' @seealso [fit.gtm_model()] to fit it, [som_model()] for the
+#' @seealso [fit.gtm_model()] to fit it, [gtm_robust()] for its robust
+#'   noise, [som_model()] for the
 #'   self-organising map.
 #' @family GTM
 #' @examples
@@ -178,7 +184,7 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
                         "multinomial"
                       ),
                       ordered = c("indicators", "integer"),
-                      dimension = NULL) {
+                      dimension = NULL, robust = FALSE) {
   check_som_grid(grid)
   if (grid$size < 2L) {
     cli::cli_abort(
@@ -193,8 +199,10 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
   args <- list(
     basis = basis, width = width, regularisation = regularisation,
     max_iter = max_iter, tol = tol, init = init, scaling = scaling,
-    factors = factors, ordered = ordered, dimension = dimension
+    factors = factors, ordered = ordered, dimension = dimension,
+    robust = robust
   )
+  robust <- robust_noise(robust)
   if (is.null(basis)) {
     basis <- default_basis(grid)
   } else {
@@ -220,7 +228,7 @@ gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
       grid = grid, basis = basis, width = width,
       regularisation = regularisation, max_iter = max_iter, tol = tol,
       init = init, scaling = scaling, factors = factors, ordered = ordered,
-      dimension = dimension, args = args
+      dimension = dimension, robust = robust, args = args
     ),
     class = "gtm_model"
   )
@@ -307,6 +315,10 @@ gtm_cli_items <- function(model, type = NULL, dimension = NULL, scale = 1,
     cli::cli_li("Scaling: {description}.")
   }
   coding_cli_items(model, coding)
+  ## a fitted GTM describes its noise with its fit
+  if (is.null(type) && !is.null(model$robust)) {
+    cli::cli_li("Noise: {robust_noise_description(model$robust)}.")
+  }
 }
 
 #' Default basis of a GTM
@@ -656,6 +668,33 @@ basis_positions <- function(grid, basis) {
 #' probabilities of the levels: it cannot be compared with that of a GTM
 #' of coded factors, a density of their indicators.
 #'
+#' @section Robust noise:
+#' With `robust` in [gtm_model()], the noise follows Student distributions
+#' in place of Gaussians, the t-GTM of Vellido (2006): their heavy tails
+#' make the mapping robust to outliers. [gtm_robust()] describes the model,
+#' the estimation of its degrees of freedom, the limit under which they
+#' cannot go and the robust start of the map. The fitted map holds the
+#' degrees of freedom `nu` and the `robust_weights` of the observations,
+#' and its `beta` is the inverse of the squared scale of the
+#' distributions. The responsibilities, the log-likelihood and the
+#' predictions are those of the Student distributions.
+#'
+#' The density of a Student distribution decreases with the Euclidean
+#' distance to its centre, as that of a Gaussian: the distances between
+#' observations and prototypes and the best matching units are unchanged.
+#' With multinomial factors, the Student distributions are those of the
+#' numerical variables, and the scales change:
+#'
+#' - the deviance of the numerical variables replaces their squared
+#'   Euclidean distance \eqn{d^2} by \eqn{\beta^{-1} (\nu + D)
+#'   \log(1 + \beta d^2 / \nu)}{(nu + D) log(1 + beta d^2 / nu) / beta},
+#'   which is close to it for a small distance and grows slowly beyond
+#'   the scale of the noise;
+#' - the Fisher information of the centre of a Student distribution is
+#'   that of a Gaussian of precision \eqn{\beta (\nu + D) / (\nu + D +
+#'   2)}{beta (nu + D) / (nu + D + 2)}, which replaces \eqn{\beta}{beta}
+#'   in the scale of the probabilities.
+#'
 #' @section Dissimilarities and kernels:
 #' The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
 #' mapping to dissimilarities (a `"dist"` object), and the kernel GTM to a
@@ -749,15 +788,20 @@ basis_positions <- function(grid, basis) {
 #'   step, with columns
 #'   `iteration` (0 for the initial mapping), `log_likelihood`,
 #'   `penalised_log_likelihood`, `beta`, `error` (the quantisation error of
-#'   the best matching units) and `stable` (whether they did not change),
-#'   and the components
+#'   the best matching units), `stable` (whether they did not change) and,
+#'   with robust noise, `nu` (the degrees of freedom), and the components
 #'
 #'   - `mapping`: the weights \eqn{W} of the mapping, one row per basis
 #'     function (the last one for the constant) and one column per variable,
 #'     named as the variables, or one column per observation for
 #'     dissimilarities and kernels (the coefficients of the prototypes being
 #'     \eqn{\Phi W}{Phi W});
-#'   - `beta`: the inverse of the variance of the Gaussians;
+#'   - `beta`: the inverse of the variance of the Gaussians, or of the
+#'     squared scale of the Student distributions of a robust noise;
+#'   - `nu` and `robust_weights`: with the robust noise of [gtm_robust()],
+#'     the degrees of freedom of the Student distributions and the robust
+#'     weight of each observation, small for the outliers (`NULL`
+#'     otherwise);
 #'   - `dimension`: the dimension of the space of the data, the number of
 #'     variables of vector data (see the section "Dissimilarities and
 #'     kernels");
@@ -792,6 +836,10 @@ basis_positions <- function(grid, basis) {
 #'   topographic mapping, in: *Proceedings of the 6th International
 #'   Conference on Information Visualization Theory and Applications*, pp.
 #'   233--238, \doi{10.5220/0005305002330238}.
+#'
+#'   Vellido, A. (2006) Missing data imputation through GTM as a mixture of
+#'   t-distributions, *Neural Networks*, 19(10), 1624--1635,
+#'   \doi{10.1016/j.neunet.2005.11.003}.
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
@@ -857,6 +905,22 @@ fit.gtm_model <- function(object, data, formula = NULL, ..., weights = NULL,
       class = "yasomi_warning_not_converged"
     )
   }
+  if (!is.null(result$unbounded)) {
+    # nolint start: object_usage_linter. Used in a cli message.
+    nu <- signif(result$nu, 3)
+    limit <- signif(result$unbounded, 3)
+    # nolint end
+    cli::cli_warn(
+      c("The likelihood of the robust GTM is unbounded",
+        "x" = "Its degrees of freedom ({nu}) are at or under the limit of
+          these data ({limit}): the scale of the noise can shrink to zero
+          around the observations that the mapping goes through.",
+        "i" = "Use more degrees of freedom in {.fn gtm_robust}, or estimate
+          them."
+      ),
+      class = "yasomi_warning_unbounded_likelihood"
+    )
+  }
   map <- new_som_fit(object, result$prototypes, result$unit, result$trace,
     data = if (keep_data) fitted$data, weights = weights,
     cache = fitted$cache, history = result$history,
@@ -867,6 +931,8 @@ fit.gtm_model <- function(object, data, formula = NULL, ..., weights = NULL,
   map$multinomial <- fitted$multinomial
   map$mapping <- result$mapping
   map$beta <- result$beta
+  map$nu <- result$nu
+  map$robust_weights <- result$robust_weights
   map$dimension <- fitted$dimension
   map$scale <- fitted$scale
   map$converged <- result$converged
@@ -928,7 +994,13 @@ gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
       dimension = ncol(data) - length(unlist(factors)), cache = list()
     ))
   }
-  prototypes <- compute_init(model$init, data, model$grid, weights,
+  ## a robust GTM starts from the observations weighted by a first
+  ## Student fit, as gross outliers turn the principal axes
+  start_weights <- robust_start_weights(
+    model$robust, vector_centre_distances(data), weights,
+    rowSums(!is.na(data)), nrow(data)
+  )
+  prototypes <- compute_init(model$init, data, model$grid, start_weights,
     call = call
   )$prototypes
   phi <- latent_basis(model)$phi
@@ -975,7 +1047,9 @@ gtm_fit_reduced <- function(model, data, weights, keep_history, call) {
 #'
 #' @param map a fitted GTM.
 #' @returns The median distance between the prototypes of the pairs of
-#'   neighbouring units of its grid, in standard deviations of the noise.
+#'   neighbouring units of its grid, in standard deviations of the noise
+#'   (for a robust noise, of the Gaussian of the same Fisher information,
+#'   see `noise_precision()`).
 #' @noRd
 prototype_step <- function(map) {
   pairs <- neighbour_pairs(map$model$grid)
@@ -987,7 +1061,7 @@ prototype_step <- function(map) {
   } else {
     coefficient_steps(map$prototypes, map$cache, pairs)
   }
-  stats::median(sqrt(squared)) * sqrt(map$beta)
+  stats::median(sqrt(squared)) * sqrt(noise_precision(map))
 }
 
 #' Warn that the mapping of a GTM collapsed
@@ -1015,7 +1089,7 @@ check_gtm_spread <- function(map) {
       cbind(seq_len(units), units + 1L)
     )
   }
-  spread <- sqrt(max(squared) * map$beta)
+  spread <- sqrt(max(squared) * noise_precision(map))
   if (spread < 0.5) {
     # nolint next: object_usage_linter. Used in a cli message.
     value <- signif(spread, 2)
@@ -1088,6 +1162,15 @@ gtm_em <- function(space, model, phi, mapping, beta, keep_history) {
   ## has the mean in the weights of the constant
   mapping <- space$centre_mapping(mapping)
   current <- phi %*% mapping
+  ## Student noise: its degrees of freedom, given or estimated above those
+  ## whose likelihood is unbounded
+  robust <- model$robust
+  limit <- range <- NULL
+  if (!is.null(robust)) {
+    limit <- degenerate_nu(space$weights, dimension, ncol(phi))
+    range <- nu_range(robust, limit)
+  }
+  nu <- initial_nu(robust, range)
   history <- list()
   rows <- list()
   previous <- NULL
@@ -1095,18 +1178,20 @@ gtm_em <- function(space, model, phi, mapping, beta, keep_history) {
   converged <- FALSE
   iteration <- 0L
   repeat {
-    expectation <- space$expectation(current, beta)
+    expectation <- space$expectation(current, beta, nu)
     penalised <- expectation$log_likelihood -
       regularisation / 2 * space$penalty(mapping)
     prototypes <- space$prototypes(current)
     assignment <- space$assign(prototypes, expectation)
-    rows[[length(rows) + 1L]] <- data.frame(
+    row <- data.frame(
       iteration = iteration,
       log_likelihood = expectation$log_likelihood,
       penalised_log_likelihood = penalised, beta = beta,
       error = assignment$error,
       stable = !is.null(units) && identical(units, assignment$clusters)
     )
+    row$nu <- nu
+    rows[[length(rows) + 1L]] <- row
     units <- assignment$clusters
     if (keep_history) {
       history[[length(history) + 1L]] <- prototypes
@@ -1139,13 +1224,18 @@ gtm_em <- function(space, model, phi, mapping, beta, keep_history) {
       beta <- total * dimension /
         max(residuals, total * dimension * .Machine$double.eps)
     }
+    if (estimated_nu(robust)) {
+      nu <- update_nu(expectation$nu_sum / total, range)
+    }
     current <- updated
   }
   list(
     prototypes = prototypes, mapping = space$restore_mapping(mapping),
     beta = beta, unit = units, trace = do.call(rbind, rows),
     converged = converged,
-    history = if (keep_history) space$history(history)
+    history = if (keep_history) space$history(history),
+    nu = nu, robust_weights = expectation$robust_weights,
+    unbounded = if (!is.null(nu) && nu <= limit) limit
   )
 }
 
@@ -1174,13 +1264,9 @@ vector_space <- function(data, weights) {
     mapping[nrow(mapping), ] <- mapping[nrow(mapping), ] + shift
     mapping
   }
-  ## M step: the expected values of the missing coordinates given each
-  ## unit are those of its prototype
-  missing_part <- function(expectation) {
-    if (is.null(observed)) 0 else expectation$g - expectation$gd
-  }
   list(
     total = sum(weights),
+    weights = weights,
     dimension = ncol(data),
     centre_prototypes = function(prototypes) sweep(prototypes, 2, centre),
     uncentre_mapping = function(mapping) last_row(mapping, centre),
@@ -1196,8 +1282,8 @@ vector_space <- function(data, weights) {
         prototypes[pairs[, 2], , drop = FALSE]
       rowSums(steps^2)
     },
-    expectation = function(current, beta) {
-      gtm_expectation(centred, observed, current, beta, weights)
+    expectation = function(current, beta, nu = NULL) {
+      gtm_expectation(centred, observed, current, beta, weights, nu)
     },
     penalty = function(mapping) sum(mapping^2),
     prototypes = function(current) {
@@ -1212,10 +1298,7 @@ vector_space <- function(data, weights) {
       expectation$rt + missing_part(expectation) * current
     },
     residuals = function(expectation, current, updated, beta) {
-      missing <- missing_part(expectation)
-      gd <- if (is.null(observed)) expectation$g else expectation$gd
-      expectation$sum_squares - 2 * sum(expectation$rt * updated) +
-        sum(gd * updated^2) + sum(missing * ((current - updated)^2 + 1 / beta))
+      gaussian_residuals(expectation, current, updated, beta)
     },
     history = function(history) {
       array(unlist(history), c(dim(history[[1]]), length(history)),
@@ -1223,6 +1306,45 @@ vector_space <- function(data, weights) {
       )
     }
   )
+}
+
+#' Sums of the responsibilities of the missing values
+#'
+#' In the M step, the expected value of a missing coordinate given a unit
+#' is that of its prototype.
+#'
+#' @param expectation the sums of the E step (see `gtm_expectation()`).
+#' @returns 0 without missing values; otherwise, for each unit and each
+#'   variable, the sum of the weights of the M step of the observations in
+#'   which the variable is missing.
+#' @noRd
+missing_part <- function(expectation) {
+  if (is.null(expectation$gd)) 0 else expectation$g - expectation$gd
+}
+
+#' Sum of squared residuals of the numerical variables of a GTM
+#'
+#' @param expectation the sums of the E step (see `gtm_expectation()`).
+#' @param current,updated the centred prototypes of the E step and those of
+#'   the updated mapping.
+#' @param beta the inverse of the variance of the noise in the E step.
+#' @returns The expected sum of the squared distances between the
+#'   observations and the updated prototypes, weighted by the weights of
+#'   the M step. A missing coordinate counts for the squared difference
+#'   between both prototypes plus the variance of the noise; with Student
+#'   noise, the factor of the precision weights the first term and cancels
+#'   in the second one, summed with the plain responsibilities.
+#' @noRd
+gaussian_residuals <- function(expectation, current, updated, beta) {
+  missing <- missing_part(expectation)
+  gd <- expectation$gd %||% expectation$g
+  observed <- expectation$sum_squares - 2 * sum(expectation$rt * updated) +
+    sum(gd * updated^2)
+  if (is.null(expectation$plain)) {
+    return(observed + sum(missing * ((current - updated)^2 + 1 / beta)))
+  }
+  observed + sum(missing * (current - updated)^2) +
+    sum(missing_part(expectation$plain)) / beta
 }
 
 #' Initial variance of a GTM
@@ -1278,6 +1400,8 @@ solve_regularised <- function(gram, targets, ridge) {
 #' @param prototypes the centred prototypes.
 #' @param beta the inverse of the variance of the Gaussians.
 #' @param weights the weights of the observations.
+#' @param nu `NULL` for Gaussian noise, or the degrees of freedom of the
+#'   Student distributions.
 #' @returns A list with the sums of the M step: `g`, the weighted sums of
 #'   the responsibilities of each unit, `rt`, the weighted sums of the
 #'   (observed) data weighted by the responsibilities of each unit (units x
@@ -1285,33 +1409,59 @@ solve_regularised <- function(gram, targets, ridge) {
 #'   responsibilities of the observations in which each variable is
 #'   observed (units x variables), `sum_squares`, the weighted sum of the
 #'   squared norms of the (observed) data, and `log_likelihood`, the
-#'   weighted log-likelihood of the data.
+#'   weighted log-likelihood of the data. With Student noise, the
+#'   responsibilities of these sums are multiplied by the factors of the
+#'   precision (see `student_sums()`), and the list also has `plain`, the
+#'   sums `g` and `gd` of the responsibilities alone (with missing values),
+#'   `robust_weights`, the robust weight of each observation, and `nu_sum`,
+#'   the sum of the update of the degrees of freedom.
 #' @noRd
-gtm_expectation <- function(centred, observed, prototypes, beta, weights) {
+gtm_expectation <- function(centred, observed, prototypes, beta, weights,
+                            nu = NULL) {
   units <- nrow(prototypes)
+  n <- nrow(centred)
   g <- double(units)
   rt <- matrix(0, units, ncol(centred))
   gd <- if (!is.null(observed)) rt
   log_likelihood <- 0
-  for (block in observation_blocks(nrow(centred), units)) {
-    posterior <- gtm_posterior(
-      centred[block, , drop = FALSE],
-      if (!is.null(observed)) observed[block, , drop = FALSE],
-      prototypes, beta
-    )
+  student <- !is.null(nu)
+  plain <- if (student && !is.null(observed)) list(g = g, gd = gd)
+  robust_weights <- if (student) double(n)
+  nu_sum <- 0
+  sum_squares <- 0
+  for (block in observation_blocks(n, units)) {
+    data <- centred[block, , drop = FALSE]
+    mask <- if (!is.null(observed)) observed[block, , drop = FALSE] * 1
+    posterior <- gtm_posterior(data, mask, prototypes, beta, nu)
     weighted <- posterior$responsibilities * weights[block]
+    if (student) {
+      if (!is.null(plain)) {
+        plain$g <- plain$g + colSums(weighted)
+        plain$gd <- plain$gd + crossprod(weighted, mask)
+      }
+      sums <- student_sums(
+        posterior, weights[block], nu, posterior$dimension
+      )
+      weighted <- sums$weighted
+      robust_weights[block] <- sums$observations
+      nu_sum <- nu_sum + sums$nu_sum
+      sum_squares <- sum_squares + sum(rowSums(weighted) * rowSums(data^2))
+    }
     g <- g + colSums(weighted)
-    rt <- rt + crossprod(weighted, centred[block, , drop = FALSE])
+    rt <- rt + crossprod(weighted, data)
     if (!is.null(observed)) {
-      gd <- gd + crossprod(weighted, observed[block, , drop = FALSE] * 1)
+      gd <- gd + crossprod(weighted, mask)
     }
     log_likelihood <- log_likelihood +
       sum(weights[block] * posterior$log_likelihood)
   }
+  if (!student) {
+    sum_squares <- sum(weights * rowSums(centred^2))
+  }
   list(
-    g = g, rt = rt, gd = gd,
-    sum_squares = sum(weights * rowSums(centred^2)),
-    log_likelihood = log_likelihood
+    g = g, rt = rt, gd = gd, sum_squares = sum_squares,
+    log_likelihood = log_likelihood, plain = plain,
+    robust_weights = robust_weights, nu_sum = nu_sum
   )
 }
 
@@ -1335,11 +1485,13 @@ observation_blocks <- function(n, units) {
 #'   matrix of the observed values.
 #' @param prototypes the prototypes.
 #' @param beta the inverse of the variance of the Gaussians.
-#' @returns A list with components `responsibilities` (observations x
-#'   units) and `log_likelihood` (the log-likelihood of each observation,
-#'   on its observed variables).
+#' @param nu `NULL` for Gaussian noise, or the degrees of freedom of the
+#'   Student distributions.
+#' @returns The list of `distance_posterior()`, the densities being those
+#'   of the observed variables of each observation, plus `dimension`, their
+#'   number (a single number without missing values).
 #' @noRd
-gtm_posterior <- function(data, observed, prototypes, beta) {
+gtm_posterior <- function(data, observed, prototypes, beta, nu = NULL) {
   squares <- prototypes^2
   if (is.null(observed)) {
     distances <- outer(rowSums(data^2), rowSums(squares), "+")
@@ -1349,7 +1501,11 @@ gtm_posterior <- function(data, observed, prototypes, beta) {
     dimension <- rowSums(observed)
   }
   distances <- distances - 2 * tcrossprod(data, prototypes)
-  distance_posterior(distances, beta, dimension, nrow(prototypes))
+  posterior <- distance_posterior(
+    distances, beta, dimension, nrow(prototypes), nu
+  )
+  posterior$dimension <- dimension
+  posterior
 }
 
 #' Responsibilities and log-likelihood from squared distances
@@ -1357,16 +1513,37 @@ gtm_posterior <- function(data, observed, prototypes, beta) {
 #' @param distances the squared distances between the observations and the
 #'   prototypes (observations x units); negative values are replaced by
 #'   zero.
-#' @param beta the inverse of the variance of the Gaussians.
+#' @param beta the inverse of the variance of the Gaussians, or of the
+#'   squared scale of the Student distributions.
 #' @param dimension the dimension of the space of the data, a number or one
 #'   per observation (its observed variables).
 #' @param units the number of units.
+#' @param nu `NULL` for Gaussian noise, or the degrees of freedom of the
+#'   Student distributions.
+#' @param offsets `NULL`, or the logarithms of what multiplies the density
+#'   of the noise of each observation at each unit (observations x units):
+#'   the probabilities of the levels of the factors of a generalised GTM
+#'   with Student noise.
 #' @returns A list with components `responsibilities` (observations x
 #'   units) and `log_likelihood` (the log-likelihood of each observation),
-#'   computed by the log-sum-exp of the exponents.
+#'   computed by the log-sum-exp of the exponents. With Student noise, also
+#'   `robust`: the expected factor of the precision of the noise of each
+#'   observation at each unit, (nu + dimension) / (nu + beta distance).
 #' @noRd
-distance_posterior <- function(distances, beta, dimension, units) {
-  exponents <- -beta / 2 * pmax(distances, 0)
+distance_posterior <- function(distances, beta, dimension, units,
+                               nu = NULL, offsets = NULL) {
+  if (is.null(nu)) {
+    exponents <- -beta / 2 * pmax(distances, 0)
+    constant <- dimension / 2 * log(beta / (2 * pi))
+  } else {
+    distances <- pmax(distances, 0)
+    exponents <- -(nu + dimension) / 2 * log1p(beta / nu * distances)
+    if (!is.null(offsets)) {
+      exponents <- exponents + offsets
+    }
+    constant <- lgamma((nu + dimension) / 2) - lgamma(nu / 2) +
+      dimension / 2 * log(beta / (nu * pi))
+  }
   largest <- exponents[cbind(
     seq_len(nrow(exponents)), max.col(exponents, ties.method = "first")
   )]
@@ -1374,8 +1551,8 @@ distance_posterior <- function(distances, beta, dimension, units) {
   sums <- rowSums(responsibilities)
   list(
     responsibilities = responsibilities / sums,
-    log_likelihood = largest + log(sums) - log(units) +
-      dimension / 2 * log(beta / (2 * pi))
+    log_likelihood = largest + log(sums) - log(units) + constant,
+    robust = if (!is.null(nu)) (nu + dimension) / (nu + beta * distances)
   )
 }
 

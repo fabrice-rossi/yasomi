@@ -14,6 +14,15 @@ without_coarse_warning <- function(expr) {
   )
 }
 
+#' Evaluate an expression without the warnings of negative squared
+#' distances
+#' @noRd
+without_negative_warning <- function(expr) {
+  withCallingHandlers(expr,
+    yasomi_warning_negative = function(w) invokeRestart("muffleWarning")
+  )
+}
+
 #' A GTM fitted on small data
 #' @noRd
 small_gtm <- function(grid, data, ..., weights = NULL) {

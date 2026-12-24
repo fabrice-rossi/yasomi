@@ -147,6 +147,7 @@ reference:
     displays. The measures of the maps apply to it.
   contents:
   - gtm_model
+  - gtm_robust
   - fit.gtm_model
   - format.gtm_fit
   - responsibilities
