@@ -430,6 +430,31 @@ it.](kmeans_files/figure-html/adaptive-1.png)
 The weights follow the analysis of variance of the first section: the
 indicators that the clusters separate best weigh most.
 
+The sparse weights go further, and leave out the variables that the
+clusters do not separate more than chance, such as noise variables
+(`som_adaptive(sparse = TRUE)`). The best of the starts selects the
+variables, then a k-means of the variables kept, with equal weights, is
+fitted from new starts. Each start may select other variables, so that
+[`fit()`](https://generics.r-lib.org/reference/fit.html) warns when
+there are fewer than five of them.
+
+``` r
+
+set.seed(1)
+sparse <- fit(
+  update(model, algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE))),
+  complete[indicators]
+)
+sparse$sparse$views[!sparse$sparse$views$kept, ]
+#>             view  kept     ratio
+#> 16 female_labour FALSE 0.8910158
+#> 19        forest FALSE 0.5796236
+```
+
+Here, it leaves out two indicators: the forest area, which the analysis
+of variance already showed unrelated to the clusters, and the female
+labour.
+
 ### Factors and dissimilarities
 
 A data frame with factors is coded as for a map (see

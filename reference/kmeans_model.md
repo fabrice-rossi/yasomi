@@ -153,7 +153,8 @@ whose options apply to the k-means:
   ([`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)).
   The k-means minimises the quantisation error weighted by them, their
   product being 1. The sparse weights (`som_adaptive(sparse = TRUE)`)
-  are not available: after a random start, they keep noise variables.
+  leave out the variables that the clusters do not separate more than
+  chance (see the section "Sparse weights").
 
 `annealing` and `cut` concern the neighbourhood of a map: the first is
 not used, and the second cannot be changed. The online algorithm
@@ -172,6 +173,37 @@ with \\c\\ the tuning constant, \\2 c u - c^2\\ beyond \\c\\ for
 \\c\\, for `"bisquare"`. Without outliers, the robust error is thus
 close to the quantisation error. For `"absolute"` and `"median"`, it is
 the square of the mean distance.
+
+## Sparse weights
+
+With `som_batch(adaptive = som_adaptive(sparse = TRUE))`, each start
+selects its variables, or its dissimilarities, as a map does (see
+[`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)),
+and the start of lowest error is kept. The sparse weights also re-weight
+the variables they keep, which changes the clusters. With
+`refit = TRUE`, the default, the selection is therefore followed by a
+k-means of the variables kept, with equal weights on the standardised
+variables. It is fitted as any k-means, from `n_init` new starts, or
+from the sparse prototypes when the initial prototypes are given;
+`refit_radius` is not used. The `starts` of the result are then those of
+the refit, and its `sparse` component describes the selection, with its
+own `starts`.
+
+A k-means starts at random, and each start may select other variables.
+The starts are compared by their error at the end of the selection, and
+the best of several starts keeps fewer noise variables: with as many
+noise variables as real ones added to four data sets, 0.8 on average for
+a single start, 0.4 for the best of five and 0.3 for the best of ten.
+The clusters improved up to five starts.
+[`fit()`](https://generics.r-lib.org/reference/fit.html) therefore warns
+when the sparse weights have fewer than five random starts (class
+`"yasomi_warning_random_sparse"`). More than ten starts did not improve
+the clusters: the error is lower when fewer variables are kept, so that
+more starts also leave out more often the variables that the clusters
+separate least. The sparse weights of a map
+([`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
+with the same algorithm) need no random start, and kept as many noise
+variables as the best of ten starts.
 
 ## Scaling and factors
 

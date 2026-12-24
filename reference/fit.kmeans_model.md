@@ -85,9 +85,11 @@ the approximations). It is a list with components
 
 - `starts`: a data frame with one row per start and columns `error`, its
   final quantisation error, `loss`, which chooses the best start (the
-  same error or, with robust updates, the robust error described in
-  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)),
-  `iterations`, `stable`, and `best`, `TRUE` for the start that is kept;
+  same error; with robust updates, the robust error described in
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md);
+  with sparse weights, the error at the end of the selection of the
+  variables), `iterations`, `stable`, and `best`, `TRUE` for the start
+  that is kept;
 
 - `data`: the data, when `keep_data` is `TRUE`, scaled and coded as the
   prototypes (see
@@ -113,7 +115,13 @@ the approximations). It is a list with components
 - `variable_weights`, `dissimilarity_weights` and `weight_history`: with
   adaptive weights, the weights of the variables, or of several
   dissimilarities, and their successive values (see the value of
-  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)).
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md));
+
+- `sparse`: with sparse weights, the selection of the variables by the
+  start that is kept, as for a map (see the value of
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.som_model.md)):
+  the `weights` at its end, the `views` kept, the `margin` and its
+  `trace`, and with a refit `starts`, the starts of the selection.
 
 ## Details
 

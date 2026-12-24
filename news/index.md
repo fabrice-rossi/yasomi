@@ -1066,6 +1066,15 @@ methods and by functions returning data frames.
   2019). With `cap = 0.2`, the default of a robust k-means, the seeding
   is as good as k-means++ on data without outliers
   ([\#234](https://github.com/fabrice-rossi/yasomi/issues/234)).
+- A k-means takes the sparse adaptive weights of the maps,
+  `som_adaptive(sparse = TRUE)`, which leave out the variables that its
+  clusters do not separate more than chance
+  ([\#231](https://github.com/fabrice-rossi/yasomi/issues/231)). The
+  best of its starts selects the variables, then a k-means of the
+  variables kept, with equal weights, is fitted from new starts. The
+  best of several starts keeps fewer noise variables:
+  [`fit()`](https://generics.r-lib.org/reference/fit.html) warns when
+  the sparse weights have fewer than five random starts.
 - A k-means is described as a map
   ([\#224](https://github.com/fabrice-rossi/yasomi/issues/224)):
   [`describe_units()`](https://fabrice-rossi.github.io/yasomi/reference/describe_units.md),

@@ -198,8 +198,9 @@ by a robust error (see below);</p></li>
 <li><p><code>adaptive</code>: the adaptive weights of the variables, of groups of
 variables or of several dissimilarities (<code><a href="som_adaptive.html">som_adaptive()</a></code>). The k-means
 minimises the quantisation error weighted by them, their product
-being 1. The sparse weights (<code>som_adaptive(sparse = TRUE)</code>) are not
-available: after a random start, they keep noise variables.</p></li>
+being 1. The sparse weights (<code>som_adaptive(sparse = TRUE)</code>) leave out
+the variables that the clusters do not separate more than chance (see
+the section "Sparse weights").</p></li>
 </ul><p><code>annealing</code> and <code>cut</code> concern the neighbourhood of a map: the first is
 not used, and the second cannot be changed. The online algorithm
 (<code><a href="som_online.html">som_online()</a></code>) and the median one (<code><a href="som_median.html">som_median()</a></code>) are not available
@@ -216,6 +217,35 @@ then with \(c\) the tuning constant,
 <code>"bisquare"</code>. Without outliers, the robust error is thus close to the
 quantisation error. For <code>"absolute"</code> and <code>"median"</code>, it is the square of
 the mean distance.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="sparse-weights">Sparse weights<a class="anchor" aria-label="anchor" href="#sparse-weights"></a></h2>
+
+
+<p>With <code>som_batch(adaptive = som_adaptive(sparse = TRUE))</code>, each start
+selects its variables, or its dissimilarities, as a map does (see
+<code><a href="som_adaptive.html">som_adaptive()</a></code>), and the start of lowest error is kept. The sparse
+weights also re-weight the variables they keep, which changes the
+clusters. With <code>refit = TRUE</code>, the default, the selection is therefore
+followed by a k-means of the variables kept, with equal weights on the
+standardised variables. It is fitted as any k-means, from <code>n_init</code> new
+starts, or from the sparse prototypes when the initial prototypes are
+given; <code>refit_radius</code> is not used. The <code>starts</code> of the result are then
+those of the refit, and its <code>sparse</code> component describes the selection,
+with its own <code>starts</code>.</p>
+<p>A k-means starts at random, and each start may select other variables.
+The starts are compared by their error at the end of the selection, and
+the best of several starts keeps fewer noise variables: with as many
+noise variables as real ones added to four data sets, 0.8 on average
+for a single start, 0.4 for the best of five and 0.3 for the best of
+ten. The clusters improved up to five starts. <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> therefore warns
+when the sparse weights have fewer than five random starts (class
+<code>"yasomi_warning_random_sparse"</code>). More than ten starts did not improve
+the clusters: the error is lower when fewer variables are kept, so that
+more starts also leave out more often the variables that the clusters
+separate least. The sparse weights of a map (<code><a href="som_model.html">som_model()</a></code> with the same
+algorithm) need no random start, and kept as many noise variables as the
+best of ten starts.</p>
     </div>
     <div class="section level2">
     <h2 id="scaling-and-factors">Scaling and factors<a class="anchor" aria-label="anchor" href="#scaling-and-factors"></a></h2>

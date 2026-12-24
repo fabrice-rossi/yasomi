@@ -7,7 +7,8 @@ the `adaptive` argument of
 A variable that the map organises well receives a large weight. They
 also apply to a k-means
 ([`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)),
-a map without neighbourhood, except for the sparse weights.
+a map without neighbourhood, whose help page describes the sparse
+weights of a k-means.
 
 ## Usage
 
