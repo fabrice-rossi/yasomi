@@ -562,6 +562,14 @@ cramer_v <- function(x, group, w) {
 #' - `"heatmap"`: the test values of all the variables or levels (rows, in
 #'   the order of the data) and groups (columns), as tiles coloured from
 #'   blue (negative) to red (positive).
+#' - `"bars"`: one panel per group, with one horizontal bar per variable or
+#'   level, in the order of the data: the difference between the mean of
+#'   the group and the overall mean, in standard deviations (the
+#'   `deviation` of the description), red above the mean and blue below.
+#'   The bars whose test value is below `threshold` in absolute value are
+#'   pale. It suits a few groups, such as super-clusters or the clusters of
+#'   a k-means: select the rows of some groups of a description of the
+#'   units.
 #'
 #' The description is a data frame: its `variable` column can be changed,
 #' e.g. to abbreviate long names that would overflow the cells of the map
@@ -572,15 +580,19 @@ cramer_v <- function(x, group, w) {
 #' @param data not used (an argument of the generic).
 #' @param type the display (see Details).
 #' @param n for `"labels"`, the maximal number of labels of each group.
-#' @param threshold for `"labels"`, the minimal absolute test value of the
-#'   labels.
+#' @param threshold the minimal absolute test value of the labels of
+#'   `"labels"` and of the bars of `"bars"` that are not pale.
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
 #'   frame: for `"labels"`, one row per label, with columns `group`,
 #'   `label`, `sign` (`"+"` or `"-"`), `test_value`, `unit` (where the
 #'   label is written), `x` and `y` (its position) and `size` (its font
 #'   size, in millimetres); for `"heatmap"`, the
-#'   description with a `label` column (the variable or the level).
+#'   description with a `label` column (the variable or the level); for
+#'   `"bars"`, the description with the columns `label`, `panel` (the
+#'   title of the panel of the group, with its size), `sign` (`"above"` or
+#'   `"below"` the overall mean) and `marked` (whether the test value
+#'   reaches `threshold`).
 #' @references Rauber, A. and Merkl, D. (1999) Automatic labeling of
 #'   self-organizing maps: making a treasure-map reveal its secrets, in: N.
 #'   Zhong and L. Zhou (eds.), *Methodologies for Knowledge Discovery and
@@ -595,13 +607,15 @@ cramer_v <- function(x, group, w) {
 #' clusters <- super_cluster(map, k = 3)
 #' autoplot(describe_units(map, clusters = clusters), n = 4)
 #' autoplot(describe_units(map, clusters = clusters), type = "heatmap")
+#' autoplot(describe_units(map, clusters = clusters), type = "bars")
 #' # shorter names
 #' description <- describe_units(map)
 #' description$variable <- sub("Sepal.", "S.", description$variable)
 #' description$variable <- sub("Petal.", "P.", description$variable)
 #' autoplot(description, n = 1)
 #' @exportS3Method ggplot2::autoplot
-autoplot.som_description <- function(object, type = c("labels", "heatmap"),
+autoplot.som_description <- function(object,
+                                     type = c("labels", "heatmap", "bars"),
                                      n = 2, threshold = 2, ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
@@ -611,7 +625,7 @@ autoplot.som_description <- function(object, type = c("labels", "heatmap"),
 #' @rdname autoplot.som_description
 #' @exportS3Method ggplot2::fortify
 fortify.som_description <- function(model, data,
-                                    type = c("labels", "heatmap"),
+                                    type = c("labels", "heatmap", "bars"),
                                     n = 2, threshold = 2, ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
@@ -645,6 +659,12 @@ description_display <- function(object, type, n, threshold,
   if (type == "heatmap") {
     return(description_heatmap(
       as.data.frame(object), description_order(object)
+    ))
+  }
+  if (type == "bars") {
+    return(description_bars(
+      as.data.frame(object), description_order(object), threshold,
+      attr(object, "group_name") %||% "group"
     ))
   }
   selected <- object[abs(object$test_value) >= threshold, ]
@@ -857,6 +877,66 @@ description_heatmap <- function(description, labels) {
         low = "#2166AC", high = "#B2182B", limits = c(-limit, limit)
       ) +
       ggplot2::labs(x = "group", y = NULL, fill = "test value")
+  }
+  list(data = description, draw = draw)
+}
+
+#' Bars of the deviations of a description
+#'
+#' @param description the description, with a `label` column.
+#' @param labels the labels of the variables and levels, in their order.
+#' @param threshold the absolute test value below which a bar is pale.
+#' @param group_name what the groups are (`"unit"`, `"super-cluster"`,
+#'   `"cluster"` or `"group"`), for the titles of the panels.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+description_bars <- function(description, labels, threshold, group_name) {
+  groups <- unique(description$group)
+  sizes <- description$size[match(groups, description$group)]
+  panels <- sprintf(
+    "%s %s (%s)", group_name, groups,
+    vapply(sizes, format, character(1), digits = 3)
+  )
+  description$label <- factor(description$label, levels = rev(labels))
+  description$panel <- factor(
+    panels[match(description$group, groups)],
+    levels = panels
+  )
+  description$sign <- factor(
+    ifelse(description$deviation > 0, "above", "below"),
+    levels = c("above", "below")
+  )
+  description$marked <- abs(description$test_value) >= threshold
+  draw <- function() {
+    ggplot2::ggplot(description, ggplot2::aes(
+      .data$deviation, .data$label,
+      fill = .data$sign, alpha = .data$marked
+    )) +
+      ggplot2::geom_col(show.legend = TRUE) +
+      ggplot2::geom_vline(xintercept = 0, linewidth = 0.3) +
+      ggplot2::facet_wrap(
+        ggplot2::vars(.data$panel),
+        nrow = if (length(groups) <= 6L) 1L
+      ) +
+      ggplot2::scale_fill_manual(
+        values = c(above = "#B2182B", below = "#2166AC"),
+        labels = c(above = "above the mean", below = "below the mean"),
+        name = "mean of the group", drop = FALSE,
+        guide = ggplot2::guide_legend(order = 1)
+      ) +
+      ggplot2::scale_alpha_manual(
+        values = c(`TRUE` = 1, `FALSE` = 0.35),
+        labels = c(
+          `TRUE` = paste("at least", format(threshold)),
+          `FALSE` = paste("below", format(threshold))
+        ),
+        name = "absolute test value", limits = c("TRUE", "FALSE"),
+        guide = ggplot2::guide_legend(order = 2)
+      ) +
+      ggplot2::labs(
+        x = "difference to the overall mean (standard deviations)", y = NULL
+      ) +
+      ggplot2::theme(legend.position = "bottom", legend.box = "vertical")
   }
   list(data = description, draw = draw)
 }

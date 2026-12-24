@@ -1120,6 +1120,12 @@ given by `fortify()` methods and by functions returning data frames.
   draws the test values as a heat map (#66). The labels of a super-cluster
   are written where its region is widest, as large as the region allows,
   so that they stay legible on large maps.
+* `autoplot(describe_units(...), type = "bars")` draws one panel per
+  group, with a bar per variable: the difference between the mean of the
+  group and the overall mean, in standard deviations, pale when its test
+  value is small. It suits a few groups, such as super-clusters or the
+  clusters of a k-means. `describe_units()` gives this difference in its
+  new column `deviation` (#224).
 * `variable_importance()` measures the importance of the variables of a
   map of vector data by permutation, as the proportion of the observations
   assigned to another unit and as the increase of the quantisation error
