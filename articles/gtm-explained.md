@@ -456,6 +456,89 @@ observation less well. The displays of yasomi draw the responsibilities
 the responsibilities of each unit. Both are smoothed over the map, as
 the units only sample the latent space: their cells mean nothing.
 
+## Outliers and the noise
+
+The density of a Gaussian decreases very fast away from its centre. An
+observation far from the curve costs so much likelihood that the mapping
+bends towards it, and the variance of the noise grows. With
+`robust = TRUE` in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+the noise follows Student distributions instead: this is the t-GTM of
+Vellido (2006), described in
+[`?gtm_robust`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md).
+Their tails are heavy, so that a far observation costs little, and
+weighs little in the mapping and in the scale of the noise. Fifteen
+outliers are added here above the sine curve.
+
+``` r
+
+set.seed(4)
+Y <- rbind(X, cbind(x = runif(15, 0, 2 * pi), y = runif(15, 3, 9)))
+outlier <- rep(c(FALSE, TRUE), c(300, 15))
+model <- gtm_model(som_grid(40, 1), basis = som_grid(6, 1))
+gaussian <- fit(model, Y)
+student <- fit(update(model, robust = TRUE), Y)
+student
+#> 
+#> ── Generative topographic mapping ──
+#> 
+#> • Grid: rectangular grid of 40 x 1 units, diameter 40.01.
+#> • Basis: 6 Gaussian functions and a constant, on a rectangular grid of 6 x 1
+#> units, diameter 6.083, standard deviation 7.8 (width 1).
+#> • Regularisation: 0.001.
+#> • Training: EM algorithm, 35 iterations, converged.
+#> • Noise: Student distributions, 1.344 degrees of freedom (estimated), squared
+#> scale 0.03219.
+range(student$robust_weights[outlier])
+#> [1] 0.001406468 0.003990426
+1 / c(gaussian = gaussian$beta, student = student$beta)
+#>   gaussian    student 
+#> 0.24972191 0.03218671
+```
+
+The degrees of freedom of the Student distributions are estimated with
+the other parameters: they are few, which means heavy tails. Each
+observation has a robust weight, by which it counts in the mapping:
+about 1 at the scale of the noise, and close to 0 for the outliers.
+
+``` r
+
+mapped <- function(map, label) {
+  cbind(as.data.frame(basis_functions(map, x) %*% map$mapping), model = label)
+}
+curves <- rbind(
+  mapped(gaussian, "Gaussian noise"), mapped(student, "Student noise")
+)
+ggplot(as.data.frame(Y), aes(x, y)) +
+  geom_point(colour = "grey70", size = 0.8) +
+  geom_path(aes(colour = model), data = curves, linewidth = 0.8) +
+  scale_colour_manual(values = c("#D55E00", "#0072B2")) +
+  coord_equal() +
+  labs(x = NULL, y = NULL, colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+![The observations in grey, with the 15 outliers scattered above the
+sine curve, between heights 5.7 and 9, and the curves of two mappings.
+The curve of the Gaussian GTM, in orange, starts left of the
+observations, crosses the sine curve in three long strokes, then leaves
+it and rises among the outliers up to a height of 7.6. The curve of the
+robust GTM, in blue, follows the sine curve along its two
+periods.](gtm-explained_files/figure-html/outliers-curves-1.png)
+
+The Gaussian GTM gives up a part of the sine curve to reach the
+outliers, and its variance is four times that of the noise of the data
+(0.0625). The robust GTM follows the sine curve. Its squared scale
+describes the bulk of the noise only: with so few degrees of freedom,
+the tails of the Student distributions take the rest.
+
+The start of a map matters as much as its noise. A map starts from the
+principal axes of the data, and the outliers turn them: a mapping
+started across the outliers stays there, even with a robust noise. A
+robust GTM therefore computes these axes with weighted observations, the
+weights being those of a single Student distribution fitted to all of
+them.
+
 ## On a map in two dimensions
 
 On a map in two dimensions, both grids lie in the latent rectangle. The
@@ -526,3 +609,6 @@ International Conference on Artificial Neural Networks*, pp. 64–69.
 
 Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
 generative topographic mapping, *Neural Computation*, 10(1), 215–234.
+
+Vellido, A. (2006) Missing data imputation through GTM as a mixture of
+t-distributions, *Neural Networks*, 19(10), 1624–1635.

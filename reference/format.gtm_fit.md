@@ -44,8 +44,9 @@ print(x, ...)
 [`format()`](https://rdrr.io/r/base/format.html) a character vector.
 [`summary()`](https://rdrr.io/r/base/summary.html) returns an object of
 class `"summary_gtm_fit"`, a list with components `model`,
-`log_likelihood`, `aic`, `bic`, `beta`, `trace`, `converged`, `error`
-(the quantisation error), `n` (the number of observations), `empty` (the
+`log_likelihood`, `aic`, `bic`, `beta`, `nu` (the degrees of freedom of
+a robust noise, or `NULL`), `trace`, `converged`, `error` (the
+quantisation error), `n` (the number of observations), `empty` (the
 number of units with no observation), `type` (the type of the data:
 `"numerical"`, `"relational"` or `"kernel"`), `dimension` (the dimension
 of the space of the data), `scale` (the factor dividing the
@@ -59,6 +60,7 @@ or `NULL`).
 Other GTM:
 [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md),
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+[`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
 [`logLik.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md),
 [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md),
 [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),

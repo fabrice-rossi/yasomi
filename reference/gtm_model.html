@@ -95,7 +95,8 @@ self-organising map.</p>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
 <span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span>, <span class="st">"multinomial"</span><span class="op">)</span>,</span>
 <span>  ordered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indicators"</span>, <span class="st">"integer"</span><span class="op">)</span>,</span>
-<span>  dimension <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  dimension <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  robust <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'gtm_model'</span></span>
@@ -171,6 +172,13 @@ Euclidean space (see the section "Dissimilarities and kernels" of
 number of variables.</p></dd>
 
 
+<dt id="arg-robust">robust<a class="anchor" aria-label="anchor" href="#arg-robust"></a></dt>
+<dd><p>the noise of the model: <code>FALSE</code> (default) for Gaussians,
+<code>TRUE</code> or a specification made by <code><a href="gtm_robust.html">gtm_robust()</a></code> for Student
+distributions, whose heavy tails make the mapping robust to outliers
+(<code>TRUE</code> is <code><a href="gtm_robust.html">gtm_robust()</a></code>).</p></dd>
+
+
 <dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>a GTM specification, created by <code>gtm_model()</code>.</p></dd>
 
@@ -185,7 +193,8 @@ name; <code>NULL</code> restores the default value of an argument.</p></dd>
     <p>An object of class <code>"gtm_model"</code>, a list with components <code>grid</code>,
 <code>basis</code> (the prior structure of the basis functions, the default one
 when <code>basis</code> is <code>NULL</code>), <code>width</code>, <code>regularisation</code>, <code>max_iter</code>, <code>tol</code>,
-<code>init</code>, <code>scaling</code>, <code>factors</code>, <code>ordered</code> and <code>dimension</code>.</p>
+<code>init</code>, <code>scaling</code>, <code>factors</code>, <code>ordered</code>, <code>dimension</code> and <code>robust</code> (the
+specification of the robust noise, or <code>NULL</code> for Gaussians).</p>
     </div>
     <div class="section level2">
     <h2 id="the-model">The model<a class="anchor" aria-label="anchor" href="#the-model"></a></h2>
@@ -302,11 +311,13 @@ Conference on Information Visualization Theory and Applications</em>, pp.
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="fit.gtm_model.html">fit.gtm_model()</a></code> to fit it, <code><a href="som_model.html">som_model()</a></code> for the
+    <div class="dont-index"><p><code><a href="fit.gtm_model.html">fit.gtm_model()</a></code> to fit it, <code><a href="gtm_robust.html">gtm_robust()</a></code> for its robust
+noise, <code><a href="som_model.html">som_model()</a></code> for the
 self-organising map.</p>
 <p>Other GTM:
 <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>,
 <code><a href="format.gtm_fit.html">format.gtm_fit()</a></code>,
+<code><a href="gtm_robust.html">gtm_robust()</a></code>,
 <code><a href="logLik.gtm_fit.html">logLik.gtm_fit()</a></code>,
 <code><a href="magnification.html">magnification()</a></code>,
 <code><a href="responsibilities.html">responsibilities()</a></code>,

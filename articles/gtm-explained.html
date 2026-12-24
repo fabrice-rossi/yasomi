@@ -462,6 +462,72 @@ are smoothed over the map, as the units only sample the latent space:
 their cells mean nothing.</p>
 </div>
 <div class="section level2">
+<h2 id="outliers-and-the-noise">Outliers and the noise<a class="anchor" aria-label="anchor" href="#outliers-and-the-noise"></a>
+</h2>
+<p>The density of a Gaussian decreases very fast away from its centre.
+An observation far from the curve costs so much likelihood that the
+mapping bends towards it, and the variance of the noise grows. With
+<code>robust = TRUE</code> in <code><a href="../reference/gtm_model.html">gtm_model()</a></code>, the noise
+follows Student distributions instead: this is the t-GTM of Vellido
+(2006), described in <code><a href="../reference/gtm_robust.html">?gtm_robust</a></code>. Their tails are heavy, so
+that a far observation costs little, and weighs little in the mapping
+and in the scale of the noise. Fifteen outliers are added here above the
+sine curve.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">X</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">15</span>, <span class="fl">0</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">15</span>, <span class="fl">3</span>, <span class="fl">9</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">outlier</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">FALSE</span>, <span class="cn">TRUE</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">300</span>, <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">1</span><span class="op">)</span>, basis <span class="op">=</span> <span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">gaussian</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">Y</span><span class="op">)</span></span>
+<span><span class="va">student</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">Y</span><span class="op">)</span></span>
+<span><span class="va">student</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; ── <span style="font-weight: bold;">Generative topographic mapping</span> ──</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; • Grid: rectangular grid of 40 x 1 units, diameter 40.01.</span></span>
+<span><span class="co">#&gt; • Basis: 6 Gaussian functions and a constant, on a rectangular grid of 6 x 1</span></span>
+<span><span class="co">#&gt; units, diameter 6.083, standard deviation <span style="color: #0000BB;">7.8</span> (width <span style="color: #0000BB;">1</span>).</span></span>
+<span><span class="co">#&gt; • Regularisation: <span style="color: #0000BB;">0.001</span>.</span></span>
+<span><span class="co">#&gt; • Training: EM algorithm, 35 iterations, converged.</span></span>
+<span><span class="co">#&gt; • Noise: Student distributions, 1.344 degrees of freedom (estimated), squared</span></span>
+<span><span class="co">#&gt; scale <span style="color: #0000BB;">0.03219</span>.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">student</span><span class="op">$</span><span class="va">robust_weights</span><span class="op">[</span><span class="va">outlier</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.001406468 0.003990426</span></span>
+<span><span class="fl">1</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>gaussian <span class="op">=</span> <span class="va">gaussian</span><span class="op">$</span><span class="va">beta</span>, student <span class="op">=</span> <span class="va">student</span><span class="op">$</span><span class="va">beta</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   gaussian    student </span></span>
+<span><span class="co">#&gt; 0.24972191 0.03218671</span></span></code></pre></div>
+<p>The degrees of freedom of the Student distributions are estimated
+with the other parameters: they are few, which means heavy tails. Each
+observation has a robust weight, by which it counts in the mapping:
+about 1 at the scale of the noise, and close to 0 for the outliers.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mapped</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">map</span>, <span class="va">label</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">basis_functions</span><span class="op">(</span><span class="va">map</span>, <span class="va">x</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">map</span><span class="op">$</span><span class="va">mapping</span><span class="op">)</span>, model <span class="op">=</span> <span class="va">label</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  <span class="fu">mapped</span><span class="op">(</span><span class="va">gaussian</span>, <span class="st">"Gaussian noise"</span><span class="op">)</span>, <span class="fu">mapped</span><span class="op">(</span><span class="va">student</span>, <span class="st">"Student noise"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"grey70"</span>, size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_path</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">curves</span>, linewidth <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#D55E00"</span>, <span class="st">"#0072B2"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="gtm-explained_files/figure-html/outliers-curves-1.png" class="r-plt" alt="The observations in grey, with the 15 outliers scattered above the sine curve, between heights 5.7 and 9, and the curves of two mappings. The curve of the Gaussian GTM, in orange, starts left of the observations, crosses the sine curve in three long strokes, then leaves it and rises among the outliers up to a height of 7.6. The curve of the robust GTM, in blue, follows the sine curve along its two periods." width="100%"></p>
+<p>The Gaussian GTM gives up a part of the sine curve to reach the
+outliers, and its variance is four times that of the noise of the data
+(0.0625). The robust GTM follows the sine curve. Its squared scale
+describes the bulk of the noise only: with so few degrees of freedom,
+the tails of the Student distributions take the rest.</p>
+<p>The start of a map matters as much as its noise. A map starts from
+the principal axes of the data, and the outliers turn them: a mapping
+started across the outliers stays there, even with a robust noise. A
+robust GTM therefore computes these axes with weighted observations, the
+weights being those of a single Student distribution fitted to all of
+them.</p>
+</div>
+<div class="section level2">
 <h2 id="on-a-map-in-two-dimensions">On a map in two dimensions<a class="anchor" aria-label="anchor" href="#on-a-map-in-two-dimensions"></a>
 </h2>
 <p>On a map in two dimensions, both grids lie in the latent rectangle.
@@ -469,7 +535,7 @@ The default basis of <code><a href="../reference/gtm_model.html">gtm_model()</a>
 coarser along each side (rounded up), so that there are about eight
 latent points or more per spacing between the centres; its Gaussians are
 as wide as the distance between their centres.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="../reference/som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">24</span>, <span class="fl">18</span>, topology <span class="op">=</span> <span class="st">"hexagonal"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">model</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -520,6 +586,8 @@ pp. 64–69.</p>
 <p>Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998) GTM: the
 generative topographic mapping, <em>Neural Computation</em>, 10(1),
 215–234.</p>
+<p>Vellido, A. (2006) Missing data imputation through GTM as a mixture
+of t-distributions, <em>Neural Networks</em>, 19(10), 1624–1635.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -110,6 +110,7 @@ an object of class <code>"summary_gtm_fit"</code>.</p></dd>
     <p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> returns <code>x</code> invisibly and <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> a character
 vector. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> returns an object of class <code>"summary_gtm_fit"</code>, a
 list with components <code>model</code>, <code>log_likelihood</code>, <code>aic</code>, <code>bic</code>, <code>beta</code>,
+<code>nu</code> (the degrees of freedom of a robust noise, or <code>NULL</code>),
 <code>trace</code>, <code>converged</code>, <code>error</code> (the quantisation error), <code>n</code> (the
 number of observations), <code>empty</code> (the number of units with no
 observation), <code>type</code> (the type of the data: <code>"numerical"</code>,
@@ -123,6 +124,7 @@ coordinates, see <code><a href="reduced_data.html">reduced_data()</a></code>, or
     <div class="dont-index"><p>Other GTM:
 <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>,
 <code><a href="gtm_model.html">gtm_model()</a></code>,
+<code><a href="gtm_robust.html">gtm_robust()</a></code>,
 <code><a href="logLik.gtm_fit.html">logLik.gtm_fit()</a></code>,
 <code><a href="magnification.html">magnification()</a></code>,
 <code><a href="responsibilities.html">responsibilities()</a></code>,

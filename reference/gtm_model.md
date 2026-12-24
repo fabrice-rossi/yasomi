@@ -25,7 +25,8 @@ gtm_model(
   scaling = c("none", "centre", "unit_variance"),
   factors = c("balanced", "raw", "standardised", "famd", "multinomial"),
   ordered = c("indicators", "integer"),
-  dimension = NULL
+  dimension = NULL,
+  robust = FALSE
 )
 
 # S3 method for class 'gtm_model'
@@ -110,6 +111,15 @@ update(object, ...)
   [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
   Vector data refuse it: their dimension is their number of variables.
 
+- robust:
+
+  the noise of the model: `FALSE` (default) for Gaussians, `TRUE` or a
+  specification made by
+  [`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md)
+  for Student distributions, whose heavy tails make the mapping robust
+  to outliers (`TRUE` is
+  [`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md)).
+
 - object:
 
   a GTM specification, created by `gtm_model()`.
@@ -125,7 +135,8 @@ update(object, ...)
 An object of class `"gtm_model"`, a list with components `grid`, `basis`
 (the prior structure of the basis functions, the default one when
 `basis` is `NULL`), `width`, `regularisation`, `max_iter`, `tol`,
-`init`, `scaling`, `factors`, `ordered` and `dimension`.
+`init`, `scaling`, `factors`, `ordered`, `dimension` and `robust` (the
+specification of the robust noise, or `NULL` for Gaussians).
 
 ## The model
 
@@ -257,12 +268,15 @@ Conference on Information Visualization Theory and Applications*, pp.
 
 [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)
 to fit it,
+[`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md)
+for its robust noise,
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
 for the self-organising map.
 
 Other GTM:
 [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md),
 [`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
+[`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
 [`logLik.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md),
 [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md),
 [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),

@@ -78,6 +78,11 @@ observed levels. A factor counts in `df` for its number of levels minus
 one, as its probabilities sum to one, and \\\beta\\ only when there are
 numerical variables.
 
+With a robust noise (see
+[`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md)),
+Student distributions replace the Gaussians, and their degrees of
+freedom count for one more parameter when they are estimated.
+
 The log-likelihood of new data measures how well the map generalises, to
 compare maps of different sizes or basis functions.
 
@@ -87,6 +92,7 @@ Other GTM:
 [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md),
 [`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+[`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
 [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md),
 [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),
 [`som_girafe.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.gtm_fit.md),

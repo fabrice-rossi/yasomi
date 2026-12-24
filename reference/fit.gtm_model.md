@@ -82,8 +82,9 @@ self-organising map fitted to the same type of data (see
 [`fit()`](https://generics.r-lib.org/reference/fit.html)), whose `trace`
 has one row per E step, with columns `iteration` (0 for the initial
 mapping), `log_likelihood`, `penalised_log_likelihood`, `beta`, `error`
-(the quantisation error of the best matching units) and `stable`
-(whether they did not change), and the components
+(the quantisation error of the best matching units), `stable` (whether
+they did not change) and, with robust noise, `nu` (the degrees of
+freedom), and the components
 
 - `mapping`: the weights \\W\\ of the mapping, one row per basis
   function (the last one for the constant) and one column per variable,
@@ -91,7 +92,13 @@ mapping), `log_likelihood`, `penalised_log_likelihood`, `beta`, `error`
   dissimilarities and kernels (the coefficients of the prototypes being
   \\\Phi W\\);
 
-- `beta`: the inverse of the variance of the Gaussians;
+- `beta`: the inverse of the variance of the Gaussians, or of the
+  squared scale of the Student distributions of a robust noise;
+
+- `nu` and `robust_weights`: with the robust noise of
+  [`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
+  the degrees of freedom of the Student distributions and the robust
+  weight of each observation, small for the outliers (`NULL` otherwise);
 
 - `dimension`: the dimension of the space of the data, the number of
   variables of vector data (see the section "Dissimilarities and
@@ -255,6 +262,36 @@ of the data themselves, a density of the numerical variables times
 probabilities of the levels: it cannot be compared with that of a GTM of
 coded factors, a density of their indicators.
 
+## Robust noise
+
+With `robust` in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+the noise follows Student distributions in place of Gaussians, the t-GTM
+of Vellido (2006): their heavy tails make the mapping robust to
+outliers.
+[`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md)
+describes the model, the estimation of its degrees of freedom, the limit
+under which they cannot go and the robust start of the map. The fitted
+map holds the degrees of freedom `nu` and the `robust_weights` of the
+observations, and its `beta` is the inverse of the squared scale of the
+distributions. The responsibilities, the log-likelihood and the
+predictions are those of the Student distributions.
+
+The density of a Student distribution decreases with the Euclidean
+distance to its centre, as that of a Gaussian: the distances between
+observations and prototypes and the best matching units are unchanged.
+With multinomial factors, the Student distributions are those of the
+numerical variables, and the scales change:
+
+- the deviance of the numerical variables replaces their squared
+  Euclidean distance \\d^2\\ by \\\beta^{-1} (\nu + D) \log(1 + \beta
+  d^2 / \nu)\\, which is close to it for a small distance and grows
+  slowly beyond the scale of the noise;
+
+- the Fisher information of the centre of a Student distribution is that
+  of a Gaussian of precision \\\beta (\nu + D) / (\nu + D + 2)\\, which
+  replaces \\\beta\\ in the scale of the probabilities.
+
 ## Dissimilarities and kernels
 
 The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
@@ -369,11 +406,17 @@ Conference on Information Visualization Theory and Applications*, pp.
 [doi:10.5220/0005305002330238](https://doi.org/10.5220/0005305002330238)
 .
 
+Vellido, A. (2006) Missing data imputation through GTM as a mixture of
+t-distributions, *Neural Networks*, 19(10), 1624–1635,
+[doi:10.1016/j.neunet.2005.11.003](https://doi.org/10.1016/j.neunet.2005.11.003)
+.
+
 ## See also
 
 Other GTM:
 [`format.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/format.gtm_fit.md),
 [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+[`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
 [`logLik.gtm_fit()`](https://fabrice-rossi.github.io/yasomi/reference/logLik.gtm_fit.md),
 [`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md),
 [`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md),

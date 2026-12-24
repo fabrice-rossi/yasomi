@@ -132,6 +132,9 @@ variables times the probabilities of its observed levels. A factor
 counts in <code>df</code> for its number of levels minus one, as its probabilities
 sum to one, and \(\beta\) only when there are numerical
 variables.</p>
+<p>With a robust noise (see <code><a href="gtm_robust.html">gtm_robust()</a></code>), Student distributions replace
+the Gaussians, and their degrees of freedom count for one more
+parameter when they are estimated.</p>
 <p>The log-likelihood of new data measures how well the map generalises,
 to compare maps of different sizes or basis functions.</p>
     </div>
@@ -141,6 +144,7 @@ to compare maps of different sizes or basis functions.</p>
 <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>,
 <code><a href="format.gtm_fit.html">format.gtm_fit()</a></code>,
 <code><a href="gtm_model.html">gtm_model()</a></code>,
+<code><a href="gtm_robust.html">gtm_robust()</a></code>,
 <code><a href="magnification.html">magnification()</a></code>,
 <code><a href="responsibilities.html">responsibilities()</a></code>,
 <code><a href="som_girafe.gtm_fit.html">som_girafe.gtm_fit()</a></code>,

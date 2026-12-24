@@ -146,13 +146,18 @@ the same type of data (see <code><a href="https://generics.r-lib.org/reference/f
 step, with columns
 <code>iteration</code> (0 for the initial mapping), <code>log_likelihood</code>,
 <code>penalised_log_likelihood</code>, <code>beta</code>, <code>error</code> (the quantisation error of
-the best matching units) and <code>stable</code> (whether they did not change),
-and the components</p><ul><li><p><code>mapping</code>: the weights \(W\) of the mapping, one row per basis
+the best matching units), <code>stable</code> (whether they did not change) and,
+with robust noise, <code>nu</code> (the degrees of freedom), and the components</p><ul><li><p><code>mapping</code>: the weights \(W\) of the mapping, one row per basis
 function (the last one for the constant) and one column per variable,
 named as the variables, or one column per observation for
 dissimilarities and kernels (the coefficients of the prototypes being
 \(\Phi W\));</p></li>
-<li><p><code>beta</code>: the inverse of the variance of the Gaussians;</p></li>
+<li><p><code>beta</code>: the inverse of the variance of the Gaussians, or of the
+squared scale of the Student distributions of a robust noise;</p></li>
+<li><p><code>nu</code> and <code>robust_weights</code>: with the robust noise of <code><a href="gtm_robust.html">gtm_robust()</a></code>,
+the degrees of freedom of the Student distributions and the robust
+weight of each observation, small for the outliers (<code>NULL</code>
+otherwise);</p></li>
 <li><p><code>dimension</code>: the dimension of the space of the data, the number of
 variables of vector data (see the section "Dissimilarities and
 kernels");</p></li>
@@ -285,6 +290,33 @@ probabilities of the levels: it cannot be compared with that of a GTM
 of coded factors, a density of their indicators.</p>
     </div>
     <div class="section level2">
+    <h2 id="robust-noise">Robust noise<a class="anchor" aria-label="anchor" href="#robust-noise"></a></h2>
+
+
+<p>With <code>robust</code> in <code><a href="gtm_model.html">gtm_model()</a></code>, the noise follows Student distributions
+in place of Gaussians, the t-GTM of Vellido (2006): their heavy tails
+make the mapping robust to outliers. <code><a href="gtm_robust.html">gtm_robust()</a></code> describes the model,
+the estimation of its degrees of freedom, the limit under which they
+cannot go and the robust start of the map. The fitted map holds the
+degrees of freedom <code>nu</code> and the <code>robust_weights</code> of the observations,
+and its <code>beta</code> is the inverse of the squared scale of the
+distributions. The responsibilities, the log-likelihood and the
+predictions are those of the Student distributions.</p>
+<p>The density of a Student distribution decreases with the Euclidean
+distance to its centre, as that of a Gaussian: the distances between
+observations and prototypes and the best matching units are unchanged.
+With multinomial factors, the Student distributions are those of the
+numerical variables, and the scales change:</p><ul><li><p>the deviance of the numerical variables replaces their squared
+Euclidean distance \(d^2\) by \(\beta^{-1} (\nu + D)
+  \log(1 + \beta d^2 / \nu)\),
+which is close to it for a small distance and grows slowly beyond
+the scale of the noise;</p></li>
+<li><p>the Fisher information of the centre of a Student distribution is
+that of a Gaussian of precision \(\beta (\nu + D) / (\nu + D +
+  2)\), which replaces \(\beta\)
+in the scale of the probabilities.</p></li>
+</ul></div>
+    <div class="section level2">
     <h2 id="dissimilarities-and-kernels">Dissimilarities and kernels<a class="anchor" aria-label="anchor" href="#dissimilarities-and-kernels"></a></h2>
 
 
@@ -378,12 +410,17 @@ topographic mapping, in: <em>Proceedings of the 6th International
 Conference on Information Visualization Theory and Applications</em>, pp.
 233–238, <a href="https://doi.org/10.5220/0005305002330238" class="external-link">doi:10.5220/0005305002330238</a>
 .</p>
+<p>Vellido, A. (2006) Missing data imputation through GTM as a mixture of
+t-distributions, <em>Neural Networks</em>, 19(10), 1624–1635,
+<a href="https://doi.org/10.1016/j.neunet.2005.11.003" class="external-link">doi:10.1016/j.neunet.2005.11.003</a>
+.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other GTM:
 <code><a href="format.gtm_fit.html">format.gtm_fit()</a></code>,
 <code><a href="gtm_model.html">gtm_model()</a></code>,
+<code><a href="gtm_robust.html">gtm_robust()</a></code>,
 <code><a href="logLik.gtm_fit.html">logLik.gtm_fit()</a></code>,
 <code><a href="magnification.html">magnification()</a></code>,
 <code><a href="responsibilities.html">responsibilities()</a></code>,

@@ -733,6 +733,124 @@ Latin America lies, and at the top middle, where the Middle East lies:
 Europe and Central Asia, whose high income countries hold the left of
 the map.
 
+## Robust noise
+
+The Gaussian noise of the GTM makes its mapping sensitive to outliers:
+an observation far from the map pulls it as the square of its distance,
+and inflates the variance of the noise. With `robust = TRUE` in
+[`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md),
+the noise follows Student distributions instead, whose heavy tails leave
+room for such observations: this is the t-GTM of Vellido (2006). The
+degrees of freedom of the distributions are estimated with the other
+parameters, unless
+[`gtm_robust()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md)
+gives them: the fewer they are, the heavier the tails, and the Gaussian
+GTM is the limit of large values.
+
+``` r
+
+robust_gtm <- fit(update(model, robust = TRUE), X)
+robust_gtm
+#> 
+#> ── Generative topographic mapping ──
+#> 
+#> • Grid: hexagonal grid of 24 x 18 units, diameter 27.73.
+#> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
+#> units, diameter 2.646, standard deviation 8.984 (width 1).
+#> • Regularisation: 0.001.
+#> • Training: EM algorithm, 54 iterations, converged.
+#> • Noise: Student distributions, 3.585 degrees of freedom (estimated), squared
+#> scale 0.1167.
+c(gaussian = 1 / gtm$beta, student = 1 / robust_gtm$beta)
+#>  gaussian   student 
+#> 0.2065400 0.1167475
+```
+
+The degrees of freedom are few, far from the Gaussian limit: some
+countries are far from the map. They are close to the smallest value
+allowed here, 3.42. With 121 countries, 19 indicators and 10 basis
+functions, heavier tails would let the noise shrink around a few
+countries (see
+[`?gtm_robust`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md)).
+The squared scale of the noise is a little more than half the variance
+of the Gaussian noise: it describes the bulk of the countries, and the
+outliers no longer inflate it.
+
+Each observation has a robust weight, by which it counts in the mapping
+and in the scale of the noise: about 1 for a country at the scale of the
+noise, close to 0 for an outlier. The countries of lowest weights are
+those that the map represents least well.
+
+``` r
+
+robust_weights <- setNames(robust_gtm$robust_weights, rownames(X))
+outliers <- order(robust_weights)[1:6]
+data.frame(
+  code = complete$iso3,
+  weight = round(robust_weights, 2),
+  gaussian = round(augment(gtm)$.distance, 2),
+  student = round(augment(robust_gtm)$.distance, 2)
+)[outliers, ]
+#>                  code weight gaussian student
+#> Ukraine           UKR   0.09     4.57    5.19
+#> Afghanistan       AFG   0.13     1.96    4.32
+#> Gabon             GAB   0.15     2.08    3.95
+#> Congo, Dem. Rep.  COD   0.16     1.68    3.87
+#> Timor-Leste       TLS   0.16     3.30    3.80
+#> Sri Lanka         LKA   0.20     3.33    3.31
+```
+
+The last two columns are the distances between each country and the
+prototype of its unit, in both maps, the indicators being standardised.
+The Gaussian GTM bends its mapping towards Afghanistan, Gabon and the
+Democratic Republic of the Congo, which end at a distance of about 2
+from it. The robust GTM leaves them about twice as far: the other
+countries shape its mapping.
+
+``` r
+
+codes <- replace(rep(NA, nrow(X)), outliers, complete$iso3[outliers])
+named <- function(map, title) {
+  autoplot(map,
+    colour = pmin(robust_weights, 1), labels = codes, background = "none"
+  ) +
+    labs(title = title, colour = "robust weight (at most 1)")
+}
+wrap_plots(
+  named(gtm, "Gaussian noise"), named(robust_gtm, "Student noise"),
+  guides = "collect"
+) &
+  theme(legend.position = "bottom")
+```
+
+![The posterior means of the countries in the Gaussian GTM and in the
+robust GTM, side by side, within the outline of each map, coloured by
+their robust weights from dark purple (close to 0) to yellow (1 or
+more). The six countries of lowest weights are labelled by their codes.
+In the Gaussian GTM, Afghanistan is in the top right corner, Gabon and
+the Democratic Republic of the Congo on the bottom border, on the right;
+Ukraine is left of the centre, Sri Lanka and Timor-Leste right of it. In
+the robust GTM, Afghanistan stays near the top right corner; Gabon and
+the Democratic Republic of the Congo are on the right, at mid-height,
+close to Timor-Leste and Sri Lanka; Ukraine is at the
+centre.](gtm_files/figure-html/robust-means-1.png)
+
+In the Gaussian GTM, Gabon and the Democratic Republic of the Congo are
+alone on the bottom border of the map, which stretches to reach them. In
+the robust GTM, they are among the other countries of the right of the
+map, far from their prototypes. The two maps differ by more than their
+noise, though. A robust GTM also starts from weighted observations:
+outliers grouped on one side of the data would otherwise turn the
+principal axes from which a map starts (see
+[`?gtm_robust`](https://fabrice-rossi.github.io/yasomi/reference/gtm_robust.md),
+and
+[`vignette("gtm-explained")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)
+for a curve with outliers).
+
+The robust noise applies to every type of data of a GTM: the
+dissimilarities and the kernels of the last section, and the numerical
+variables of data with multinomial factors.
+
 ## Factors and formulas
 
 [`fit()`](https://generics.r-lib.org/reference/fit.html) also takes a
@@ -1064,3 +1182,6 @@ Visualisation of heterogeneous data with the generalised generative
 topographic mapping, in: *Proceedings of the 6th International
 Conference on Information Visualization Theory and Applications*,
 pp. 233–238.
+
+Vellido, A. (2006) Missing data imputation through GTM as a mixture of
+t-distributions, *Neural Networks*, 19(10), 1624–1635.
