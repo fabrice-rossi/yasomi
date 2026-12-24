@@ -125,7 +125,11 @@ predict.som_kernel <- function(object, new_data, new_data_norms, ...,
 predict.gtm_fit <- function(object, new_data, ..., second_unit = FALSE) {
   call <- rlang::current_env()
   result <- NextMethod()
-  posterior <- gtm_responsibilities(object, new_data, ..., call = call)
+  ## the method of the maps already warned about the unknown levels
+  posterior <- withCallingHandlers(
+    gtm_responsibilities(object, new_data, ..., call = call),
+    yasomi_warning_novel_level = function(cnd) rlang::cnd_muffle(cnd)
+  )
   means <- latent_means(object$model$grid, posterior$responsibilities)
   result$.x <- means$x
   result$.y <- means$y

@@ -145,6 +145,8 @@ test_that("som_tune() fits a model alone and describes other values", {
 test_that("som_tune() checks its arguments", {
   data <- reference_data()
   model <- som_model(reference_grids()$hex, steps = 5)
+  # a variable that no coding handles: the fits fail
+  dated <- data.frame(x = 1:10, when = as.Date("2026-01-01") + 1:10)
   expect_snapshot(error = TRUE, {
     som_tune(model, data$train, c(2, 3))
     som_tune(model, data$train, radius = c(2, 3))
@@ -154,7 +156,7 @@ test_that("som_tune() checks its arguments", {
     som_tune(model, data$train, criterion = "quantisation")
     som_tune(model, data$train, criterion = function(map) 1:2)
     som_tune(model, data$train, weights = 1:3)
-    som_tune(gtm_model(som_grid(5, 5)), iris, width = 1)
+    som_tune(gtm_model(som_grid(5, 5)), dated, width = 1)
     som_tune(reference_grids()$hex, data$train)
   })
   expect_snapshot(som_tune(model, data$train, n_init = 2))

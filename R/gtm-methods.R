@@ -459,7 +459,9 @@ format.gtm_fit <- function(x, ...) {
     cli::cli_h2("Generative topographic mapping")
     cli::cli_ul()
     reduction_cli_item(x$reduction)
-    gtm_cli_items(x$model, som_type(x), x$dimension, x$scale %||% 1)
+    gtm_cli_items(
+      x$model, som_type(x), x$dimension, x$scale %||% 1, x$coding
+    )
     gtm_fit_items(x$trace, x$converged, x$beta)
     cli::cli_end()
   })
@@ -487,7 +489,8 @@ summary.gtm_fit <- function(object, ...) {
       n = length(object$unit),
       empty = object$model$grid$size - length(unique(object$unit)),
       type = som_type(object), dimension = object$dimension,
-      scale = object$scale %||% 1, reduction = object$reduction
+      scale = object$scale %||% 1, reduction = object$reduction,
+      coding = object$coding
     ),
     class = "summary_gtm_fit"
   )
@@ -509,7 +512,9 @@ format.summary_gtm_fit <- function(x, ...) {
     cli::cli_li("{.val {x$n}} observation{?s}, {.val {x$empty}} empty
                  unit{?s}.")
     reduction_cli_item(x$reduction)
-    gtm_cli_items(x$model, x$type %||% "numerical", x$dimension, x$scale %||% 1)
+    gtm_cli_items(
+      x$model, x$type %||% "numerical", x$dimension, x$scale %||% 1, x$coding
+    )
     gtm_fit_items(x$trace, x$converged, x$beta)
     cli::cli_end()
   })

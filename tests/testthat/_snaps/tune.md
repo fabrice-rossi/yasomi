@@ -51,13 +51,13 @@
       ! `weights` must have one value per observation of `data`
       x `weights` has length 3, but there are 50 observations.
     Code
-      som_tune(gtm_model(som_grid(5, 5)), iris, width = 1)
+      som_tune(gtm_model(som_grid(5, 5)), dated, width = 1)
     Condition
       Error in `som_tune()`:
       ! Fit 1 of the tuning failed.
       Caused by error in `fit()`:
-      ! The variables of `data` must be numeric
-      x Variable Species is not numeric.
+      ! The variables of `data` must be numeric, factors, character or logical
+      x Variable when is a <Date> object.
     Code
       som_tune(reference_grids()$hex, data$train)
     Condition

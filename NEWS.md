@@ -596,6 +596,15 @@ given by `fortify()` methods and by functions returning data frames.
   each new observation, besides its unit, as `augment()` does for the
   training observations. New observations of low log-likelihood are badly
   represented by the map (#157).
+* `fit()` fits a GTM to a data frame with factors and to a formula, as it
+  fits a SOM: `gtm_model()` gains `factors` and `ordered`, the coding of
+  the factors by weighted indicators or integer codes. `predict()`,
+  `responsibilities()`, `posterior_means()` and `logLik()` take new data
+  as the training data, `augment()` gives the variables as they were given
+  and `tidy()` the proportions of the levels. The Gaussian noise of the
+  model is an approximation for the indicators: the proportions of the
+  levels given by the mapping sum to 1 but can leave the interval from 0 to
+  1 (#226).
 * The smooth component planes of a GTM on a sphere no longer fail when
   the posterior mass is nowhere below half its mean, so that nothing is
   faded.
