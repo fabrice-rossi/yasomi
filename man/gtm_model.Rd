@@ -14,7 +14,7 @@ gtm_model(
   tol = 1e-04,
   init = som_init_pca(),
   scaling = c("none", "centre", "unit_variance"),
-  factors = c("balanced", "raw", "standardised", "famd"),
+  factors = c("balanced", "raw", "standardised", "famd", "multinomial"),
   ordered = c("indicators", "integer"),
   dimension = NULL
 )
@@ -55,7 +55,11 @@ of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
 
 \item{factors, ordered}{the coding of the factors and of the ordered
 factors of the data, as for \code{\link[=som_model]{som_model()}} (see its section "Factors",
-and the section "Factors and formulas" of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
+and the section "Factors and formulas" of \code{\link[=fit.gtm_model]{fit.gtm_model()}}). A GTM
+also takes \code{factors = "multinomial"}: the factors are not coded as
+numerical variables, but have multinomial distributions whose
+probabilities the mapping gives (see the section "Multinomial
+factors" of \code{\link[=fit.gtm_model]{fit.gtm_model()}}).}
 
 \item{dimension}{for dissimilarities and kernels, the dimension of the
 space of the data, or \code{NULL} for the rank of their embedding in a
@@ -205,6 +209,12 @@ visualization of chemical data, \emph{Molecular Informatics},
 MacKay, D. J. C. (1998) Introduction to Gaussian processes, in:
 Bishop, C. M. (ed.) \emph{Neural Networks and Machine Learning}, NATO ASI
 Series F 168, Springer, pp. 133--165.
+
+Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
+Visualisation of heterogeneous data with the generalised generative
+topographic mapping, in: \emph{Proceedings of the 6th International
+Conference on Information Visualization Theory and Applications}, pp.
+233--238, \doi{10.5220/0005305002330238}.
 }
 \seealso{
 \code{\link[=fit.gtm_model]{fit.gtm_model()}} to fit it, \code{\link[=som_model]{som_model()}} for the

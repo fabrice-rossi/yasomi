@@ -154,6 +154,10 @@ training_quality <- function(object, measures = NULL, diagonals = FALSE) {
     decompose <- any(distortion_terms %in% recomputed)
     for (k in seq_len(nrow(trace))) {
       map <- with_prototypes(object, object$history[, , k], squared)
+      if (is_multinomial(object)) {
+        ## the distances of a generalised GTM depend on its noise
+        map$beta <- trace$beta[k]
+      }
       if (decompose) {
         totals <- distortion_totals(
           distortion_decomposition(map, radius = trace$radius[k])

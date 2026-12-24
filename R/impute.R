@@ -69,7 +69,7 @@ som_impute <- function(object, new_data = NULL) {
     return(data)
   }
   data <- prepare_new_vectors(object, new_data, scale = FALSE)
-  unit <- bmu(object$prototypes, apply_scaling(data, object$scaling))$clusters
+  unit <- vector_units(object, apply_scaling(data, object$scaling))
   prototypes <- undo_scaling(object$prototypes, object$scaling)
   missing <- which(is.na(data), arr.ind = TRUE)
   data[missing] <- prototypes[cbind(unit[missing[, 1]], missing[, 2])]

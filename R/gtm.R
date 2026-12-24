@@ -126,7 +126,11 @@
 #'   of [fit.gtm_model()]).
 #' @param factors,ordered the coding of the factors and of the ordered
 #'   factors of the data, as for [som_model()] (see its section "Factors",
-#'   and the section "Factors and formulas" of [fit.gtm_model()]).
+#'   and the section "Factors and formulas" of [fit.gtm_model()]). A GTM
+#'   also takes `factors = "multinomial"`: the factors are not coded as
+#'   numerical variables, but have multinomial distributions whose
+#'   probabilities the mapping gives (see the section "Multinomial
+#'   factors" of [fit.gtm_model()]).
 #' @param dimension for dissimilarities and kernels, the dimension of the
 #'   space of the data, or `NULL` for the rank of their embedding in a
 #'   Euclidean space (see the section "Dissimilarities and kernels" of
@@ -147,6 +151,12 @@
 #'   MacKay, D. J. C. (1998) Introduction to Gaussian processes, in:
 #'   Bishop, C. M. (ed.) *Neural Networks and Machine Learning*, NATO ASI
 #'   Series F 168, Springer, pp. 133--165.
+#'
+#'   Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
+#'   Visualisation of heterogeneous data with the generalised generative
+#'   topographic mapping, in: *Proceedings of the 6th International
+#'   Conference on Information Visualization Theory and Applications*, pp.
+#'   233--238, \doi{10.5220/0005305002330238}.
 #' @seealso [fit.gtm_model()] to fit it, [som_model()] for the
 #'   self-organising map.
 #' @family GTM
@@ -163,7 +173,10 @@
 gtm_model <- function(grid, basis = NULL, width = 1, regularisation = 0.001,
                       max_iter = 500, tol = 1e-4, init = som_init_pca(),
                       scaling = c("none", "centre", "unit_variance"),
-                      factors = c("balanced", "raw", "standardised", "famd"),
+                      factors = c(
+                        "balanced", "raw", "standardised", "famd",
+                        "multinomial"
+                      ),
                       ordered = c("indicators", "integer"),
                       dimension = NULL) {
   check_som_grid(grid)
@@ -585,7 +598,63 @@ basis_positions <- function(grid, basis) {
 #' missing values), but they can leave the interval from 0 to 1 where the
 #' mapping extrapolates, away from the observations.
 #' [autoplot()][autoplot.gtm_fit()] draws one plane per variable, a factor
-#' by its main level.
+#' by its main level. `factors = "multinomial"` gives the factors a
+#' distribution of their own instead (next section).
+#'
+#' @section Multinomial factors:
+#' With `factors = "multinomial"` in [gtm_model()], the model is the
+#' generalised GTM of Randrianandrasana, Mumtaz and Nabney (2015), which
+#' extends the latent trait model of Kabán and Girolami (2001). The
+#' numerical variables keep their Gaussian noise, and each factor has a
+#' multinomial distribution: at each point of the latent space, the
+#' mapping gives the means of the numerical variables and, through a
+#' softmax, the probabilities of the levels of each factor, which lie
+#' between 0 and 1 and sum to 1. The variables are independent given the
+#' latent point. `scaling` applies to the numerical variables, among them
+#' the ordered factors coded by integers (`ordered = "integer"`). Data
+#' with factors only have no Gaussian noise, and `beta` is then 1.
+#'
+#' The EM algorithm is that of the GTM. For the responsibilities of an
+#' observation, the Gaussian density of its numerical variables is
+#' multiplied by the probabilities of its levels; its missing values,
+#' numerical or not, are left out. The update of the means is unchanged.
+#' That of the probabilities of a factor has no closed form: each
+#' iteration takes ten steps of the quadratic bound of Böhning (1992).
+#' Each step solves a linear system and cannot decrease the penalised
+#' log-likelihood, where the gradient steps of the papers need a learning
+#' rate. `regularisation` is the precision of the prior of all the
+#' weights. Where a level never occurs on a part of the map, only this
+#' prior keeps the weights of its probabilities finite: [som_tune()]
+#' chooses it by the log-likelihood of observations left out.
+#'
+#' The prototypes hold the means of the numerical variables and the
+#' probabilities of the levels, in the columns of their indicators, and
+#' [tidy()][tidy.som_fit()] gives them in the units of the data. The
+#' functions for fitted maps follow the geometry of the model:
+#'
+#' - the squared distance between an observation and a prototype is its
+#'   deviance: the squared Euclidean distance on the numerical variables,
+#'   plus `2 / beta` times minus the logarithm of the probability of each
+#'   of its levels. The closest prototype is then the most probable latent
+#'   point, and [predict()][predict.som_numeric()], [quantisation_error()]
+#'   and the other measures are on this scale;
+#' - the distances between prototypes ([prototype_distances()]) and the
+#'   magnification factors ([magnification()]) follow the Fisher
+#'   information of the model, in the units of the numerical variables:
+#'   the probabilities \eqn{p} of a factor count through \eqn{2 \sqrt{p /
+#'   \beta}}{2 sqrt(p / beta)}, which gives the Hellinger distance between
+#'   two distributions of its levels. Between close prototypes, the
+#'   squared distance is the mean increase of the deviance of the
+#'   observations drawn from one when they are compared with the other:
+#'   both scales agree.
+#'
+#' No weight sets the balance between the numerical variables and the
+#' factors: each variable counts by the logarithm of its density. The
+#' factors therefore count for less among many numerical variables, or
+#' when the map fits these closely (a large `beta`). The log-likelihood is
+#' that of the data themselves, a density of the numerical variables times
+#' probabilities of the levels: it cannot be compared with that of a GTM
+#' of coded factors, a density of their indicators.
 #'
 #' @section Dissimilarities and kernels:
 #' The relational GTM of Gisbrecht, Mokbel and Hammer (2011) fits the
@@ -705,9 +774,24 @@ basis_positions <- function(grid, basis) {
 #'   Developments of the generative topographic mapping, *Neurocomputing*,
 #'   21(1--3), 203--224.
 #'
+#'   Böhning, D. (1992) Multinomial logistic regression algorithm, *Annals
+#'   of the Institute of Statistical Mathematics*, 44(1), 197--200,
+#'   \doi{10.1007/BF00048682}.
+#'
 #'   Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
 #'   topographic mapping, *Neurocomputing*, 74(9), 1359--1371,
 #'   \doi{10.1016/j.neucom.2010.12.011}.
+#'
+#'   Kabán, A. and Girolami, M. (2001) A combined latent class and trait
+#'   model for the analysis and visualization of discrete data, *IEEE
+#'   Transactions on Pattern Analysis and Machine Intelligence*, 23(8),
+#'   859--872, \doi{10.1109/34.946989}.
+#'
+#'   Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
+#'   Visualisation of heterogeneous data with the generalised generative
+#'   topographic mapping, in: *Proceedings of the 6th International
+#'   Conference on Information Visualization Theory and Applications*, pp.
+#'   233--238, \doi{10.5220/0005305002330238}.
 #' @family GTM
 #' @examples
 #' X <- scale(iris[1:4])
@@ -780,6 +864,7 @@ fit.gtm_model <- function(object, data, formula = NULL, ..., weights = NULL,
   )
   map$scaling <- fitted$scaling
   map$coding <- fitted$coding
+  map$multinomial <- fitted$multinomial
   map$mapping <- result$mapping
   map$beta <- result$beta
   map$dimension <- fitted$dimension
@@ -831,6 +916,18 @@ gtm_fit_vectors <- function(model, data, weights, keep_history, call) {
   attr(data, "coding") <- NULL
   scaling <- data_scaling(data, weights, model$scaling, coding)
   data <- apply_scaling(data, scaling)
+  factors <- multinomial_columns(coding)
+  if (length(factors) > 0L) {
+    ## the generalised GTM: a multinomial distribution for each factor
+    return(list(
+      result = gtm_fit_mixed(
+        model, data, weights, factors, keep_history, call
+      ),
+      data = data, class = c("gtm_numeric", "gtm_fit", "som_numeric"),
+      scaling = scaling, coding = coding, multinomial = factors,
+      dimension = ncol(data) - length(unlist(factors)), cache = list()
+    ))
+  }
   prototypes <- compute_init(model$init, data, model$grid, weights,
     call = call
   )$prototypes
@@ -883,8 +980,9 @@ gtm_fit_reduced <- function(model, data, weights, keep_history, call) {
 prototype_step <- function(map) {
   pairs <- neighbour_pairs(map$model$grid)
   squared <- if (inherits(map, "som_numeric")) {
-    differences <- map$prototypes[pairs[, 1], , drop = FALSE] -
-      map$prototypes[pairs[, 2], , drop = FALSE]
+    prototypes <- metric_prototypes(map)
+    differences <- prototypes[pairs[, 1], , drop = FALSE] -
+      prototypes[pairs[, 2], , drop = FALSE]
     rowSums(differences^2)
   } else {
     coefficient_steps(map$prototypes, map$cache, pairs)
@@ -903,7 +1001,7 @@ prototype_step <- function(map) {
 #'   `"yasomi_warning_collapsed_mapping"` when the mapping collapsed.
 #' @noRd
 check_gtm_spread <- function(map) {
-  prototypes <- map$prototypes
+  prototypes <- metric_prototypes(map)
   units <- nrow(prototypes)
   squared <- if (inherits(map, "som_numeric")) {
     rowSums(sweep(prototypes, 2, colMeans(prototypes))^2)
@@ -971,7 +1069,7 @@ gtm_start <- function(space, model, phi, prototypes, sdev) {
 #' update of the variance and the penalty of the mapping.
 #'
 #' @param space the operations of the space of the data (see
-#'   `vector_space()` and `coefficient_space()`).
+#'   `vector_space()`, `coefficient_space()` and `mixed_space()`).
 #' @param model the GTM specification.
 #' @param phi the values of the basis functions at the latent points (see
 #'   `latent_basis()`).
@@ -1022,15 +1120,25 @@ gtm_em <- function(space, model, phi, mapping, beta, keep_history) {
     }
     previous <- penalised
     iteration <- iteration + 1L
-    mapping <- solve_regularised(
+    solved <- solve_regularised(
       crossprod(phi, phi * expectation$g),
       crossprod(phi, space$targets(expectation, current)),
       regularisation / beta
     )
+    ## a generalised GTM completes the weights of its numerical variables
+    ## with those of its factors
+    mapping <- if (is.null(space$complete)) {
+      solved
+    } else {
+      space$complete(solved, mapping, phi, expectation, regularisation)
+    }
     updated <- phi %*% mapping
-    residuals <- space$residuals(expectation, current, updated, beta)
-    beta <- total * dimension /
-      max(residuals, total * dimension * .Machine$double.eps)
+    ## without numerical variables, there is no Gaussian noise
+    if (dimension > 0L) {
+      residuals <- space$residuals(expectation, current, updated, beta)
+      beta <- total * dimension /
+        max(residuals, total * dimension * .Machine$double.eps)
+    }
     current <- updated
   }
   list(

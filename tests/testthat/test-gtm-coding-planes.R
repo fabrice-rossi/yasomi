@@ -37,32 +37,6 @@ naive_mapping <- function(map, points, columns) {
   ))
 }
 
-#' The share of the variance of columns of a GTM explained together by the
-#' reconstructions of the observations, column by column
-#' @noRd
-naive_pooled_r_squared <- function(map, columns) {
-  rebuilt <- unname(responsibilities(map)) %*% map$prototypes
-  w <- map$weights %||% rep(1, nrow(rebuilt))
-  residual <- 0
-  total <- 0
-  for (j in columns) {
-    observed <- !is.na(map$data[, j])
-    x <- map$data[observed, j]
-    centre <- stats::weighted.mean(x, w[observed])
-    residual <- residual + sum(w[observed] * (x - rebuilt[observed, j])^2)
-    total <- total + sum(w[observed] * (x - centre)^2)
-  }
-  1 - residual / total
-}
-
-#' The rows of the first vertex of each unit of a plane of cells, by unit
-#' @noRd
-unit_rows <- function(data, label) {
-  piece <- data[data$variable == label, ]
-  first <- piece[!duplicated(piece$unit), ]
-  first[order(first$unit), ]
-}
-
 test_that("a GTM with factors draws one plane per variable", {
   data <- planes_data()
   weights <- rep(c(1, 2, 1), length.out = nrow(data))

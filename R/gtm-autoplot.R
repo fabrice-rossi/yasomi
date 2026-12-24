@@ -578,7 +578,8 @@ magnification_surface <- function(object) {
 #' @param object a fitted GTM.
 #' @param points points of the latent space (see `latent_basis()`).
 #' @returns A matrix (points x variables), the image of each point, in the
-#'   space of the data (scaled if the specification scales them).
+#'   space of the data (scaled if the specification scales them): for the
+#'   factors of a generalised GTM, the probabilities of their levels.
 #' @noRd
 mapping_at <- function(object, points) {
   blocks <- observation_blocks(nrow(points), nrow(object$mapping))
@@ -588,7 +589,8 @@ mapping_at <- function(object, points) {
     )$phi %*%
       object$mapping
   })
-  do.call(rbind, values)
+  ## the probabilities of the levels of a generalised GTM
+  apply_links(do.call(rbind, values), object$multinomial)
 }
 
 #' Smooth surface of values defined over the latent space of a GTM

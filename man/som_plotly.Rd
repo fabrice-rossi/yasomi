@@ -366,7 +366,9 @@ scatter <- plotly::plot_ly(flowers,
   type = "scatter", mode = "markers"
 ) |>
   plotly::highlight(on = "plotly_selected", off = "plotly_deselect")
-crosstalk::bscols(som_plotly(map, link = flowers), scatter)
+linked <- crosstalk::bscols(som_plotly(map, link = flowers), scatter)
+# a page of both views: printing it opens the viewer or the browser
+if (interactive()) linked
 \dontshow{\}) # examplesIf}
 }
 \references{

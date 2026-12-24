@@ -412,7 +412,7 @@ indicator_columns <- function(coding) {
 #' @param centre,variance the weighted means and variances of all the
 #'   columns (see `data_scaling()`).
 #' @param factors the coding of the factors: `"balanced"`, `"raw"`,
-#'   `"standardised"` or `"famd"`.
+#'   `"standardised"`, `"famd"` or, for a generalised GTM, `"multinomial"`.
 #' @returns A list with components `centre` and `scale`, for these columns.
 #' @noRd
 indicator_scaling <- function(indices, centre, variance, factors) {
@@ -421,6 +421,8 @@ indicator_scaling <- function(indices, centre, variance, factors) {
   ones <- rep(1, length(indices))
   switch(factors,
     raw = list(centre = zeros, scale = ones),
+    ## the indicators of a generalised GTM are counts of the levels
+    multinomial = list(centre = zeros, scale = ones),
     balanced = {
       total <- sum(variance[indices])
       list(

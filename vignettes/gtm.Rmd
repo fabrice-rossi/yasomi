@@ -744,6 +744,73 @@ range(proportions[startsWith(names(proportions), "region_")])
 
 The planes clip them to this interval.
 
+### Multinomial factors
+
+With `factors = "multinomial"`, the factors are no longer coded as
+numerical variables. The numerical variables keep their Gaussian noise,
+and each factor has a multinomial distribution, whose probabilities the
+mapping gives at each place of the map. This model is the generalised GTM
+of Randrianandrasana, Mumtaz and Nabney (2015).
+
+```{r multinomial}
+multinomial_gtm <- fit(
+  gtm_model(grid, scaling = "unit_variance", factors = "multinomial"), mixed
+)
+multinomial_gtm
+probabilities <- tidy(multinomial_gtm)
+range(probabilities[startsWith(names(probabilities), "region_")])
+```
+
+`tidy()` now gives probabilities, which stay between 0 and 1. The planes
+of the two factors show what changes, for the map of the coded factors on
+the left and for the multinomial one on the right.
+
+```{r multinomial-planes, fig.height = 6.5}
+#| fig.alt: >
+#|   Four smooth planes, the map of the coded factors on the left and the
+#|   map of the multinomial factors on the right. The region, top row
+#|   (R squared 0.61 and 0.71): both maps have Europe and Central Asia on
+#|   the left, the Middle East along the top, Latin America at the bottom,
+#|   East Asia and the Pacific in the centre and Sub-Saharan Africa on the
+#|   right. On the right map, the colours are more saturated, South Asia
+#|   has a small region right of the top middle and North America a
+#|   sliver at the bottom edge. The income group, bottom row (0.75 and
+#|   0.83): four bands from the high incomes on the left to the low ones
+#|   on the right in both maps. On the right map, the high incomes also
+#|   run along the bottom, and the band of the low incomes is wider and
+#|   more saturated.
+plane <- function(map, variable) {
+  autoplot(map, type = "components", variables = variable)
+}
+wrap_plots(
+  plane(mixed_gtm, "region") + labs(title = "Coded factors"),
+  plane(multinomial_gtm, "region") + labs(title = "Multinomial factors"),
+  plane(mixed_gtm, "income"),
+  plane(multinomial_gtm, "income"),
+  ncol = 2, guides = "collect"
+) &
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+The two maps have the same layout. The multinomial one explains the
+factors better, as the titles of the planes say, and its regions are
+more marked: a probability can come close to 0 or 1, where a proportion
+fitted with a Gaussian noise is pulled towards the middle. South Asia now
+has a region of its own, and North America a sliver at the bottom edge.
+
+The functions for fitted maps follow the model. The squared distance
+between a country and a prototype adds to the squared distance on the
+numerical variables a term for each factor: minus the logarithm of the
+probability of the level of the country, times twice the variance of the
+noise. The closest unit, which `predict()` gives, is then the most
+probable one. The distances between the prototypes and the magnification
+factors measure the changes of the probabilities on the same scale (see
+the section "Multinomial factors" of `?fit.gtm_model`). The
+log-likelihood is that of the data themselves: the density of the
+numerical variables times the probabilities of the levels. It cannot be
+compared with that of the first map, in which the coded factors have a
+density too.
+
 ## Other prior structures
 
 Every prior structure of yasomi serves: along a direction that wraps (a
@@ -862,3 +929,8 @@ topographic mapping, *Neurocomputing*, 74(9), 1359--1371.
 Lin, A., Horvath, D., Afonina, V., Marcou, G., Reymond, J.-L. and Varnek,
 A. (2018) Mapping of the available chemical space versus the chemical
 universe of lead-like compounds, *ChemMedChem*, 13, 540--554.
+
+Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
+Visualisation of heterogeneous data with the generalised generative
+topographic mapping, in: *Proceedings of the 6th International Conference
+on Information Visualization Theory and Applications*, pp. 233--238.

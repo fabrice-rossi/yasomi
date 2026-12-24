@@ -146,7 +146,66 @@ functions: the proportions of the levels of a factor sum to 1 (without
 missing values), but they can leave the interval from 0 to 1 where the
 mapping extrapolates, away from the observations.
 \link[=autoplot.gtm_fit]{autoplot()} draws one plane per variable, a factor
-by its main level.
+by its main level. \code{factors = "multinomial"} gives the factors a
+distribution of their own instead (next section).
+}
+
+\section{Multinomial factors}{
+
+With \code{factors = "multinomial"} in \code{\link[=gtm_model]{gtm_model()}}, the model is the
+generalised GTM of Randrianandrasana, Mumtaz and Nabney (2015), which
+extends the latent trait model of Kabán and Girolami (2001). The
+numerical variables keep their Gaussian noise, and each factor has a
+multinomial distribution: at each point of the latent space, the
+mapping gives the means of the numerical variables and, through a
+softmax, the probabilities of the levels of each factor, which lie
+between 0 and 1 and sum to 1. The variables are independent given the
+latent point. \code{scaling} applies to the numerical variables, among them
+the ordered factors coded by integers (\code{ordered = "integer"}). Data
+with factors only have no Gaussian noise, and \code{beta} is then 1.
+
+The EM algorithm is that of the GTM. For the responsibilities of an
+observation, the Gaussian density of its numerical variables is
+multiplied by the probabilities of its levels; its missing values,
+numerical or not, are left out. The update of the means is unchanged.
+That of the probabilities of a factor has no closed form: each
+iteration takes ten steps of the quadratic bound of Böhning (1992).
+Each step solves a linear system and cannot decrease the penalised
+log-likelihood, where the gradient steps of the papers need a learning
+rate. \code{regularisation} is the precision of the prior of all the
+weights. Where a level never occurs on a part of the map, only this
+prior keeps the weights of its probabilities finite: \code{\link[=som_tune]{som_tune()}}
+chooses it by the log-likelihood of observations left out.
+
+The prototypes hold the means of the numerical variables and the
+probabilities of the levels, in the columns of their indicators, and
+\link[=tidy.som_fit]{tidy()} gives them in the units of the data. The
+functions for fitted maps follow the geometry of the model:
+\itemize{
+\item the squared distance between an observation and a prototype is its
+deviance: the squared Euclidean distance on the numerical variables,
+plus \code{2 / beta} times minus the logarithm of the probability of each
+of its levels. The closest prototype is then the most probable latent
+point, and \link[=predict.som_numeric]{predict()}, \code{\link[=quantisation_error]{quantisation_error()}}
+and the other measures are on this scale;
+\item the distances between prototypes (\code{\link[=prototype_distances]{prototype_distances()}}) and the
+magnification factors (\code{\link[=magnification]{magnification()}}) follow the Fisher
+information of the model, in the units of the numerical variables:
+the probabilities \eqn{p} of a factor count through \eqn{2 \sqrt{p /
+  \beta}}{2 sqrt(p / beta)}, which gives the Hellinger distance between
+two distributions of its levels. Between close prototypes, the
+squared distance is the mean increase of the deviance of the
+observations drawn from one when they are compared with the other:
+both scales agree.
+}
+
+No weight sets the balance between the numerical variables and the
+factors: each variable counts by the logarithm of its density. The
+factors therefore count for less among many numerical variables, or
+when the map fits these closely (a large \code{beta}). The log-likelihood is
+that of the data themselves, a density of the numerical variables times
+probabilities of the levels: it cannot be compared with that of a GTM
+of coded factors, a density of their indicators.
 }
 
 \section{Dissimilarities and kernels}{
@@ -246,9 +305,24 @@ Bishop, C. M., Svensén, M. and Williams, C. K. I. (1998b)
 Developments of the generative topographic mapping, \emph{Neurocomputing},
 21(1--3), 203--224.
 
+Böhning, D. (1992) Multinomial logistic regression algorithm, \emph{Annals
+of the Institute of Statistical Mathematics}, 44(1), 197--200,
+\doi{10.1007/BF00048682}.
+
 Gisbrecht, A., Mokbel, B. and Hammer, B. (2011) Relational generative
 topographic mapping, \emph{Neurocomputing}, 74(9), 1359--1371,
 \doi{10.1016/j.neucom.2010.12.011}.
+
+Kabán, A. and Girolami, M. (2001) A combined latent class and trait
+model for the analysis and visualization of discrete data, \emph{IEEE
+Transactions on Pattern Analysis and Machine Intelligence}, 23(8),
+859--872, \doi{10.1109/34.946989}.
+
+Randrianandrasana, M. F., Mumtaz, S. and Nabney, I. T. (2015)
+Visualisation of heterogeneous data with the generalised generative
+topographic mapping, in: \emph{Proceedings of the 6th International
+Conference on Information Visualization Theory and Applications}, pp.
+233--238, \doi{10.5220/0005305002330238}.
 }
 \seealso{
 Other GTM:
