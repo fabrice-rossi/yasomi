@@ -10,6 +10,9 @@ goes to the cluster of its closest prototype.
 # S3 method for class 'kmeans_numeric'
 predict(object, new_data, ...)
 
+# S3 method for class 'kmeans_relational'
+predict(object, new_data, ...)
+
 # S3 method for class 'kmeans_kernel'
 predict(object, new_data, new_data_norms, ...)
 ```
@@ -52,7 +55,13 @@ The new observations are represented as the training data:
   They are scaled, and their factors coded, as the training data: a
   level unknown to the clustering is coded as a missing value, with a
   warning of class `"yasomi_warning_novel_level"`, and the observation
-  is assigned by its other variables;
+  is assigned by its other variables. The k-means of a Nyström
+  approximation or of principal coordinates takes the new data of the
+  corresponding map;
+
+- the relational k-means takes the dissimilarities between the training
+  observations (in rows) and the new observations (in columns), a list
+  of such matrices for several dissimilarities;
 
 - the kernel k-means takes the values of the kernel between the training
   observations (in rows) and the new observations (in columns), and the
@@ -77,23 +86,23 @@ train <- sample(nrow(X), 100)
 km <- fit(kmeans_model(3), X[train, ])
 head(predict(km, X[-train, ]))
 #>   .cluster .distance
-#> 1        1 0.7301822
-#> 2        1 0.9823709
-#> 3        1 0.3478777
-#> 4        1 1.1308379
-#> 5        1 0.1600202
-#> 6        1 1.4978416
+#> 1        2 0.7301822
+#> 2        2 0.9823709
+#> 3        2 0.3478777
+#> 4        2 1.1308379
+#> 5        2 0.1600202
+#> 6        2 1.4978416
 
 # a factor, coded as the training data
 fkm <- fit(kmeans_model(3, scaling = "unit_variance"), iris[train, ])
 head(predict(fkm, iris[-train, ]))
 #>   .cluster .distance
-#> 1        3 0.7322007
-#> 2        3 0.9844739
-#> 3        3 0.3462567
-#> 4        3 1.1285533
-#> 5        3 0.1593258
-#> 6        3 1.5000306
+#> 1        2 0.7322007
+#> 2        2 0.9844739
+#> 3        2 0.3462567
+#> 4        2 1.1285533
+#> 5        2 0.1593258
+#> 6        2 1.5000306
 
 # the kernel k-means, with the linear kernel
 kkm <- fit(kmeans_model(3), as_kernel_matrix(tcrossprod(X[train, ])))
@@ -101,10 +110,22 @@ head(predict(kkm, tcrossprod(X[train, ], X[-train, ]),
   new_data_norms = rowSums(X[-train, ]^2)
 ))
 #>   .cluster .distance
-#> 1        2 0.7301822
-#> 2        2 0.9823709
-#> 3        2 0.3478777
-#> 4        2 1.1308379
-#> 5        2 0.1600202
-#> 6        2 1.4978416
+#> 1        1 0.7301822
+#> 2        1 0.9823709
+#> 3        1 0.3478777
+#> 4        1 1.1308379
+#> 5        1 0.1600202
+#> 6        1 1.4978416
+
+# the relational k-means
+distances <- as.matrix(dist(X))
+rkm <- fit(kmeans_model(3), as.dist(distances[train, train]))
+head(predict(rkm, distances[train, -train]))
+#>   .cluster .distance
+#> 1        1 0.7301822
+#> 2        1 0.9823709
+#> 3        1 0.3478777
+#> 4        1 1.1308379
+#> 5        1 0.1600202
+#> 6        1 1.4978416
 ```

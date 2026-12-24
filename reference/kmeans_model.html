@@ -5,11 +5,11 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Specify a batch k-means clustering — kmeans_model"><meta name="description" content="kmeans_model() specifies a batch k-means clustering, which fit() then
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Specify a batch k-means clustering — kmeans_model"><meta name="description" content="kmeans_model() specifies a k-means clustering, which fit() then
 applies to data. The batch k-means (Lloyd's algorithm) alternates the
 assignment of the observations to their closest prototype and the
 replacement of each prototype by the centre of mass of its cluster, until
-the partition is stable."><meta property="og:description" content="kmeans_model() specifies a batch k-means clustering, which fit() then
+the partition is stable."><meta property="og:description" content="kmeans_model() specifies a k-means clustering, which fit() then
 applies to data. The batch k-means (Lloyd's algorithm) alternates the
 assignment of the observations to their closest prototype and the
 replacement of each prototype by the centre of mass of its cluster, until
@@ -66,7 +66,7 @@ the partition is stable."><meta property="og:image" content="https://fabrice-ros
     </div>
 
     <div class="ref-description section level2">
-    <p><code>kmeans_model()</code> specifies a batch k-means clustering, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> then
+    <p><code>kmeans_model()</code> specifies a k-means clustering, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> then
 applies to data. The batch k-means (Lloyd's algorithm) alternates the
 assignment of the observations to their closest prototype and the
 replacement of each prototype by the centre of mass of its cluster, until
@@ -77,8 +77,9 @@ the partition is stable.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">kmeans_model</span><span class="op">(</span></span>
 <span>  <span class="va">k</span>,</span>
-<span>  init <span class="op">=</span> <span class="fu"><a href="som_init_pca.html">som_init_random</a></span><span class="op">(</span><span class="st">"kmeans++"</span><span class="op">)</span>,</span>
-<span>  max_iter <span class="op">=</span> <span class="fl">75</span>,</span>
+<span>  init <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n_init <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  algorithm <span class="op">=</span> <span class="fu"><a href="som_batch.html">som_batch</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"centre"</span>, <span class="st">"unit_variance"</span><span class="op">)</span>,</span>
 <span>  factors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"balanced"</span>, <span class="st">"raw"</span>, <span class="st">"standardised"</span>, <span class="st">"famd"</span><span class="op">)</span>,</span>
 <span>  ordered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indicators"</span>, <span class="st">"integer"</span><span class="op">)</span></span>
@@ -98,12 +99,20 @@ the partition is stable.</p>
 
 <dt id="arg-init">init<a class="anchor" aria-label="anchor" href="#arg-init"></a></dt>
 <dd><p>the initialisation of the prototypes: an object created by
-<code><a href="som_init_pca.html">som_init_random()</a></code> or <code><a href="som_init_pca.html">som_init_given()</a></code>, or a matrix of initial
-prototypes (see Details), in the space of the scaled data.</p></dd>
+<code><a href="som_init_pca.html">som_init_random()</a></code> or <code><a href="som_init_pca.html">som_init_given()</a></code>, a matrix of initial
+prototypes, in the space of the scaled data, or a fitted k-means or
+map. By default (<code>NULL</code>), k-means++ or, with robust updates,
+observations drawn at random (see the section "Initialisation").</p></dd>
 
 
-<dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
-<dd><p>the maximum number of iterations.</p></dd>
+<dt id="arg-n-init">n_init<a class="anchor" aria-label="anchor" href="#arg-n-init"></a></dt>
+<dd><p>the number of random starts (10 by default), among which
+the best clustering is kept. Given prototypes are used once.</p></dd>
+
+
+<dt id="arg-algorithm">algorithm<a class="anchor" aria-label="anchor" href="#arg-algorithm"></a></dt>
+<dd><p>the algorithm, given by <code><a href="som_batch.html">som_batch()</a></code> (see the section
+"Algorithm").</p></dd>
 
 
 <dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
@@ -136,24 +145,81 @@ name; <code>NULL</code> restores the default value of an argument.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"kmeans_model"</code>, a list with components <code>k</code>,
-<code>init</code>, <code>max_iter</code>, <code>scaling</code>, <code>factors</code> and <code>ordered</code>. <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>
-returns the specification with some of its arguments changed.</p>
+<code>init</code> (the initialisation, chosen when it is not given), <code>n_init</code>,
+<code>algorithm</code>, <code>scaling</code>, <code>factors</code>, <code>ordered</code> and <code>args</code>, the arguments
+as they were given, for <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, which returns the specification
+with some of them changed.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> implements the batch k-means for two data representations:</p><ul><li><p>a matrix or a data frame of observations, for the standard k-means;</p></li>
-<li><p>a kernel matrix (a <code>"kernel_matrix"</code> object, see <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>), for
-the kernel k-means, which (implicitly) clusters the data in the feature
-space induced by the kernel. The prototypes are then represented by
-their coefficients over the observations.</p></li>
-</ul><p>The initial prototypes are drawn at random by default, by the seeding
+    <p>A k-means is a self-organising map without neighbourhood: each unit is a
+cluster, and its prototype depends on its own observations only. The
+specification follows that of a map (<code><a href="som_model.html">som_model()</a></code>), and <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> accepts
+the same data: vectors, with missing values and factors, dissimilarities,
+kernels, and their approximations (see <a href="fit.kmeans_model.html">fit()</a>).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="initialisation">Initialisation<a class="anchor" aria-label="anchor" href="#initialisation"></a></h2>
+
+
+<p>The initial prototypes are drawn at random by default, with the seeding
 of k-means++ (<code>som_init_random("kmeans++")</code>, see <code><a href="som_init_pca.html">som_init_random()</a></code>):
 observations spread over the data, each drawn with a probability
 proportional to its squared distance to the closest one already drawn.
-They can also be given as a matrix (one row per cluster) or with
-<code><a href="som_init_pca.html">som_init_given()</a></code>. The other random methods of <code><a href="som_init_pca.html">som_init_random()</a></code> are
-available; the PCA initialisation, which needs a prior structure, is
-not.</p>
+The result of a k-means depends on its initial prototypes. <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>
+therefore draws them <code>n_init</code> times and keeps the clustering of lowest
+quantisation error, the first one when several starts reach it. Set the
+seed of the random number generator of R with <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce a
+clustering.</p>
+<p>With robust updates, the default is <code>som_init_random("observations")</code>:
+observations drawn uniformly. The outliers are far from the other
+observations, so that k-means++ starts from them, and the robust updates
+cannot move a prototype away from an outlier that is alone in its
+cluster.</p>
+<p>The initial prototypes can also be given, as a matrix (one row per
+cluster), with <code><a href="som_init_pca.html">som_init_given()</a></code>, or as a k-means or a map fitted to
+the same type of data: there is then a single start. The other random
+methods of <code><a href="som_init_pca.html">som_init_random()</a></code> are available. The PCA and layout
+initialisations, which need a prior structure, are not.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="algorithm">Algorithm<a class="anchor" aria-label="anchor" href="#algorithm"></a></h2>
+
+
+<p><code>algorithm</code> is the algorithm of a map, <code><a href="som_batch.html">som_batch()</a></code>, whose options
+apply to the k-means:</p><ul><li><p><code>max_iter</code>: the maximum number of iterations, 75 by default;</p></li>
+<li><p><code>robust</code>: the robust updates of <code><a href="som_robust.html">som_robust()</a></code>, which limit the
+influence of the outliers on the prototypes. The iterations go on until
+the robust weights are stable too: the sum of their changes must be at
+most a ten-thousandth of their sum. The quantisation error, which
+the outliers dominate, does not choose the best start: it is replaced
+by a robust error (see below);</p></li>
+<li><p><code>adaptive</code>: the adaptive weights of the variables, of groups of
+variables or of several dissimilarities (<code><a href="som_adaptive.html">som_adaptive()</a></code>). The k-means
+minimises the quantisation error weighted by them, their product
+being 1. The sparse weights (<code>som_adaptive(sparse = TRUE)</code>) are not
+available: after a random start, they keep noise variables.</p></li>
+</ul><p><code>annealing</code> and <code>cut</code> concern the neighbourhood of a map: the first is
+not used, and the second cannot be changed. The online algorithm
+(<code><a href="som_online.html">som_online()</a></code>) and the median one (<code><a href="som_median.html">som_median()</a></code>) are not available
+for a k-means.</p>
+<p>The robust error of a start is \(s^2 \sum_i w_i \rho(d_i / s) / \sum_i
+w_i\), where \(d_i\) is
+the distance between the observation \(i\) and its prototype,
+\(w_i\) its weight, and \(s\) the weighted median of the
+distances (Yohai and Zamar, 1988). The loss \(\rho\) is that of the
+robust weights: \(\rho(u) = u^2\) for the small values of \(u\),
+then with \(c\) the tuning constant,
+\(2 c u - c^2\) beyond \(c\) for <code>"huber"</code>, and
+\(c^2 (1 - (1 - (u / c)^2)^3) / 3\), constant beyond \(c\), for
+<code>"bisquare"</code>. Without outliers, the robust error is thus close to the
+quantisation error. For <code>"absolute"</code> and <code>"median"</code>, it is the square of
+the mean distance.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="scaling-and-factors">Scaling and factors<a class="anchor" aria-label="anchor" href="#scaling-and-factors"></a></h2>
+
+
 <p>Vector data are scaled and their factors coded as by a map: <code>scaling</code>,
 <code>factors</code> and <code>ordered</code> are those of <code><a href="som_model.html">som_model()</a></code> (see its sections
 "Scaling" and "Factors"), and <a href="fit.kmeans_model.html">fit()</a> takes a
@@ -166,6 +232,9 @@ formula. The prototype of a factor coded by indicators holds the
     <p>Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
 advantages of careful seeding, in: <em>Proceedings of the 18th Annual
 ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)</em>, pp. 1027–1035.</p>
+<p>Yohai, V. J. and Zamar, R. H. (1988) High breakdown-point estimates of
+regression by means of the minimization of an efficient scale,
+<em>Journal of the American Statistical Association</em>, 83, 406–413.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -196,30 +265,35 @@ implementations of the stats package.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means specification</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters, at most <span style="color: #0000BB;">75</span> iterations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (kmeans++).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (kmeans++), best of <span style="color: #0000BB;">10</span> starts.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/update.html" class="external-link">update</a></span><span class="op">(</span><span class="va">model</span>, k <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means specification</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">4</span> clusters, at most <span style="color: #0000BB;">75</span> iterations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (kmeans++).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (kmeans++), best of <span style="color: #0000BB;">10</span> starts.</span>
 <span class="r-in"><span><span class="va">km</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">U</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">km</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means clustering</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters of <span style="color: #0000BB;">600</span> observations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.31042</span>, after <span style="color: #0000BB;">5</span> iterations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.335109</span>, after <span style="color: #0000BB;">4</span> iterations (best of 10 starts).</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">U</span>, col <span class="op">=</span> <span class="va">km</span><span class="op">$</span><span class="va">cluster</span>, cex <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">km</span><span class="op">$</span><span class="va">prototypes</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, pch <span class="op">=</span> <span class="fl">20</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="kmeans_model-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># the kernel k-means, with the linear kernel</span></span></span>
-<span class="r-in"><span><span class="va">kkm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="fu"><a href="as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">tcrossprod</a></span><span class="op">(</span><span class="va">U</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">U</span>, col <span class="op">=</span> <span class="va">kkm</span><span class="op">$</span><span class="va">cluster</span>, cex <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="co"># the prototypes in the original space</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">kkm</span><span class="op">$</span><span class="va">prototypes</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">U</span>, col <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, pch <span class="op">=</span> <span class="fl">20</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="kmeans_model-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># robust updates, and adaptive weights of the variables</span></span></span>
+<span class="r-in"><span><span class="fu">kmeans_model</span><span class="op">(</span><span class="fl">3</span>, algorithm <span class="op">=</span> <span class="fu"><a href="som_batch.html">som_batch</a></span><span class="op">(</span>robust <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means specification</span> ──</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters, at most <span style="color: #0000BB;">75</span> iterations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Initialisation: random (observations), best of <span style="color: #0000BB;">10</span> starts.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Robust updates: Huber's robust weights (tuning 2).</span>
+<span class="r-in"><span><span class="va">adaptive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu">kmeans_model</span><span class="op">(</span><span class="fl">3</span>, algorithm <span class="op">=</span> <span class="fu"><a href="som_batch.html">som_batch</a></span><span class="op">(</span>adaptive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, <span class="va">U</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">adaptive</span><span class="op">$</span><span class="va">variable_weights</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.2236829 0.4497044</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># numerical variables and a factor, scaled and coded as by a map</span></span></span>
 <span class="r-in"><span><span class="va">fkm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span></span></span>
@@ -232,19 +306,19 @@ implementations of the stats package.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Batch k-means clustering</span> ──</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • <span style="color: #0000BB;">3</span> clusters of <span style="color: #0000BB;">150</span> observations.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.43131</span>, after <span style="color: #0000BB;">4</span> iterations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> • Quantisation error: <span style="color: #0000BB;">0.43131</span>, after <span style="color: #0000BB;">4</span> iterations (best of 10 starts).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Scaling: centred variables of unit variance.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Formula: `~log(Sepal.Length) + Petal.Width + Species`.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> • Factors coded by balanced indicators: <span style="color: #00BB00;">Species</span>.</span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fkm</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   cluster size log(Sepal.Length) Petal.Width Species_setosa Species_versicolor</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1   50          1.880654       2.026              0                  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1   50          1.777319       1.326              0                  1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2       2   50          1.608205       0.246              1                  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       3   50          1.777319       1.326              0                  1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       3   50          1.880654       2.026              0                  0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Species_virginica</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1                 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                 0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2                 0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                 1</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

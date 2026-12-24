@@ -107,7 +107,8 @@ names are made unique if they clash with the other names);</p></li>
 <li><p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>: one row with columns <code>clusters</code> (the number of
 clusters), <code>observations</code> (the number of training observations),
 <code>quantisation_error</code> (see <code><a href="quantisation_error.html">quantisation_error()</a></code>), <code>iterations</code> and
-<code>stable</code> (whether the partition is stable).</p></li>
+<code>stable</code> (whether the partition is stable), for the start that is
+kept.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -123,9 +124,12 @@ given to <a href="fit.kmeans_model.html">fit()</a>, as for a map (see
 the factors, and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives the prototype of a factor coded by
 indicators as one column per level, named <code>&lt;variable&gt;_&lt;level&gt;</code>, the
 proportion of the level in the cluster. An ordered factor coded by
-integers has its mean code. <code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code> needs the data kept in the
-clustering (<code>keep_data = TRUE</code>, the default) for the distances; for the
-kernel k-means, <code>data</code> gives the observations in any tabular form.</p>
+integers has its mean code. The k-means of principal coordinates
+(<code><a href="reduced_data.html">reduced_data()</a></code>) has its prototypes in the original variables, but
+<code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code> gives the coordinates. <code><a href="https://generics.r-lib.org/reference/augment.html" class="external-link">augment()</a></code> needs the data kept in the
+clustering (<code>keep_data = TRUE</code>, the default) for the distances, except
+for the relational k-means; for the relational and kernel k-means, <code>data</code>
+gives the observations in any tabular form.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

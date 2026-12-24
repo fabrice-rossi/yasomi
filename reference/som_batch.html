@@ -6,16 +6,18 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Batch training algorithm of a self-organising map — som_batch"><meta name="description" content="som_batch() gives the batch training algorithm of a self-organising map
-and its parameters, for som_model(). At each epoch, every observation is
-assigned to its best matching unit, then every prototype is replaced by a
-weighted mean of the observations, the weights being the influences of
-the units of the observations on the unit of the prototype (Kohonen,
-2001)."><meta property="og:description" content="som_batch() gives the batch training algorithm of a self-organising map
-and its parameters, for som_model(). At each epoch, every observation is
-assigned to its best matching unit, then every prototype is replaced by a
-weighted mean of the observations, the weights being the influences of
-the units of the observations on the unit of the prototype (Kohonen,
-2001)."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
+and its parameters, for som_model(), or those of a k-means, for
+kmeans_model(), whose help page says how they apply. At each epoch, every
+observation is assigned to its best matching unit, then every prototype is
+replaced by a weighted mean of the observations, the weights being the
+influences of the units of the observations on the unit of the prototype
+(Kohonen, 2001)."><meta property="og:description" content="som_batch() gives the batch training algorithm of a self-organising map
+and its parameters, for som_model(), or those of a k-means, for
+kmeans_model(), whose help page says how they apply. At each epoch, every
+observation is assigned to its best matching unit, then every prototype is
+replaced by a weighted mean of the observations, the weights being the
+influences of the units of the observations on the unit of the prototype
+(Kohonen, 2001)."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -69,11 +71,12 @@ the units of the observations on the unit of the prototype (Kohonen,
 
     <div class="ref-description section level2">
     <p><code>som_batch()</code> gives the batch training algorithm of a self-organising map
-and its parameters, for <code><a href="som_model.html">som_model()</a></code>. At each epoch, every observation is
-assigned to its best matching unit, then every prototype is replaced by a
-weighted mean of the observations, the weights being the influences of
-the units of the observations on the unit of the prototype (Kohonen,
-2001).</p>
+and its parameters, for <code><a href="som_model.html">som_model()</a></code>, or those of a k-means, for
+<code><a href="kmeans_model.html">kmeans_model()</a></code>, whose help page says how they apply. At each epoch, every
+observation is assigned to its best matching unit, then every prototype is
+replaced by a weighted mean of the observations, the weights being the
+influences of the units of the observations on the unit of the prototype
+(Kohonen, 2001).</p>
     </div>
 
     <div class="section level2">
@@ -98,8 +101,10 @@ the units of the observations on the unit of the prototype (Kohonen,
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
 <dd><p>the maximum number of epochs for one radius in the
-<code>"stepwise"</code> annealing (75 by default; 1, its only meaningful value, in
-the <code>"continuous"</code> annealing).</p></dd>
+<code>"stepwise"</code> annealing, 75 by default. It is not used in the
+<code>"continuous"</code> annealing, which performs one epoch for each radius. For
+a k-means, the maximum number of iterations, 75 by default, whatever
+the annealing.</p></dd>
 
 
 <dt id="arg-cut">cut<a class="anchor" aria-label="anchor" href="#arg-cut"></a></dt>
@@ -123,7 +128,8 @@ dissimilarity, <code><a href="som_adaptive.html">som_adaptive()</a></code>) or a
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"som_batch"</code> and <code>"som_algorithm"</code>, a list
-with components <code>annealing</code>, <code>max_iter</code>, <code>cut</code>, <code>robust</code> and
+with components <code>annealing</code>, <code>max_iter</code> (<code>NULL</code> when it is not given
+in the <code>"continuous"</code> annealing), <code>cut</code>, <code>robust</code> and
 <code>adaptive</code> (the specifications of the robust updates and of the
 adaptive weights, <code>NULL</code> without them).</p>
     </div>

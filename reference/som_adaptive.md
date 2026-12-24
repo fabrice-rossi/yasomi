@@ -4,7 +4,10 @@
 or of several dissimilarities, adapted during the batch training, for
 the `adaptive` argument of
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md).
-A variable that the map organises well receives a large weight.
+A variable that the map organises well receives a large weight. They
+also apply to a k-means
+([`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)),
+a map without neighbourhood, except for the sparse weights.
 
 ## Usage
 

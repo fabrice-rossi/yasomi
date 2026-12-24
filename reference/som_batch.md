@@ -2,11 +2,14 @@
 
 `som_batch()` gives the batch training algorithm of a self-organising
 map and its parameters, for
-[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md).
-At each epoch, every observation is assigned to its best matching unit,
-then every prototype is replaced by a weighted mean of the observations,
-the weights being the influences of the units of the observations on the
-unit of the prototype (Kohonen, 2001).
+[`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md),
+or those of a k-means, for
+[`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md),
+whose help page says how they apply. At each epoch, every observation is
+assigned to its best matching unit, then every prototype is replaced by
+a weighted mean of the observations, the weights being the influences of
+the units of the observations on the unit of the prototype (Kohonen,
+2001).
 
 ## Usage
 
@@ -29,8 +32,10 @@ som_batch(
 - max_iter:
 
   the maximum number of epochs for one radius in the `"stepwise"`
-  annealing (75 by default; 1, its only meaningful value, in the
-  `"continuous"` annealing).
+  annealing, 75 by default. It is not used in the `"continuous"`
+  annealing, which performs one epoch for each radius. For a k-means,
+  the maximum number of iterations, 75 by default, whatever the
+  annealing.
 
 - cut:
 
@@ -55,7 +60,8 @@ som_batch(
 ## Value
 
 An object of class `"som_batch"` and `"som_algorithm"`, a list with
-components `annealing`, `max_iter`, `cut`, `robust` and `adaptive` (the
+components `annealing`, `max_iter` (`NULL` when it is not given in the
+`"continuous"` annealing), `cut`, `robust` and `adaptive` (the
 specifications of the robust updates and of the adaptive weights, `NULL`
 without them).
 

@@ -3,7 +3,9 @@
 `som_robust()` specifies the robust updates of the prototypes of the
 batch algorithm, for the `robust` argument of
 [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md).
-They limit the influence of the outliers on the prototypes.
+They limit the influence of the outliers on the prototypes of a map, or
+of a k-means
+([`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)).
 
 ## Usage
 

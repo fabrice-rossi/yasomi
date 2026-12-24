@@ -116,9 +116,12 @@ hit maps, colour coding of the prior structure).
   give its own outputs.
 
 - [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
-  specifies a batch k-means, which
+  specifies a k-means, a map without neighbourhood, which
   [`fit()`](https://generics.r-lib.org/reference/fit.html) applies to
-  vector data or to a kernel matrix.
+  the same data as a map, tables excepted, with the same options of
+  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md)
+  (see
+  [`fit.kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md)).
 
 ## Vignettes
 

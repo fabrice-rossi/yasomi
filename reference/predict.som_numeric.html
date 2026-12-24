@@ -187,24 +187,24 @@ training observations, e.g. with their 5% quantile.</p>
 <span class="r-in"><span><span class="va">map</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">map</span>, <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .unit .distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    16 0.3289285</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     6 0.2326349</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    16 0.1353965</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     2 0.4898250</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    16 0.2915070</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     2 0.5706197</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     5 0.2386591</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    15 0.4601294</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    15 0.1491524</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    20 0.5189578</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    20 0.2977231</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     5 1.2613250</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># dissimilarities: between the training and the new observations</span></span></span>
 <span class="r-in"><span><span class="va">rmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cross</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="va">train</span>, <span class="op">-</span><span class="va">train</span><span class="op">]</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">rmap</span>, <span class="va">cross</span>, second_unit <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .unit .distance .second_unit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    16 0.3289285           21</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     6 0.2326349           11</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    16 0.1353965           21</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     2 0.4898250            6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    16 0.2915070           21</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     2 0.5706197            1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     5 0.2386591            4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    15 0.4601294           10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    15 0.1491524            9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    20 0.5189578           25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    20 0.2977231           15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     5 1.2613250            4</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># linear kernel</span></span></span>
 <span class="r-in"><span><span class="va">kmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span>, <span class="fu"><a href="as_kernel_matrix.html">as_kernel_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">tcrossprod</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -212,23 +212,23 @@ training observations, e.g. with their 5% quantile.</p>
 <span class="r-in"><span>  new_data_norms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .unit .distance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    16 0.3289285</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     6 0.2326349</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    16 0.1353965</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     2 0.4898250</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    16 0.2915070</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     2 0.5706197</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     5 0.2386591</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    15 0.4601294</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    15 0.1491524</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    20 0.5189578</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    20 0.2977231</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     5 1.2613250</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a GTM: the positions of the new observations and their log-likelihoods</span></span></span>
 <span class="r-in"><span><span class="va">gtm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="fu"><a href="gtm_model.html">gtm_model</a></span><span class="op">(</span><span class="fu"><a href="som_grid.html">som_grid</a></span><span class="op">(</span><span class="fl">14</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>, <span class="va">X</span><span class="op">[</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">gtm</span>, <span class="va">X</span><span class="op">[</span><span class="op">-</span><span class="va">train</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .unit .distance       .x       .y .log_likelihood</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    58 0.1057677 2.126936 4.796206       -1.143892</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    30 0.1091558 1.451752 5.955480       -1.562469</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   100 0.2345281 2.334031 4.151751       -1.661332</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    16 0.2751297 1.653359 6.758109       -2.486851</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    59 0.3182801 2.657464 4.303915       -1.785371</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     3 0.4017698 2.560305 9.576198       -3.755309</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    13 0.1737225 13.08912 9.656620       -2.798208</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    70 0.3436457 13.82918 5.425952       -2.968262</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    70 0.2477698 13.61793 6.465061       -2.339704</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   111 0.3851886 12.71593 2.476142       -2.805891</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   139 0.2765897 13.30594 3.186211       -1.951185</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    14 0.8044010 13.98313 9.999740       -8.079138</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

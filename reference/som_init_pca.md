@@ -185,9 +185,10 @@ methods:
   variant of scikit-learn, whose default is \\2 + \lfloor \log k
   \rfloor\\ candidates for \\k\\ prototypes. It is the default
   initialisation of
-  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md).
-  Its prototypes are observations placed on the grid in a random order:
-  a map is better started by the PCA.
+  [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md),
+  except with robust updates: k-means++ draws the outliers, far from the
+  other observations. Its prototypes are observations placed on the grid
+  in a random order: a map is better started by the PCA.
 
 `som_init_given()` uses given prototypes: a matrix with one row per unit
 of the prior structure, or the prototypes of a fitted map (for instance

@@ -236,7 +236,9 @@ observations and keeps the one that lowers most the sum of the squared
 distances of the observations to their closest prototypes: the greedy
 variant of scikit-learn, whose default is \(2 + \lfloor \log k
   \rfloor\) candidates for \(k\) prototypes. It is
-the default initialisation of <code><a href="kmeans_model.html">kmeans_model()</a></code>. Its prototypes are
+the default initialisation of <code><a href="kmeans_model.html">kmeans_model()</a></code>, except with robust
+updates: k-means++ draws the outliers, far from the other
+observations. Its prototypes are
 observations placed on the grid in a random order: a map is better
 started by the PCA.</p></li>
 </ul><p><code>som_init_given()</code> uses given prototypes: a matrix with one row per unit

@@ -110,12 +110,14 @@ aliases.
   ([\#30](https://github.com/fabrice-rossi/yasomi/issues/30)) and tunes
   several initialisation methods together (`som.tune()` failed)
   ([\#39](https://github.com/fabrice-rossi/yasomi/issues/39)).
-- `kmeans_model(k, init, max_iter)` and
+- `kmeans_model(k, init, n_init, algorithm)` and
   [`fit()`](https://generics.r-lib.org/reference/fit.html) replace
   `batchkmeans()`: `fit(kmeans_model(3), data)` clusters vector data, or
   a kernel matrix with the kernel k-means. `k` was `ncenters`,
-  `max_iter` was `max.iter`, and the initial prototypes are given by
-  `init` as for
+  `max.iter` is the `max_iter` of
+  [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
+  given in `algorithm`, and the initial prototypes are given by `init`
+  as for
   [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
   (a random method of
   [`som_init_random()`](https://fabrice-rossi.github.io/yasomi/reference/som_init_pca.md)
@@ -1040,6 +1042,23 @@ methods and by functions returning data frames.
   k-means takes a formula. The prototype of a factor holds the
   frequencies of its levels in the cluster
   ([\#181](https://github.com/fabrice-rossi/yasomi/issues/181)).
+- The k-means is trained by the algorithm of the maps, as a map without
+  neighbourhood
+  ([\#223](https://github.com/fabrice-rossi/yasomi/issues/223)):
+  - [`fit()`](https://generics.r-lib.org/reference/fit.html) applies it
+    to all the data of a map except tables: vectors with missing values,
+    dissimilarities (one or several), Nyström approximations and
+    principal coordinates, besides complete vectors and kernels;
+  - `kmeans_model(algorithm = )` takes
+    [`som_batch()`](https://fabrice-rossi.github.io/yasomi/reference/som_batch.md),
+    with its robust updates and its adaptive weights;
+  - [`fit()`](https://generics.r-lib.org/reference/fit.html) draws the
+    initial prototypes `n_init` times, ten by default, and keeps the
+    best clustering; its `starts` component describes them. A robust
+    k-means starts by default from observations drawn at random, as
+    k-means++ draws the outliers, and chooses its best start by a robust
+    error;
+  - `keep_history = TRUE` keeps the prototypes of each iteration.
 - The k-means behaves as the maps where it can
   ([\#221](https://github.com/fabrice-rossi/yasomi/issues/221)):
   [`update()`](https://rdrr.io/r/stats/update.html) changes a

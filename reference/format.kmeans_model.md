@@ -1,12 +1,13 @@
-# Describe a batch k-means specification or clustering
+# Describe a k-means specification or clustering
 
 Print methods for the specifications created by
 [`kmeans_model()`](https://fabrice-rossi.github.io/yasomi/reference/kmeans_model.md)
 and the clusterings returned by
 [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.kmeans_model.md):
-the number of clusters and, for a clustering, of observations, the
-number of iterations and the final quantisation error, then the scaling
-of the data and the coding of their factors.
+the number of clusters and, for a clustering, of observations, the final
+quantisation error, the number of iterations and of starts, then the
+robust updates or the adaptive weights, the scaling of the data and the
+coding of their factors.
 
 ## Usage
 
@@ -57,11 +58,11 @@ model
 #> ── Batch k-means specification ──
 #> 
 #> • 3 clusters, at most 75 iterations.
-#> • Initialisation: random (kmeans++).
+#> • Initialisation: random (kmeans++), best of 10 starts.
 fit(model, scale(iris[1:4]))
 #> 
 #> ── Batch k-means clustering ──
 #> 
 #> • 3 clusters of 150 observations.
-#> • Quantisation error: 0.927328, after 7 iterations.
+#> • Quantisation error: 0.925922, after 6 iterations (best of 10 starts).
 ```

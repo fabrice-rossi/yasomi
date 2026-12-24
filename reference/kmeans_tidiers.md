@@ -51,7 +51,8 @@ A data frame:
   row with columns `clusters` (the number of clusters), `observations`
   (the number of training observations), `quantisation_error` (see
   [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)),
-  `iterations` and `stable` (whether the partition is stable).
+  `iterations` and `stable` (whether the partition is stable), for the
+  start that is kept.
 
 ## Details
 
@@ -77,11 +78,16 @@ back the factors, and
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives the
 prototype of a factor coded by indicators as one column per level, named
 `<variable>_<level>`, the proportion of the level in the cluster. An
-ordered factor coded by integers has its mean code.
+ordered factor coded by integers has its mean code. The k-means of
+principal coordinates
+([`reduced_data()`](https://fabrice-rossi.github.io/yasomi/reference/reduced_data.md))
+has its prototypes in the original variables, but
+[`augment()`](https://generics.r-lib.org/reference/augment.html) gives
+the coordinates.
 [`augment()`](https://generics.r-lib.org/reference/augment.html) needs
 the data kept in the clustering (`keep_data = TRUE`, the default) for
-the distances; for the kernel k-means, `data` gives the observations in
-any tabular form.
+the distances, except for the relational k-means; for the relational and
+kernel k-means, `data` gives the observations in any tabular form.
 
 ## See also
 

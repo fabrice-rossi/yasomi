@@ -21,7 +21,8 @@ two dimensions.
   the [GTM](https://fabrice-rossi.github.io/yasomi/articles/gtm.html),
   its probabilistic counterpart, [explained on data in the
   plane](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.html);
-  the batch k-means.
+  the k-means, on the same data and with the same robust updates and
+  adaptive weights.
 - **Prior structures and scale.** Rectangular and hexagonal grids,
   [cylinders, tori, spheres, lines and
   rings](https://fabrice-rossi.github.io/yasomi/articles/structures.html),
