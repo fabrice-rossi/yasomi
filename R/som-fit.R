@@ -101,7 +101,7 @@ print.summary_som_fit <- function(x, ...) {
 
 #' Type of data of a fitted map
 #'
-#' @param som a fitted map, or a k-means clustering.
+#' @param som a fitted map (that of a k-means is given by `kmeans_map()`).
 #' @returns `"numerical"`, `"relational"`, `"kernel"`, `"contingency"` or
 #'   `"disjunctive"`.
 #' @noRd
@@ -112,7 +112,7 @@ som_type <- function(som) {
     "contingency"
   } else if (inherits(som, "som_relational")) {
     "relational"
-  } else if (inherits(som, c("som_kernel", "kmeans_kernel"))) {
+  } else if (inherits(som, "som_kernel")) {
     "kernel"
   } else {
     "numerical"

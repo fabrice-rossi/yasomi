@@ -631,7 +631,9 @@ reference_kmeans <- function() {
     prototypes = "observations", random = "uniform", cluster = "partition"
   )
   for (init in names(methods)) {
-    model <- kmeans_model(ncenters, init = som_init_random(methods[[init]]))
+    model <- kmeans_model(ncenters,
+      init = som_init_random(methods[[init]]), n_init = 1
+    )
     set.seed(42)
     res[[paste("numeric", init, sep = "-")]] <- reference_try(outputs(
       fit(model, data$train)
@@ -783,13 +785,15 @@ reference_kmeans_corrections <- function(expected) {
     )
   }
   set.seed(42)
-  centres <- kmeans_init(model, data$train, NULL)
+  grid <- som_grid(5, 1)
+  centres <- initial_prototypes(model$init, data$train, grid)
   lloyd <- reference_lloyd(data$train, centres)
   expected[["numeric-random"]] <- outputs(
     lloyd, lloyd$centres, as.double(lloyd$cluster)
   )
   set.seed(42)
-  coefs <- kmeans_init(model, reference_typed_data("kernel", data), NULL)
+  kernel <- reference_typed_data("kernel", data)
+  coefs <- initial_prototypes(model$init, kernel, grid)
   lloyd <- reference_lloyd(data$train, coefs %*% data$train, coefs)
   expected[["kernel-random"]] <- outputs(lloyd, lloyd$coefs, lloyd$cluster)
   expected

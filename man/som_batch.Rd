@@ -17,8 +17,10 @@ som_batch(
 \code{"stepwise"}.}
 
 \item{max_iter}{the maximum number of epochs for one radius in the
-\code{"stepwise"} annealing (75 by default; 1, its only meaningful value, in
-the \code{"continuous"} annealing).}
+\code{"stepwise"} annealing, 75 by default. It is not used in the
+\code{"continuous"} annealing, which performs one epoch for each radius. For
+a k-means, the maximum number of iterations, 75 by default, whatever
+the annealing.}
 
 \item{cut}{the minimal influence taken into account by the SOM for vector
 data (the variants for dissimilarities and kernels use all the
@@ -34,17 +36,19 @@ dissimilarity, \code{som_adaptive()}) or a specification made by
 }
 \value{
 An object of class \code{"som_batch"} and \code{"som_algorithm"}, a list
-with components \code{annealing}, \code{max_iter}, \code{cut}, \code{robust} and
+with components \code{annealing}, \code{max_iter} (\code{NULL} when it is not given
+in the \code{"continuous"} annealing), \code{cut}, \code{robust} and
 \code{adaptive} (the specifications of the robust updates and of the
 adaptive weights, \code{NULL} without them).
 }
 \description{
 \code{som_batch()} gives the batch training algorithm of a self-organising map
-and its parameters, for \code{\link[=som_model]{som_model()}}. At each epoch, every observation is
-assigned to its best matching unit, then every prototype is replaced by a
-weighted mean of the observations, the weights being the influences of
-the units of the observations on the unit of the prototype (Kohonen,
-2001).
+and its parameters, for \code{\link[=som_model]{som_model()}}, or those of a k-means, for
+\code{\link[=kmeans_model]{kmeans_model()}}, whose help page says how they apply. At each epoch, every
+observation is assigned to its best matching unit, then every prototype is
+replaced by a weighted mean of the observations, the weights being the
+influences of the units of the observations on the unit of the prototype
+(Kohonen, 2001).
 }
 \details{
 In the \code{"continuous"} annealing (default), the algorithm performs one

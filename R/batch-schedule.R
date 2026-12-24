@@ -13,6 +13,13 @@
 #' oscillates (it is the assignment before the previous one), which the
 #' trace records in its `oscillating` column.
 #'
+#' The batch k-means (`control$kmeans`) is a single radius of the
+#' `"stepwise"` mode, with the exceptions of the compiled loop: no cluster
+#' holds the observations at the start, so that the first assignment always
+#' counts as a change; the oscillations are not looked for; and when the
+#' last epoch changed the assignment, an update precedes the final
+#' assignment.
+#'
 #' @param control the training parameters given by `model_control()`.
 #' @param state the state of the algorithm, a list whose component `unit`
 #'   holds the current assignment of the observations (every observation
@@ -34,7 +41,8 @@ batch_schedule <- function(control, state, assign, update) {
   step <- function(epoch, s, radius, iteration) {
     assignment <- assign(epoch$state)
     changed <- !identical(assignment$unit, epoch$state$unit)
-    oscillating <- !continuous && identical(assignment$unit, epoch$previous)
+    oscillating <- !continuous && !control$kmeans &&
+      identical(assignment$unit, epoch$previous)
     tr$add(s, radius, iteration, assignment$error, !changed, oscillating,
       prototypes = assignment$prototypes
     )
@@ -44,6 +52,9 @@ batch_schedule <- function(control, state, assign, update) {
       state = epoch$state, previous = previous, changed = changed,
       oscillating = oscillating
     )
+  }
+  if (control$kmeans) {
+    state["unit"] <- list(NULL)
   }
   radii <- control$radii
   steps <- length(radii)
@@ -74,6 +85,9 @@ batch_schedule <- function(control, state, assign, update) {
         }
       }
     }
+  }
+  if (epoch$changed && control$kmeans) {
+    epoch$state <- update(epoch$state, radius)
   }
   if (epoch$changed || continuous) {
     epoch <- step(epoch, steps, radii[steps], NA_integer_)

@@ -17,15 +17,11 @@
 #'   `ordered` components).
 #' @param arg the name of the argument, for the error messages.
 #' @param call the environment of the call, for the error messages.
-#' @param missing,multiple whether missing values, and several
-#'   dissimilarities or a contingency table, are accepted (see
-#'   `prepare_data()`): by a map, not by the k-means.
 #' @returns The prepared data (see `prepare_data()`), keeping the row names
 #'   of a matrix or the explicit row names of a data frame.
 #' @noRd
 prepare_training_data <- function(data, formula, model, arg = "data",
-                                  call = rlang::caller_env(),
-                                  missing = TRUE, multiple = TRUE) {
+                                  call = rlang::caller_env()) {
   terms <- NULL
   # the row names that as.matrix() keeps, not those model.frame() makes
   automatic <- is.data.frame(data) && .row_names_info(data) <= 0L
@@ -41,9 +37,7 @@ prepare_training_data <- function(data, formula, model, arg = "data",
     rownames(data) <- row_names
     attr(data, "coding") <- coding
   }
-  prepare_data(data,
-    missing = missing, multiple = multiple, arg = arg, call = call
-  )
+  prepare_data(data, missing = TRUE, multiple = TRUE, arg = arg, call = call)
 }
 
 #' Whether a data frame has columns to code

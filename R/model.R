@@ -493,11 +493,12 @@ updated_arguments <- function(args, changes, constructor, name, example,
 #' Batch training algorithm of a self-organising map
 #'
 #' `som_batch()` gives the batch training algorithm of a self-organising map
-#' and its parameters, for [som_model()]. At each epoch, every observation is
-#' assigned to its best matching unit, then every prototype is replaced by a
-#' weighted mean of the observations, the weights being the influences of
-#' the units of the observations on the unit of the prototype (Kohonen,
-#' 2001).
+#' and its parameters, for [som_model()], or those of a k-means, for
+#' [kmeans_model()], whose help page says how they apply. At each epoch, every
+#' observation is assigned to its best matching unit, then every prototype is
+#' replaced by a weighted mean of the observations, the weights being the
+#' influences of the units of the observations on the unit of the prototype
+#' (Kohonen, 2001).
 #'
 #' In the `"continuous"` annealing (default), the algorithm performs one
 #' epoch for each radius. In the `"stepwise"` annealing, it performs epochs
@@ -519,8 +520,10 @@ updated_arguments <- function(args, changes, constructor, name, example,
 #' @param annealing the annealing mode, `"continuous"` (default) or
 #'   `"stepwise"`.
 #' @param max_iter the maximum number of epochs for one radius in the
-#'   `"stepwise"` annealing (75 by default; 1, its only meaningful value, in
-#'   the `"continuous"` annealing).
+#'   `"stepwise"` annealing, 75 by default. It is not used in the
+#'   `"continuous"` annealing, which performs one epoch for each radius. For
+#'   a k-means, the maximum number of iterations, 75 by default, whatever
+#'   the annealing.
 #' @param cut the minimal influence taken into account by the SOM for vector
 #'   data (the variants for dissimilarities and kernels use all the
 #'   influences).
@@ -531,7 +534,8 @@ updated_arguments <- function(args, changes, constructor, name, example,
 #'   dissimilarity, `som_adaptive()`) or a specification made by
 #'   [som_adaptive()].
 #' @returns An object of class `"som_batch"` and `"som_algorithm"`, a list
-#'   with components `annealing`, `max_iter`, `cut`, `robust` and
+#'   with components `annealing`, `max_iter` (`NULL` when it is not given
+#'   in the `"continuous"` annealing), `cut`, `robust` and
 #'   `adaptive` (the specifications of the robust updates and of the
 #'   adaptive weights, `NULL` without them).
 #' @references Kohonen, T. (2001) *Self-Organizing Maps*, 3rd edition,
@@ -568,13 +572,12 @@ som_batch <- function(annealing = c("continuous", "stepwise"),
       class = "yasomi_error_unsupported"
     )
   }
-  if (is.null(max_iter)) {
-    max_iter <- switch(annealing,
-      stepwise = 75,
-      continuous = 1
-    )
+  if (is.null(max_iter) && annealing == "stepwise") {
+    max_iter <- 75
   }
-  check_count(max_iter)
+  if (!is.null(max_iter)) {
+    check_count(max_iter)
+  }
   check_number(cut)
   structure(
     list(
@@ -745,7 +748,7 @@ model_control <- function(model, keep_history = FALSE) {
   )
   list(
     mode = model$algorithm$annealing, radii = model$radii,
-    max.iter = model$algorithm$max_iter, kernel = kernel,
+    max.iter = model$algorithm$max_iter %||% 1, kernel = kernel,
     normalised = model$normalised && model$assignment == "heskes",
     assignment = model$assignment, cut = model$algorithm$cut,
     robust.int = robust_code(model$algorithm),
@@ -766,7 +769,8 @@ model_control <- function(model, keep_history = FALSE) {
       single = 0,
       heskes = 1
     ),
-    keep_history = keep_history
+    keep_history = keep_history,
+    kmeans = isTRUE(model$kmeans)
   )
 }
 

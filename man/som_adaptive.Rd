@@ -41,7 +41,9 @@ An object of class \code{"som_adaptive"}, a list with components
 \code{som_adaptive()} specifies the weights of the variables of vector data,
 or of several dissimilarities, adapted during the batch training, for the
 \code{adaptive} argument of \code{\link[=som_batch]{som_batch()}}. A variable that the map organises
-well receives a large weight.
+well receives a large weight. They also apply to a k-means
+(\code{\link[=kmeans_model]{kmeans_model()}}), a map without neighbourhood, except for the sparse
+weights.
 }
 \details{
 The squared distances between the observations and the prototypes of

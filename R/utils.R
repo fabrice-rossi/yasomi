@@ -166,6 +166,30 @@ robust_update <- function(squared, weights, control) {
   list(rho = rho, update = weights * rho)
 }
 
+#' Whether the robust weights of a k-means are stable
+#'
+#' The partition of a robust k-means can be stable while the robust weights,
+#' and hence the prototypes, still change. As in the compiled loop
+#' (`robust_tolerance` in `src/som.cpp`), the weights are stable when the
+#' sum of their absolute changes is at most a ten-thousandth of their sum.
+#' The weights of a map are not considered, since its radii decide when the
+#' training ends.
+#'
+#' @param previous,current the robust weights after the previous and the
+#'   current assignment, results of `robust_update()` (`NULL` without robust
+#'   updates).
+#' @param control the training parameters given by `model_control()`.
+#' @returns `TRUE` when the weights do not prevent the partition from being
+#'   stable.
+#' @noRd
+robust_settled <- function(previous, current, control) {
+  if (!control$kmeans || is.null(current)) {
+    return(TRUE)
+  }
+  moved <- sum(abs(current$update - previous$update))
+  moved <= 1e-4 * sum(current$update)
+}
+
 #' State of the training of a relational or kernel SOM
 #'
 #' The prototypes used by an assignment, with the quantities from which the
@@ -219,16 +243,6 @@ map_observation_names <- function(object) {
     }
   }
   names
-}
-
-#' Units of the training observations
-#'
-#' @param object a fitted map or a k-means clustering.
-#' @returns The index of the unit, or of the cluster, of each training
-#'   observation.
-#' @noRd
-fitted_units <- function(object) {
-  if (inherits(object, "kmeans_fit")) object$cluster else object$unit
 }
 
 #' Script of the pages of the package

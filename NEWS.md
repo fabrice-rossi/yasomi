@@ -83,9 +83,10 @@ removed without deprecated aliases.
   in the data frame `results` (was separate vectors). It uses the
   assignment rule (`som.tune()` ignored it) (#30) and tunes several
   initialisation methods together (`som.tune()` failed) (#39).
-* `kmeans_model(k, init, max_iter)` and `fit()` replace `batchkmeans()`:
-  `fit(kmeans_model(3), data)` clusters vector data, or a kernel matrix with
-  the kernel k-means. `k` was `ncenters`, `max_iter` was `max.iter`, and
+* `kmeans_model(k, init, n_init, algorithm)` and `fit()` replace
+  `batchkmeans()`: `fit(kmeans_model(3), data)` clusters vector data, or a
+  kernel matrix with the kernel k-means. `k` was `ncenters`, `max.iter` is
+  the `max_iter` of `som_batch()`, given in `algorithm`, and
   the initial prototypes are given by `init` as for `som_model()` (a random
   method of `som_init_random()` or a matrix). The result has classes
   `"kmeans_numeric"` or `"kmeans_kernel"` and `"kmeans_fit"` (were
@@ -720,6 +721,20 @@ given by `fortify()` methods and by functions returning data frames.
   arguments `scaling`, `factors` and `ordered` of `som_model()`, and
   `fit()` of a k-means takes a formula. The prototype of a factor holds
   the frequencies of its levels in the cluster (#181).
+* The k-means is trained by the algorithm of the maps, as a map without
+  neighbourhood (#223):
+  - `fit()` applies it to all the data of a map except tables: vectors
+    with missing values, dissimilarities (one or several), Nyström
+    approximations and principal coordinates, besides complete vectors
+    and kernels;
+  - `kmeans_model(algorithm = )` takes `som_batch()`, with its robust
+    updates and its adaptive weights;
+  - `fit()` draws the initial prototypes `n_init` times, ten by default,
+    and keeps the best clustering; its `starts` component describes them.
+    A robust k-means starts by default from observations drawn at random,
+    as k-means++ draws the outliers, and chooses its best start by a
+    robust error;
+  - `keep_history = TRUE` keeps the prototypes of each iteration.
 * The k-means behaves as the maps where it can (#221): `update()` changes a
   `kmeans_model()`, `quantisation_error()` takes new data and other weights,
   and a map or a k-means starts from a fitted k-means

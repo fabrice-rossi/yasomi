@@ -187,6 +187,12 @@ cpp_robust_weights <- function(squared, weights, robust, tuning) {
 #' @param robust the robust updates (0 none, 1 Huber, 2 bisquare, 3
 #'   absolute, 4 coordinate-wise medians, see `som_batch()`).
 #' @param tuning the tuning constant of the robust weights.
+#' @param kmeans whether the training is a batch k-means (a map without
+#'   neighbourhood, trained with a single radius in the stepwise mode). No
+#'   cluster then holds the observations at the start, so that the first
+#'   assignment always counts as a change; the partition is stable when
+#'   the robust weights are too; and when the last epoch changed the
+#'   partition, the prototypes are updated before the final assignment.
 #' @returns A list with components `prototypes`, `classif` (from 1),
 #'   `errors`, the quantisation error after each assignment, and `trace`, a
 #'   data frame with one row per assignment: `step` (index of the radius),
@@ -199,7 +205,7 @@ cpp_robust_weights <- function(squared, weights, robust, tuning) {
 #'   `robust_weights`, those of the observations computed from the last
 #'   assignment.
 #' @noRd
-cpp_batch_som <- function(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads = 1L, robust = 0L, tuning = 0) {
-    .Call(`_yasomi_cpp_batch_som`, prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads, robust, tuning)
+cpp_batch_som <- function(prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads = 1L, robust = 0L, tuning = 0, kmeans = FALSE) {
+    .Call(`_yasomi_cpp_batch_som`, prototypes, data, weights, assignment, grid_dist, radii, max_iter, kernel, normalised, cut, continuous, keep_history, threads, robust, tuning, kmeans)
 }
 

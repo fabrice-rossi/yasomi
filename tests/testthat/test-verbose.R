@@ -91,10 +91,17 @@ test_that("the k-means reports its iterations", {
 
 test_that("the k-means warns when the partition is not stable", {
   data <- reference_data()
-  model <- kmeans_model(3, init = data$train[1:3, ], max_iter = 1)
+  model <- kmeans_model(3,
+    init = data$train[1:3, ],
+    algorithm = som_batch(max_iter = 1)
+  )
   expect_snapshot(km <- fit(model, data$train))
+  expect_snapshot(
+    km <- suppressWarnings(fit(model, data$train, verbose = TRUE))
+  )
   kmodel <- kmeans_model(3,
-    init = selection_matrix(1:3, nrow(data$train)), max_iter = 2
+    init = selection_matrix(1:3, nrow(data$train)),
+    algorithm = som_batch(max_iter = 2)
   )
   expect_warning(
     fit(kmodel, reference_typed_data("kernel", data)),
@@ -108,7 +115,10 @@ test_that("the k-means warns when the partition is not stable", {
 
 test_that("the k-means records the error of its final partition (#38)", {
   data <- reference_data()
-  model <- kmeans_model(3, init = data$train[1:3, ], max_iter = 1)
+  model <- kmeans_model(3,
+    init = data$train[1:3, ],
+    algorithm = som_batch(max_iter = 1)
+  )
   km <- suppressWarnings(fit(model, data$train))
   expect_identical(nrow(km$trace), 2L)
   expect_equal(km$trace$error[2], quantisation_error(km))
@@ -119,7 +129,8 @@ test_that("the k-means records the error of its final partition (#38)", {
   )
   for (max_iter in 1:2) {
     kmodel <- kmeans_model(3,
-      init = selection_matrix(1:3, nrow(data$train)), max_iter = max_iter
+      init = selection_matrix(1:3, nrow(data$train)),
+      algorithm = som_batch(max_iter = max_iter)
     )
     kkm <- suppressWarnings(fit(kmodel, reference_typed_data("kernel", data)))
     expect_identical(nrow(kkm$trace), max_iter + 1L)

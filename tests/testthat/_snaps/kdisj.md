@@ -85,8 +85,8 @@
       fit(kmeans_model(2), table)
     Condition
       Error in `fit()`:
-      ! `data` must be a numeric matrix or data frame, a <dist> object or a kernel matrix
-      x `data` is a <disjunctive_table> object.
+      ! The k-means cannot cluster a disjunctive table
+      i Map its individuals and its levels with `som_model()` (KDISJ), or give the data frame of the factors, whose levels the k-means codes by their indicators.
 
 # the deviations of the levels compare them with their units (#180)
 

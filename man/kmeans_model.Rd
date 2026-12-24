@@ -7,8 +7,9 @@
 \usage{
 kmeans_model(
   k,
-  init = som_init_random("kmeans++"),
-  max_iter = 75,
+  init = NULL,
+  n_init = 10,
+  algorithm = som_batch(),
   scaling = c("none", "centre", "unit_variance"),
   factors = c("balanced", "raw", "standardised", "famd"),
   ordered = c("indicators", "integer")
@@ -20,10 +21,16 @@ kmeans_model(
 \item{k}{the number of clusters.}
 
 \item{init}{the initialisation of the prototypes: an object created by
-\code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}}, or a matrix of initial
-prototypes (see Details), in the space of the scaled data.}
+\code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}}, a matrix of initial
+prototypes, in the space of the scaled data, or a fitted k-means or
+map. By default (\code{NULL}), k-means++ or, with robust updates,
+observations drawn at random (see the section "Initialisation").}
 
-\item{max_iter}{the maximum number of iterations.}
+\item{n_init}{the number of random starts (10 by default), among which
+the best clustering is kept. Given prototypes are used once.}
+
+\item{algorithm}{the algorithm, given by \code{\link[=som_batch]{som_batch()}} (see the section
+"Algorithm").}
 
 \item{scaling}{the scaling of vector data before the clustering:
 \code{"none"} (default), \code{"centre"} or \code{"unit_variance"} (see the section
@@ -44,34 +51,89 @@ name; \code{NULL} restores the default value of an argument.}
 }
 \value{
 An object of class \code{"kmeans_model"}, a list with components \code{k},
-\code{init}, \code{max_iter}, \code{scaling}, \code{factors} and \code{ordered}. \code{update()}
-returns the specification with some of its arguments changed.
+\code{init} (the initialisation, chosen when it is not given), \code{n_init},
+\code{algorithm}, \code{scaling}, \code{factors}, \code{ordered} and \code{args}, the arguments
+as they were given, for \code{update()}, which returns the specification
+with some of them changed.
 }
 \description{
-\code{kmeans_model()} specifies a batch k-means clustering, which \code{\link[=fit]{fit()}} then
+\code{kmeans_model()} specifies a k-means clustering, which \code{\link[=fit]{fit()}} then
 applies to data. The batch k-means (Lloyd's algorithm) alternates the
 assignment of the observations to their closest prototype and the
 replacement of each prototype by the centre of mass of its cluster, until
 the partition is stable.
 }
 \details{
-\code{\link[=fit]{fit()}} implements the batch k-means for two data representations:
-\itemize{
-\item a matrix or a data frame of observations, for the standard k-means;
-\item a kernel matrix (a \code{"kernel_matrix"} object, see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}), for
-the kernel k-means, which (implicitly) clusters the data in the feature
-space induced by the kernel. The prototypes are then represented by
-their coefficients over the observations.
+A k-means is a self-organising map without neighbourhood: each unit is a
+cluster, and its prototype depends on its own observations only. The
+specification follows that of a map (\code{\link[=som_model]{som_model()}}), and \code{\link[=fit]{fit()}} accepts
+the same data: vectors, with missing values and factors, dissimilarities,
+kernels, and their approximations (see \link[=fit.kmeans_model]{fit()}).
 }
+\section{Initialisation}{
 
-The initial prototypes are drawn at random by default, by the seeding
+The initial prototypes are drawn at random by default, with the seeding
 of k-means++ (\code{som_init_random("kmeans++")}, see \code{\link[=som_init_random]{som_init_random()}}):
 observations spread over the data, each drawn with a probability
 proportional to its squared distance to the closest one already drawn.
-They can also be given as a matrix (one row per cluster) or with
-\code{\link[=som_init_given]{som_init_given()}}. The other random methods of \code{\link[=som_init_random]{som_init_random()}} are
-available; the PCA initialisation, which needs a prior structure, is
-not.
+The result of a k-means depends on its initial prototypes. \code{\link[=fit]{fit()}}
+therefore draws them \code{n_init} times and keeps the clustering of lowest
+quantisation error, the first one when several starts reach it. Set the
+seed of the random number generator of R with \code{\link[=set.seed]{set.seed()}} to reproduce a
+clustering.
+
+With robust updates, the default is \code{som_init_random("observations")}:
+observations drawn uniformly. The outliers are far from the other
+observations, so that k-means++ starts from them, and the robust updates
+cannot move a prototype away from an outlier that is alone in its
+cluster.
+
+The initial prototypes can also be given, as a matrix (one row per
+cluster), with \code{\link[=som_init_given]{som_init_given()}}, or as a k-means or a map fitted to
+the same type of data: there is then a single start. The other random
+methods of \code{\link[=som_init_random]{som_init_random()}} are available. The PCA and layout
+initialisations, which need a prior structure, are not.
+}
+
+\section{Algorithm}{
+
+\code{algorithm} is the algorithm of a map, \code{\link[=som_batch]{som_batch()}}, whose options
+apply to the k-means:
+\itemize{
+\item \code{max_iter}: the maximum number of iterations, 75 by default;
+\item \code{robust}: the robust updates of \code{\link[=som_robust]{som_robust()}}, which limit the
+influence of the outliers on the prototypes. The iterations go on until
+the robust weights are stable too: the sum of their changes must be at
+most a ten-thousandth of their sum. The quantisation error, which
+the outliers dominate, does not choose the best start: it is replaced
+by a robust error (see below);
+\item \code{adaptive}: the adaptive weights of the variables, of groups of
+variables or of several dissimilarities (\code{\link[=som_adaptive]{som_adaptive()}}). The k-means
+minimises the quantisation error weighted by them, their product
+being 1. The sparse weights (\code{som_adaptive(sparse = TRUE)}) are not
+available: after a random start, they keep noise variables.
+}
+
+\code{annealing} and \code{cut} concern the neighbourhood of a map: the first is
+not used, and the second cannot be changed. The online algorithm
+(\code{\link[=som_online]{som_online()}}) and the median one (\code{\link[=som_median]{som_median()}}) are not available
+for a k-means.
+
+The robust error of a start is \eqn{s^2 \sum_i w_i \rho(d_i / s) / \sum_i
+w_i}{s^2 sum_i w[i] rho(d[i] / s) / sum_i w[i]}, where \eqn{d_i}{d[i]} is
+the distance between the observation \eqn{i} and its prototype,
+\eqn{w_i}{w[i]} its weight, and \eqn{s} the weighted median of the
+distances (Yohai and Zamar, 1988). The loss \eqn{\rho} is that of the
+robust weights: \eqn{\rho(u) = u^2} for the small values of \eqn{u},
+then with \eqn{c} the tuning constant,
+\eqn{2 c u - c^2} beyond \eqn{c} for \code{"huber"}, and
+\eqn{c^2 (1 - (1 - (u / c)^2)^3) / 3}, constant beyond \eqn{c}, for
+\code{"bisquare"}. Without outliers, the robust error is thus close to the
+quantisation error. For \code{"absolute"} and \code{"median"}, it is the square of
+the mean distance.
+}
+
+\section{Scaling and factors}{
 
 Vector data are scaled and their factors coded as by a map: \code{scaling},
 \code{factors} and \code{ordered} are those of \code{\link[=som_model]{som_model()}} (see its sections
@@ -80,6 +142,7 @@ formula. The prototype of a factor coded by indicators holds the
 (weighted, coded) frequencies of its levels in the cluster, which
 \link[=kmeans_tidiers]{tidy()} gives as proportions.
 }
+
 \examples{
 # inspired by the examples of kmeans() in the stats package
 X <- cbind(rnorm(200, mean = 2, sd = 0.35), rnorm(200, mean = -1, sd = 0.35))
@@ -98,11 +161,10 @@ km
 plot(U, col = km$cluster, cex = 0.5)
 points(km$prototypes, col = 1:3, pch = 20, cex = 2)
 
-# the kernel k-means, with the linear kernel
-kkm <- fit(model, as_kernel_matrix(tcrossprod(U)))
-plot(U, col = kkm$cluster, cex = 0.5)
-# the prototypes in the original space
-points(kkm$prototypes \%*\% U, col = 1:3, pch = 20, cex = 2)
+# robust updates, and adaptive weights of the variables
+kmeans_model(3, algorithm = som_batch(robust = TRUE))
+adaptive <- fit(kmeans_model(3, algorithm = som_batch(adaptive = TRUE)), U)
+adaptive$variable_weights
 
 # numerical variables and a factor, scaled and coded as by a map
 fkm <- fit(
@@ -117,6 +179,10 @@ tidy(fkm)
 Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
 advantages of careful seeding, in: \emph{Proceedings of the 18th Annual
 ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)}, pp. 1027--1035.
+
+Yohai, V. J. and Zamar, R. H. (1988) High breakdown-point estimates of
+regression by means of the minimization of an efficient scale,
+\emph{Journal of the American Statistical Association}, 83, 406--413.
 }
 \seealso{
 \code{\link[=som_model]{som_model()}} for self-organising maps, which provide both a

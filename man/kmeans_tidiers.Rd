@@ -36,7 +36,8 @@ names are made unique if they clash with the other names);
 \item \code{glance()}: one row with columns \code{clusters} (the number of
 clusters), \code{observations} (the number of training observations),
 \code{quantisation_error} (see \code{\link[=quantisation_error]{quantisation_error()}}), \code{iterations} and
-\code{stable} (whether the partition is stable).
+\code{stable} (whether the partition is stable), for the start that is
+kept.
 }
 }
 \description{
@@ -58,9 +59,12 @@ given to \link[=fit.kmeans_model]{fit()}, as for a map (see
 the factors, and \code{tidy()} gives the prototype of a factor coded by
 indicators as one column per level, named \verb{<variable>_<level>}, the
 proportion of the level in the cluster. An ordered factor coded by
-integers has its mean code. \code{augment()} needs the data kept in the
-clustering (\code{keep_data = TRUE}, the default) for the distances; for the
-kernel k-means, \code{data} gives the observations in any tabular form.
+integers has its mean code. The k-means of principal coordinates
+(\code{\link[=reduced_data]{reduced_data()}}) has its prototypes in the original variables, but
+\code{augment()} gives the coordinates. \code{augment()} needs the data kept in the
+clustering (\code{keep_data = TRUE}, the default) for the distances, except
+for the relational k-means; for the relational and kernel k-means, \code{data}
+gives the observations in any tabular form.
 }
 \examples{
 km <- fit(

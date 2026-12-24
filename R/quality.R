@@ -71,12 +71,13 @@ quantisation_error.som_fit <- function(object, new_data = NULL,
 #' @export
 quantisation_error.kmeans_fit <- function(object, new_data = NULL,
                                           weights = NULL, ...) {
-  prototype_error(object, new_data, weights, ...)
+  prototype_error(kmeans_map(object), new_data, weights, ...)
 }
 
 #' Mean squared distance between observations and their prototypes
 #'
-#' @param object a fitted map or a k-means clustering.
+#' @param object a fitted map (that of a k-means is given by
+#'   `kmeans_map()`).
 #' @param new_data,weights,... the arguments of `quantisation_error()`.
 #' @param call the environment of the call, for the error messages.
 #' @returns The quantisation error.
@@ -92,8 +93,7 @@ prototype_error <- function(object, new_data, weights, ...,
     distances <- observation_distances(object,
       what = "The quantisation error with {.arg weights}", call = call
     )
-    unit <- fitted_units(object)
-    index <- cbind(seq_along(unit), unit)
+    index <- cbind(seq_along(object$unit), object$unit)
     weighted_average(relational_keep_positive(distances[index]), weights)
   } else {
     units <- new_data_units(object, new_data, ..., call = call)

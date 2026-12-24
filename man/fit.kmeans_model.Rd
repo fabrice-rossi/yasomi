@@ -2,7 +2,7 @@
 % Please edit documentation in R/kmeans.R
 \name{fit.kmeans_model}
 \alias{fit.kmeans_model}
-\title{Fit a batch k-means clustering to data}
+\title{Fit a k-means clustering to data}
 \usage{
 \method{fit}{kmeans_model}(
   object,
@@ -11,6 +11,7 @@
   ...,
   weights = NULL,
   keep_data = TRUE,
+  keep_history = FALSE,
   verbose = FALSE
 )
 }
@@ -18,8 +19,8 @@
 \item{object}{a k-means specification, created by \code{\link[=kmeans_model]{kmeans_model()}}.}
 
 \item{data}{the data to cluster: a numeric matrix or data frame of
-observations, a data frame with factors, or a kernel matrix (see
-\code{\link[=kmeans_model]{kmeans_model()}}).}
+observations, a data frame with factors, dissimilarities, a kernel
+matrix, or an approximation of them (see Details).}
 
 \item{formula}{\code{NULL} (default) or a one-sided formula of the variables
 of \code{data} (see Details).}
@@ -31,41 +32,78 @@ replication counts.}
 
 \item{keep_data}{whether the data are kept in the result.}
 
+\item{keep_history}{whether the prototypes used by each assignment of
+the observations are kept in the result.}
+
 \item{verbose}{whether to report the quantisation error of each iteration
 at the end of the clustering, in a message of class
 \code{"yasomi_message_training"}.}
 }
 \value{
-An object of class \code{"kmeans_fit"} and \code{"kmeans_numeric"} or
-\code{"kmeans_kernel"}: a list with components
+An object of class \code{"kmeans_fit"}, and of a class specific to
+the data: \code{"kmeans_numeric"}, \code{"kmeans_relational"} or
+\code{"kmeans_kernel"} (and \code{"kmeans_nystrom"} or \code{"kmeans_reduced"} before
+\code{"kmeans_numeric"} for the approximations). It is a list with components
 \itemize{
 \item \code{model}: the specification;
 \item \code{prototypes}: the prototypes, one per row (coefficients over the
-observations for the kernel k-means);
+observations for dissimilarities and kernels);
 \item \code{cluster}: the cluster of each observation, an integer vector;
-\item \code{trace}: the training trace, a data frame with one row per
-assignment of the observations, whose \code{error} column holds the
-quantisation error (see \code{\link[=quantisation_error]{quantisation_error()}});
+\item \code{trace}: the training trace of the start that is kept, a data frame
+with one row per assignment of the observations and columns
+\code{iteration} (\code{NA} for the final assignment when the maximum number
+of iterations is reached), \code{error} (the quantisation error, see
+\code{\link[=quantisation_error]{quantisation_error()}}) and \code{stable} (whether the assignment left
+the partition, and the robust weights, unchanged);
+\item \code{starts}: a data frame with one row per start and columns \code{error},
+its final quantisation error, \code{loss}, which chooses the best start
+(the same error or, with robust updates, the robust error described
+in \code{\link[=kmeans_model]{kmeans_model()}}), \code{iterations}, \code{stable}, and \code{best}, \code{TRUE} for
+the start that is kept;
 \item \code{data}: the data, when \code{keep_data} is \code{TRUE}, scaled and coded as
 the prototypes (see \link[=kmeans_tidiers]{augment()} for the data in
 their units);
 \item \code{weights}: the weights of the observations (\code{NULL} without weights);
 \item \code{scaling}: the centres and the scales of the variables of vector
 data, \code{NULL} without scaling (see \code{\link[=kmeans_model]{kmeans_model()}});
-\item \code{cache}: for the kernel k-means, intermediate results (\code{Kp}, the
-kernel products between the observations and the prototypes, and
-\code{pnorms}, the squared norms of the prototypes).
+\item \code{history}: when \code{keep_history} is \code{TRUE}, the prototypes used by each
+assignment, an array with one slice per row of \code{trace};
+\item \code{cache}: for dissimilarities and kernels, intermediate results of
+the computations of distances to the prototypes;
+\item \code{robust_weights}: with the robust weights of \code{\link[=som_robust]{som_robust()}}, those of
+the observations, small for the outliers;
+\item \code{variable_weights}, \code{dissimilarity_weights} and \code{weight_history}:
+with adaptive weights, the weights of the variables, or of several
+dissimilarities, and their successive values (see the value of
+\link[=fit.som_model]{fit()}).
 }
 }
 \description{
-The \code{\link[=fit]{fit()}} method for the specifications created by \code{\link[=kmeans_model]{kmeans_model()}}:
-clusters \code{data} with the batch k-means or, for a kernel matrix, with the
-kernel k-means.
+The \code{\link[=fit]{fit()}} method for the specifications created by \code{\link[=kmeans_model]{kmeans_model()}}.
+The type of the data selects the variant of the k-means, as for a map:
 }
 \details{
-A warning of class \code{"yasomi_warning_not_stable"} is given when the
-partition is not stable after \code{max_iter} iterations: the final partition
-is then the assignment of the observations to the last prototypes.
+\itemize{
+\item a numeric matrix or a data frame (vector data): the standard k-means,
+whose prototypes are vectors;
+\item a \code{"dist"} object (dissimilarities between the observations): the
+\emph{relational} k-means (Hathaway, Davenport and Bezdek, 1989), whose
+prototypes are linear combinations of the observations;
+\item a list of \code{"dist"} objects: the relational k-means of their
+combination, whose weights can be adapted by \code{\link[=som_adaptive]{som_adaptive()}} (see the
+section "Several dissimilarities" of \link[=fit.som_model]{fit()});
+\item a kernel matrix (a \code{"kernel_matrix"} object, see
+\code{\link[=as_kernel_matrix]{as_kernel_matrix()}}): the \emph{kernel} k-means, which (implicitly)
+clusters the data in the feature space of the kernel;
+\item a Nyström approximation of dissimilarities or of a kernel
+(\code{\link[=nystrom_data]{nystrom_data()}}), or the principal coordinates of vector data
+(\code{\link[=reduced_data]{reduced_data()}}): the k-means of their coordinates.
+}
+
+For dissimilarities and kernels, the prototypes are given by their
+coefficients over the observations, one row per cluster and one column
+per observation: the weights of the observations in the centre of mass of
+the cluster.
 
 The factors of a data frame, and its character and logical columns, are
 coded by the indicators of their levels, or by integer codes, as by a
@@ -73,18 +111,44 @@ map: the \code{factors} and \code{ordered} arguments of \code{\link[=kmeans_mode
 the coding, described in the section "Factors" of \code{\link[=som_model]{som_model()}}. A
 one-sided formula selects and transforms the variables, without
 interactions, as for a map (see \link[=fit.som_model]{fit()}); the formula
-can also come first, \code{fit(model, ~ x + y, data)}. The k-means does not
-accept missing values, nor contingency tables (\code{"table"} objects), which
-\code{\link[=som_model]{som_model()}} maps by KORRESP.
+can also come first, \code{fit(model, ~ x + y, data)}.
+
+Vector data may contain missing values, as long as each observation and
+each variable has an observed value: the distances and the centres of
+mass are computed on the observed values, as by a map.
+
+The k-means accepts neither contingency tables (\code{"table"} objects) nor
+surveys (\code{\link[=disjunctive_table]{disjunctive_table()}}), which \code{\link[=som_model]{som_model()}} maps by KORRESP and
+KDISJ.
+
+A cluster that loses all its observations keeps its prototype. A warning
+of class \code{"yasomi_warning_not_stable"} is given when the partition is not
+stable after the maximum number of iterations: the final partition is
+then the assignment of the observations to the last prototypes. With
+several starts, only the one that is kept can give this warning.
 }
 \examples{
-km <- fit(kmeans_model(3), scale(iris[1:4]))
+X <- scale(iris[1:4])
+km <- fit(kmeans_model(3), X)
 km
 table(km$cluster, iris$Species)
+# the ten starts
+km$starts
 
 # the species as a factor, coded by the indicators of its levels
-km <- fit(kmeans_model(3, scaling = "unit_variance"), iris)
-table(km$cluster, iris$Species)
+fkm <- fit(kmeans_model(3, scaling = "unit_variance"), iris)
+table(fkm$cluster, iris$Species)
+
+# dissimilarities, and a kernel
+rkm <- fit(kmeans_model(3), dist(X, method = "manhattan"))
+kkm <- fit(kmeans_model(3), as_kernel_matrix(tcrossprod(X)))
+# the prototypes in the original space
+kkm$prototypes \%*\% X
+}
+\references{
+Hathaway, R. J., Davenport, J. W. and Bezdek, J. C. (1989)
+Relational duals of the c-means clustering algorithms, \emph{Pattern
+Recognition}, 22(2), 205--212.
 }
 \seealso{
 \link[=predict.kmeans_numeric]{predict()} to assign new observations to

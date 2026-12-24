@@ -3,7 +3,9 @@
 #' `som_adaptive()` specifies the weights of the variables of vector data,
 #' or of several dissimilarities, adapted during the batch training, for the
 #' `adaptive` argument of [som_batch()]. A variable that the map organises
-#' well receives a large weight.
+#' well receives a large weight. They also apply to a k-means
+#' ([kmeans_model()]), a map without neighbourhood, except for the sparse
+#' weights.
 #'
 #' The squared distances between the observations and the prototypes of
 #' vector data are weighted sums of the squared differences of their

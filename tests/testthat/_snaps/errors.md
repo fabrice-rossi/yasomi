@@ -253,11 +253,43 @@
       ! `k` must be a positive integer
       x `k` is 0.
     Code
-      kmeans_model(3, max_iter = -1)
+      kmeans_model(3, n_init = 0)
     Condition
       Error in `kmeans_model()`:
-      ! `max_iter` must be a positive integer
-      x `max_iter` is -1.
+      ! `n_init` must be a positive integer
+      x `n_init` is 0.
+    Code
+      kmeans_model(3, algorithm = "batch")
+    Condition
+      Error in `kmeans_model()`:
+      ! `algorithm` must be a training algorithm, such as `som_batch()`
+      x `algorithm` is a string.
+    Code
+      kmeans_model(3, algorithm = som_online())
+    Condition
+      Error in `kmeans_model()`:
+      ! The online algorithm is not available for a k-means
+      i Use the batch algorithm, `som_batch()`.
+    Code
+      kmeans_model(3, algorithm = som_median())
+    Condition
+      Error in `kmeans_model()`:
+      ! The median algorithm is not available for a k-means
+      i Use the batch algorithm, `som_batch()`.
+    Code
+      kmeans_model(3, algorithm = som_batch(adaptive = som_adaptive(sparse = TRUE)))
+    Condition
+      Error in `kmeans_model()`:
+      ! The sparse adaptive weights are not available for a k-means
+      x After a random start, they keep noise variables.
+      i Use `som_batch(adaptive = TRUE)`, or select the variables with a map.
+    Code
+      kmeans_model(3, algorithm = som_batch(cut = 0.1))
+    Condition
+      Error in `kmeans_model()`:
+      ! `cut` does not apply to a k-means
+      x It is 0.1 in `algorithm`.
+      i Leave it to its default in `som_batch()`: the clusters have no neighbourhood whose small influences could be ignored.
     Code
       kmeans_model(3, init = data$train[1:2, ])
     Condition
@@ -303,17 +335,18 @@
       ! `verbose` must be `TRUE` or `FALSE`
       x `verbose` is NULL.
     Code
-      fit(model, stats::dist(data$train))
-    Condition
-      Error in `fit()`:
-      ! The k-means cannot cluster dissimilarity data
-      i Turn the dissimilarities into a kernel with `as_kernel_matrix()` for the kernel k-means.
-    Code
       fit(model, data$train, 3)
     Condition
       Error in `fit()`:
       ! `formula` must be a formula
       x `formula` is a number.
+    Code
+      fit(update(model, scaling = "centre"), stats::dist(data$train))
+    Condition
+      Error in `fit()`:
+      ! Only vector data can be scaled
+      x `scaling` is "centre", but the data are dissimilarities.
+      i Use `scaling = "none"`.
     Code
       fit.kmeans_model(som_model(reference_grids()$hex), data$train)
     Condition

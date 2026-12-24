@@ -5,7 +5,7 @@
 \alias{print.kmeans_model}
 \alias{format.kmeans_fit}
 \alias{print.kmeans_fit}
-\title{Describe a batch k-means specification or clustering}
+\title{Describe a k-means specification or clustering}
 \usage{
 \method{format}{kmeans_model}(x, ...)
 
@@ -27,9 +27,10 @@
 \description{
 Print methods for the specifications created by \code{\link[=kmeans_model]{kmeans_model()}} and the
 clusterings returned by \link[=fit.kmeans_model]{fit()}: the number of
-clusters and, for a clustering, of observations, the number of iterations
-and the final quantisation error, then the scaling of the data and the
-coding of their factors.
+clusters and, for a clustering, of observations, the final quantisation
+error, the number of iterations and of starts, then the robust updates or
+the adaptive weights, the scaling of the data and the coding of their
+factors.
 }
 \examples{
 model <- kmeans_model(3)

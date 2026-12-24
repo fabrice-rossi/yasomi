@@ -190,7 +190,8 @@ batchsom_lowlevel <- function(somgrid, data, prototypes, weights, control) {
     isTRUE(control$keep_history),
     yasomi_threads(),
     as.integer(control$robust.int),
-    as.double(control$tuning)
+    as.double(control$tuning),
+    control$kmeans
   )
   prototypes <- result$prototypes
   dimnames(prototypes) <- list(NULL, dimnames(data)[[2]])
