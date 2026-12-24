@@ -679,6 +679,71 @@ Latin America lies, and at the top middle, where the Middle East lies:
 Europe and Central Asia, whose high income countries hold the left of
 the map.
 
+## Factors and formulas
+
+`fit()` also takes a data frame with factors, or a formula and its data,
+as for a SOM (see `vignette("mixed-data")`). Each factor is coded by the
+indicators of its levels, weighted as the argument `factors` of
+`gtm_model()` says, and `scaling` standardises the numerical variables.
+Here the region and the income group of the countries take part in the
+map, with the 19 indicators.
+
+```{r factors}
+mixed <- cbind(complete[indicators], properties[c("region", "income")])
+mixed_gtm <- fit(gtm_model(grid, scaling = "unit_variance"), mixed)
+mixed_gtm
+```
+
+A formula chooses and transforms the variables, as in `fit(model, ~
+log(gdp_per_capita) + urban + region, countries)`. `predict()`,
+`responsibilities()`, `posterior_means()` and `logLik()` take new
+countries as the training ones, in a data frame with the same variables.
+
+The component planes show one plane per variable. A numerical variable is
+drawn as before. A factor is drawn whole: the mapping gives the
+proportions of its levels at each place of the map, and the plane shows
+the main one, whose colour fades to white as its proportion decreases.
+The title of a factor gives the share of the variance of its indicators
+that the map explains.
+
+```{r factor-planes, fig.height = 7.5}
+#| fig.alt: >
+#|   Four smooth planes in two rows. GDP per capita (R squared 0.94)
+#|   decreases from the left to the right of the map, infant mortality
+#|   (0.91) increases. The region (0.61): Europe and Central Asia holds
+#|   the left of the map at mid-height, the Middle East the top, Latin
+#|   America the bottom, left of the middle, East Asia and the Pacific a
+#|   pale patch in the centre and Sub-Saharan Africa the right; North
+#|   America and South Asia appear nowhere. The income group (0.75) forms
+#|   four vertical bands, from the high incomes on the left to the low
+#|   ones along the right edge. The planes are faded at the bottom right
+#|   and in an arc below the centre.
+autoplot(mixed_gtm,
+  type = "components",
+  variables = c("gdp_per_capita", "infant_mortality", "region", "income")
+) &
+  theme(legend.position = "bottom", legend.box = "vertical")
+```
+
+The map keeps the layout of the first one, from the high incomes on the
+left to the low ones on the right, and the regions lie where their
+countries were. These planes are not the property landscapes of the first
+map, which counted the countries of each level around each place: the
+levels are now variables of the model, and the planes draw its mapping.
+North America, with two countries, and South Asia, with six, are the main
+level nowhere. The map explains the factors less well than most
+indicators: an indicator takes the values 0 and 1 only, which a smooth
+mapping with a Gaussian noise approximates. For the same reason, the
+proportions of the levels sum to one but can leave the interval from 0 to
+1, as those that `tidy()` gives for the units:
+
+```{r factor-proportions}
+proportions <- tidy(mixed_gtm)
+range(proportions[startsWith(names(proportions), "region_")])
+```
+
+The planes clip them to this interval.
+
 ## Other prior structures
 
 Every prior structure of yasomi serves: along a direction that wraps (a

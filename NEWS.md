@@ -611,7 +611,9 @@ given by `fortify()` methods and by functions returning data frames.
   bars or with a plane per level (`form`), with the share of the variance
   of its indicators that the map explains in its title. `planes` mixes
   these variables with property landscapes, and `som_girafe()` and
-  `som_plotly()` draw them too, the latter in cells (#226).
+  `som_plotly()` draw them too, the latter in cells. `vignette("gtm")`
+  fits a GTM to the indicators, the region and the income group of the
+  countries (#226).
 * The smooth component planes of a GTM on a sphere no longer fail when
   the posterior mass is nowhere below half its mean, so that nothing is
   faded.
@@ -1490,8 +1492,9 @@ given by `fortify()` methods and by functions returning data frames.
     countries, with and without missing values, draws their posterior
     means, the posterior mass, the responsibilities, the magnification
     factors and the component planes, chooses the basis functions by the
-    likelihood of countries left out of the fit, and compares the GTM with
-    the SOM (#157);
+    likelihood of countries left out of the fit, compares the GTM with
+    the SOM (#157) and fits a GTM to the indicators and two factors
+    (#226);
   - `vignette("gtm-explained")`, new, builds a GTM step by step on data in
     the plane: its model of the density, its mapping and basis functions,
     its magnification factors, its latent points as a sample of the latent
