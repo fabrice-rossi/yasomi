@@ -90,7 +90,8 @@ som_plotly.gtm_fit <- function(object,
                                type = c(
                                  "means", "responsibilities", "magnification",
                                  "mass", "components", "prototypes",
-                                 "projection", "training", "surface"
+                                 "projection", "training", "saliency",
+                                 "surface"
                                ),
                                new_data = NULL,
                                colour = NULL,
@@ -149,7 +150,7 @@ som_plotly.gtm_fit <- function(object,
 #' @noRd
 gtm_plotly_display <- function(object, type, options, given,
                                call = rlang::caller_env()) {
-  converted <- type == "training"
+  converted <- type %in% c("training", "saliency")
   ## the arguments of the tooltips; those of the glyphs are already used
   ## by the display of the prototypes
   extra <- if (type == "prototypes") {

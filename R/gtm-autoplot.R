@@ -149,11 +149,20 @@
 #' - `"training"`: the log-likelihood of the training data at each
 #'   iteration of the EM algorithm ([training_quality()] recomputes other
 #'   measures).
+#' - `"saliency"`: for a GTM fitted with the saliency of its variables
+#'   (see [gtm_saliency()]), the saliencies as bars, the most salient
+#'   variable at the top (`form = "bars"`, the default for estimated
+#'   saliencies), the saliencies at each iteration of the EM algorithm
+#'   (`form = "history"`), or the share of the variance of each variable
+#'   that the map explains (`form = "explained"`, the default for given
+#'   saliencies): one minus the ratio of the variance of its noise to the
+#'   variance of its observations, which a variable of saliency 0 does
+#'   not have.
 #'
 #' `borders` draws thick lines between the cells of neighbouring units of
 #' different groups (see [grid_borders()]), e.g. different super-clusters
 #' (see [super_cluster()]), over the displays drawn on the grid: all but
-#' `"projection"` and `"training"`.
+#' `"projection"`, `"training"` and `"saliency"`.
 #'
 #' The maps are drawn with equal scales on both axes and without axes.
 #' Numerical values use the viridis scales, other values the default
@@ -183,7 +192,8 @@
 #'   the units in their cells (the magnification factors on a logarithmic
 #'   scale). For `"components"`, also the form of the factors, those of
 #'   the training data and those of `planes`: `"main"` (default),
-#'   `"props"` or `"bars"` (see Details).
+#'   `"props"` or `"bars"` (see Details). For `"saliency"`: `"bars"`,
+#'   `"history"` or `"explained"`.
 #' @param observation for `"responsibilities"`: the observation, its index
 #'   or its name (a row name of the data).
 #' @param variables,common_scale,order for `"components"`: see
@@ -238,7 +248,12 @@
 #'     of a factor that is not a training variable;
 #'   - `"prototypes"` and `"projection"`: see [fortify.som_fit()];
 #'   - `"training"`: one row per iteration, with columns `iteration` and
-#'     `log_likelihood`.
+#'     `log_likelihood`;
+#'   - `"saliency"`: one row per variable, with columns `variable`,
+#'     `saliency` and `explained` (the share of its variance that the map
+#'     explains, `NA` for a saliency of 0), or with `form = "history"` one
+#'     row per iteration and variable, with columns `iteration`,
+#'     `variable` and `saliency`.
 #' @references Bishop, C. M., Svensén, M. and Williams, C. K. I. (1997)
 #'   Magnification factors for the GTM algorithm, *Proceedings of the 5th
 #'   IEE International Conference on Artificial Neural Networks*, 64--69,
@@ -284,7 +299,7 @@ autoplot.gtm_fit <- function(object,
                              type = c(
                                "means", "responsibilities", "magnification",
                                "mass", "components", "prototypes",
-                               "projection", "training"
+                               "projection", "training", "saliency"
                              ),
                              new_data = NULL,
                              colour = NULL,
@@ -328,7 +343,7 @@ fortify.gtm_fit <- function(model, data,
                             type = c(
                               "means", "responsibilities", "magnification",
                               "mass", "components", "prototypes",
-                              "projection", "training"
+                              "projection", "training", "saliency"
                             ),
                             new_data = NULL,
                             colour = NULL,
@@ -396,6 +411,7 @@ gtm_display_used <- function(type) {
       "form", "fade", "borders"
     ),
     prototypes = c("values", "glyph", "global_scale", "clock", "borders"),
+    saliency = "form",
     projection = ,
     training = character()
   )
@@ -433,7 +449,10 @@ gtm_display <- function(object, type, options, given,
       cells = FALSE
     ),
     projection = projection_display(object, call),
-    training = gtm_training_display(object)
+    training = gtm_training_display(object),
+    saliency = gtm_saliency_display(
+      object, if ("form" %in% given) options$form, call
+    )
   )
   if ("borders" %in% used && !is.null(options$borders)) {
     display <- with_borders(display, grid, options$borders, call)
@@ -1340,6 +1359,79 @@ gtm_training_display <- function(object) {
       ggplot2::geom_line() +
       ggplot2::geom_point(size = 1) +
       ggplot2::labs(x = "iteration", y = "log-likelihood")
+  }
+  list(data = data, draw = draw)
+}
+
+#' Display of the saliencies of the variables of a GTM
+#'
+#' @param object a fitted GTM.
+#' @param form `"bars"`, `"history"` or `"explained"`, or `NULL` for the
+#'   default: the saliencies when they are estimated, the shares of the
+#'   variances explained when they are given.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+gtm_saliency_display <- function(object, form, call) {
+  if (!is_saliency(object)) {
+    cli::cli_abort(
+      c("The GTM has no saliencies",
+        "i" = "Fit it with {.code saliency = TRUE} in {.fn gtm_model}."
+      ),
+      class = "yasomi_error_unsupported",
+      call = call
+    )
+  }
+  forms <- c("bars", "history", "explained")
+  if (is.null(form) && !is.null(object$model$saliency$saliency)) {
+    form <- "explained"
+  }
+  form <- match.arg(form %||% "bars", forms)
+  history <- object$saliency_history
+  variables <- colnames(history)
+  if (form != "history") {
+    data <- data.frame(
+      variable = factor(variables, levels = variables),
+      saliency = unname(object[["saliency"]]),
+      explained = unname(saliency_explained(object))
+    )
+  } else {
+    data <- data.frame(
+      iteration = rep(object$trace$iteration, times = length(variables)),
+      variable = factor(
+        rep(variables, each = nrow(history)),
+        levels = variables
+      ),
+      saliency = as.vector(history)
+    )
+  }
+  draw <- function() {
+    plot <- if (form == "bars") {
+      ggplot2::ggplot(data, ggplot2::aes(
+        .data$saliency, stats::reorder(.data$variable, .data$saliency)
+      )) +
+        ggplot2::geom_col() +
+        ggplot2::labs(x = "saliency", y = NULL) +
+        ggplot2::coord_cartesian(xlim = c(0, 1))
+    } else if (form == "explained") {
+      ## the variables left out keep their line, at the bottom
+      ranks <- ifelse(is.na(data$explained), -Inf, data$explained)
+      ggplot2::ggplot(data, ggplot2::aes(
+        .data$explained, stats::reorder(.data$variable, ranks)
+      )) +
+        ggplot2::geom_col(na.rm = TRUE) +
+        ggplot2::labs(x = "share of the variance explained", y = NULL) +
+        ggplot2::coord_cartesian(xlim = c(0, 1))
+    } else {
+      ggplot2::ggplot(data, ggplot2::aes(
+        .data$iteration, .data$saliency,
+        colour = .data$variable
+      )) +
+        ggplot2::geom_line() +
+        ggplot2::labs(x = "iteration", y = "saliency", colour = NULL) +
+        ggplot2::coord_cartesian(ylim = c(0, 1))
+    }
+    plot
   }
   list(data = data, draw = draw)
 }

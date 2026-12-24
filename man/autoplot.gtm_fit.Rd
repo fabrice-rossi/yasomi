@@ -8,7 +8,7 @@
 \method{autoplot}{gtm_fit}(
   object,
   type = c("means", "responsibilities", "magnification", "mass", "components",
-    "prototypes", "projection", "training"),
+    "prototypes", "projection", "training", "saliency"),
   new_data = NULL,
   colour = NULL,
   labels = FALSE,
@@ -33,7 +33,7 @@
   model,
   data,
   type = c("means", "responsibilities", "magnification", "mass", "components",
-    "prototypes", "projection", "training"),
+    "prototypes", "projection", "training", "saliency"),
   new_data = NULL,
   colour = NULL,
   labels = FALSE,
@@ -83,7 +83,8 @@ contours of the magnification factors), or \code{"cells"}, the values of
 the units in their cells (the magnification factors on a logarithmic
 scale). For \code{"components"}, also the form of the factors, those of
 the training data and those of \code{planes}: \code{"main"} (default),
-\code{"props"} or \code{"bars"} (see Details).}
+\code{"props"} or \code{"bars"} (see Details). For \code{"saliency"}: \code{"bars"},
+\code{"history"} or \code{"explained"}.}
 
 \item{observation}{for \code{"responsibilities"}: the observation, its index
 or its name (a row name of the data).}
@@ -148,7 +149,12 @@ their polygons. \code{r_squared} is missing for the planes of the levels
 of a factor that is not a training variable;
 \item \code{"prototypes"} and \code{"projection"}: see \code{\link[=fortify.som_fit]{fortify.som_fit()}};
 \item \code{"training"}: one row per iteration, with columns \code{iteration} and
-\code{log_likelihood}.
+\code{log_likelihood};
+\item \code{"saliency"}: one row per variable, with columns \code{variable},
+\code{saliency} and \code{explained} (the share of its variance that the map
+explains, \code{NA} for a saliency of 0), or with \code{form = "history"} one
+row per iteration and variable, with columns \code{iteration},
+\code{variable} and \code{saliency}.
 }
 }
 \description{
@@ -295,12 +301,21 @@ as glyphs, and the map in the space of the data.
 \item \code{"training"}: the log-likelihood of the training data at each
 iteration of the EM algorithm (\code{\link[=training_quality]{training_quality()}} recomputes other
 measures).
+\item \code{"saliency"}: for a GTM fitted with the saliency of its variables
+(see \code{\link[=gtm_saliency]{gtm_saliency()}}), the saliencies as bars, the most salient
+variable at the top (\code{form = "bars"}, the default for estimated
+saliencies), the saliencies at each iteration of the EM algorithm
+(\code{form = "history"}), or the share of the variance of each variable
+that the map explains (\code{form = "explained"}, the default for given
+saliencies): one minus the ratio of the variance of its noise to the
+variance of its observations, which a variable of saliency 0 does
+not have.
 }
 
 \code{borders} draws thick lines between the cells of neighbouring units of
 different groups (see \code{\link[=grid_borders]{grid_borders()}}), e.g. different super-clusters
 (see \code{\link[=super_cluster]{super_cluster()}}), over the displays drawn on the grid: all but
-\code{"projection"} and \code{"training"}.
+\code{"projection"}, \code{"training"} and \code{"saliency"}.
 
 The maps are drawn with equal scales on both axes and without axes.
 Numerical values use the viridis scales, other values the default
