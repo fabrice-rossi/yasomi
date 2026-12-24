@@ -169,6 +169,10 @@ new_data_units <- function(object, new_data, ..., second_unit = FALSE,
     ))
   }
   new_data <- prepare_new_vectors(object, new_data, call = call)
+  if (is_multinomial(object)) {
+    ## the distances of the model of a generalised GTM
+    return(assignment_frame(vector_distances(object, new_data), second_unit))
+  }
   if (second_unit) {
     winners <- second_bmu(object$prototypes, new_data)
     unit <- winners[, 1]
@@ -198,8 +202,9 @@ kernel_units <- function(object, new_data, new_data_norms, ..., second_unit,
 #' Squared distances between observations and the prototypes of a map
 #'
 #' The distances of the quality measures that need every unit (topographic
-#' error, energy): Euclidean distances for vector data, the relational
-#' formula for dissimilarities, distances in the feature space for kernels.
+#' error, energy): Euclidean distances for vector data (those of the model
+#' of a generalised GTM, see `mixed_distances()`), the relational formula
+#' for dissimilarities, distances in the feature space for kernels.
 #'
 #' @param object a fitted map.
 #' @param new_data new observations, represented as for `predict()`, or
@@ -229,7 +234,7 @@ observation_distances <- function(object, new_data = NULL, ..., what,
     new_data <- prepare_new_vectors(object, new_data,
       arg = "new_data", call = call
     )
-    return(t(cross_distances(object$prototypes, new_data))^2)
+    return(vector_distances(object, new_data))
   }
   rlang::check_dots_empty(call = call)
   if (inherits(object, "som_relational")) {
@@ -245,7 +250,7 @@ observation_distances <- function(object, new_data = NULL, ..., what,
     sweep(-2 * object$cache$Kp, 2, object$cache$pnorms, "+") +
       diag(object$data)
   } else {
-    t(cross_distances(object$prototypes, object$data))^2
+    vector_distances(object, object$data)
   }
 }
 

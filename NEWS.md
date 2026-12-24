@@ -620,6 +620,20 @@ given by `fortify()` methods and by functions returning data frames.
 * The smooth component planes of a GTM on a sphere no longer fail when
   the posterior mass is nowhere below half its mean, so that nothing is
   faded.
+* `gtm_model()` gains `factors = "multinomial"`, the generalised GTM of
+  Randrianandrasana, Mumtaz and Nabney (2015): the numerical variables
+  keep their Gaussian noise and each factor has a multinomial
+  distribution, whose probabilities the mapping gives through a softmax,
+  so that they stay between 0 and 1. The update of these probabilities
+  uses the quadratic bound of Böhning (1992), which needs no learning rate
+  and cannot decrease the penalised log-likelihood. The functions for
+  fitted maps follow the model: the squared distance between an
+  observation and a prototype is its deviance, so that the best matching
+  unit is the most probable one, and the distances between prototypes and
+  the magnification factors follow its Fisher information. `predict()`,
+  the tidiers, `som_impute()`, `som_tune()` and the displays work as for
+  the other GTMs, and data with factors only have no Gaussian noise
+  (#227).
 
 ## Grids and preprocessing
 

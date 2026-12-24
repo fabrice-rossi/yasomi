@@ -216,7 +216,8 @@ coding_cli_items <- function(model, coding) {
     balanced = "balanced indicators",
     raw = "raw indicators",
     standardised = "standardised indicators",
-    famd = "indicators weighted as in FAMD"
+    famd = "indicators weighted as in FAMD",
+    multinomial = "multinomial distributions"
   )
   if (is.null(coding)) {
     if (factors != "balanced" || ordered != "indicators") {
@@ -236,7 +237,11 @@ coding_cli_items <- function(model, coding) {
   if (any(kinds == "factor")) {
     # nolint next: object_usage_linter. Used in a cli message.
     coded <- names[kinds == "factor"]
-    cli::cli_li("Factors coded by {description}: {.field {coded}}.")
+    if (factors == "multinomial") {
+      cli::cli_li("Factors with {description}: {.field {coded}}.")
+    } else {
+      cli::cli_li("Factors coded by {description}: {.field {coded}}.")
+    }
   }
   if (any(kinds == "integer")) {
     # nolint next: object_usage_linter. Used in a cli message.

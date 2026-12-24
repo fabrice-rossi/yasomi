@@ -736,7 +736,7 @@ new_data_distances <- function(object, new_data, ..., what, call) {
   } else {
     rlang::check_dots_empty(call = call)
     vectors <- prepare_new_vectors(object, new_data, call = call)
-    unit <- bmu(object$prototypes, vectors)$clusters
+    unit <- vector_units(object, vectors)
     missing <- which(is.na(vectors), arr.ind = TRUE)
     vectors[missing] <- object$prototypes[
       cbind(unit[missing[, 1]], missing[, 2])

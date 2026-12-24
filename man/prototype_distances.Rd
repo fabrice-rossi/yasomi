@@ -44,7 +44,12 @@ of its prototypes:
 \item for vector data, the Euclidean distances between the prototypes, in
 the space of the data scaled by \code{scaling} (see \code{\link[=som_model]{som_model()}}) and, for
 a map with adaptive weights (\code{\link[=som_adaptive]{som_adaptive()}}), weighted by the weights of
-the variables, which are folded into the scaling;
+the variables, which are folded into the scaling. For a GTM with
+multinomial factors (see \code{\link[=fit.gtm_model]{fit.gtm_model()}}), the probabilities
+\eqn{p} of the levels of a factor are replaced by \eqn{2 \sqrt{p /
+  \beta}}{2 sqrt(p / beta)}: the distances between the distributions
+of the levels are their Hellinger distances, in the units of the
+numerical variables;
 \item for a relational map, the distances given by the relational formula
 (Rossi, 2014), which can give negative squared distances when the
 dissimilarities are not Euclidean. For a map of several dissimilarities,

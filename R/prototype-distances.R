@@ -13,7 +13,12 @@
 #' - for vector data, the Euclidean distances between the prototypes, in
 #'   the space of the data scaled by `scaling` (see [som_model()]) and, for
 #'   a map with adaptive weights ([som_adaptive()]), weighted by the weights of
-#'   the variables, which are folded into the scaling;
+#'   the variables, which are folded into the scaling. For a GTM with
+#'   multinomial factors (see [fit.gtm_model()]), the probabilities
+#'   \eqn{p} of the levels of a factor are replaced by \eqn{2 \sqrt{p /
+#'   \beta}}{2 sqrt(p / beta)}: the distances between the distributions
+#'   of the levels are their Hellinger distances, in the units of the
+#'   numerical variables;
 #' - for a relational map, the distances given by the relational formula
 #'   (Rossi, 2014), which can give negative squared distances when the
 #'   dissimilarities are not Euclidean. For a map of several dissimilarities,
@@ -105,7 +110,8 @@ prototype_distances <- function(object, ...) {
     squared <- NULL
   }
   if (is.null(squared)) {
-    distances <- c(stats::dist(prototypes))
+    ## in the geometry of the model for a generalised GTM
+    distances <- c(stats::dist(metric_prototypes(object)))
   } else {
     ## the distance between units i < j is computed from row i, as the
     ## distances between neighbouring units of yasomi 0.3

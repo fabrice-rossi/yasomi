@@ -127,6 +127,9 @@ gtm_responsibilities <- function(object, new_data, ..., call) {
   } else {
     data <- prepare_new_vectors(object, new_data, call = call)
   }
+  if (is_multinomial(object)) {
+    return(mixed_posterior(object, data))
+  }
   ## centred on the mean prototype, which keeps the distances accurate
   centre <- colMeans(object$prototypes)
   centred <- sweep(data, 2, centre)
@@ -241,6 +244,14 @@ sphere_means <- function(grid, responsibilities) {
 #' the log-likelihood of the vector GTM when the dissimilarities are the
 #' Euclidean distances between vectors.
 #'
+#' For a GTM with multinomial factors (see the section "Multinomial
+#' factors" of [fit.gtm_model()]), the density of an observation at a
+#' latent point is the Gaussian density of its observed numerical
+#' variables times the probabilities of its observed levels. A factor
+#' counts in `df` for its number of levels minus one, as its probabilities
+#' sum to one, and \eqn{\beta}{beta} only when there are numerical
+#' variables.
+#'
 #' The log-likelihood of new data measures how well the map generalises,
 #' to compare maps of different sizes or basis functions.
 #'
@@ -295,9 +306,12 @@ logLik.gtm_fit <- function(object, new_data = NULL, weights = NULL, ...) {
     }
   }
   variables <- object$dimension %||% ncol(object$mapping)
-  structure(value,
-    df = nrow(object$mapping) * variables + 1L, nobs = n, class = "logLik"
-  )
+  parameters <- if (is_multinomial(object)) {
+    mixed_parameters(object)
+  } else {
+    nrow(object$mapping) * variables + 1L
+  }
+  structure(value, df = parameters, nobs = n, class = "logLik")
 }
 
 #' Magnification factors of a GTM
@@ -322,7 +336,11 @@ logLik.gtm_fit <- function(object, new_data = NULL, weights = NULL, ...) {
 #' dissimilarities or of a kernel, the space of the data is that of the
 #' observations embedded in a Euclidean space (pseudo-Euclidean for
 #' dissimilarities that are not Euclidean, whose directions of negative
-#' squared length are then ignored).
+#' squared length are then ignored). For a GTM with multinomial factors,
+#' the areas follow the Fisher information of the model, in the units of
+#' the numerical variables: the probabilities \eqn{p} of the levels of a
+#' factor count through \eqn{2 \sqrt{p / \beta}}{2 sqrt(p / beta)} (see
+#' the section "Multinomial factors" of [fit.gtm_model()]).
 #'
 #' @param object a fitted GTM, an object of class `"gtm_fit"` (see
 #'   [fit.gtm_model()]).
@@ -414,6 +432,15 @@ latent_jacobian <- function(object, points = NULL) {
   derivatives <- lapply(seq_len(dim(basis$offsets)[3]), function(axis) {
     (values * basis$offsets[, , axis]) %*% weights
   })
+  if (is_multinomial(object)) {
+    ## in the geometry of the model (see `metric_prototypes()`)
+    factors <- object$multinomial
+    images <- apply_links(basis$phi %*% object$mapping, factors)
+    derivatives <- lapply(
+      derivatives, metric_derivatives,
+      values = images, factors = factors, beta = object$beta
+    )
+  }
   if (!is_sphere(model$grid)) {
     return(derivatives)
   }
@@ -462,7 +489,7 @@ format.gtm_fit <- function(x, ...) {
     gtm_cli_items(
       x$model, som_type(x), x$dimension, x$scale %||% 1, x$coding
     )
-    gtm_fit_items(x$trace, x$converged, x$beta)
+    gtm_fit_items(x$trace, x$converged, x$beta, x$dimension)
     cli::cli_end()
   })
 }
@@ -515,7 +542,7 @@ format.summary_gtm_fit <- function(x, ...) {
     gtm_cli_items(
       x$model, x$type %||% "numerical", x$dimension, x$scale %||% 1, x$coding
     )
-    gtm_fit_items(x$trace, x$converged, x$beta)
+    gtm_fit_items(x$trace, x$converged, x$beta, x$dimension)
     cli::cli_end()
   })
 }
@@ -534,9 +561,11 @@ print.summary_gtm_fit <- function(x, ...) {
 #' @param trace the training trace.
 #' @param converged whether the EM algorithm converged.
 #' @param beta the inverse of the variance of the Gaussians.
+#' @param dimension the dimension of the space of the data: 0 for a
+#'   generalised GTM of factors alone, which has no Gaussian noise.
 #' @returns The value of the last cli call, used for its side effect.
 #' @noRd
-gtm_fit_items <- function(trace, converged, beta) {
+gtm_fit_items <- function(trace, converged, beta, dimension = NULL) {
   # nolint start: object_usage_linter. Used in a cli message.
   iterations <- trace$iteration[nrow(trace)]
   status <- if (converged) "converged" else "did not converge"
@@ -544,7 +573,9 @@ gtm_fit_items <- function(trace, converged, beta) {
   # nolint end
   cli::cli_li("Training: EM algorithm, {iterations} iteration{?s},
                {status}.")
-  cli::cli_li("Variance of the Gaussians: {.val {variance}}.")
+  if (!identical(dimension, 0L)) {
+    cli::cli_li("Variance of the Gaussians: {.val {variance}}.")
+  }
 }
 
 #' @export
