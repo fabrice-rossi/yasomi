@@ -25,6 +25,11 @@
 #' only: the groups are built from the data (at least from the training
 #' variables) and the comparisons are many.
 #'
+#' The test value grows with the size of the group. The `deviation` is the
+#' same difference between the mean of the group and the overall mean, in
+#' overall standard deviations, \eqn{(\bar{x}_g - \bar{x}) / s}{(mean_g -
+#' mean) / s}: it compares groups of different sizes.
+#'
 #' For numerical variables, `dispersion` is the ratio of the standard
 #' deviation of the variable in the group to its overall standard
 #' deviation. The variables of small dispersion are shared by the
@@ -34,7 +39,9 @@
 #' The weights of the observations act as replication counts. Missing
 #' values are ignored, variable by variable.
 #'
-#' @param object a fitted map.
+#' @param object a fitted map, or a k-means clustering (see
+#'   [fit()][fit.kmeans_model()]), whose clusters are described as the units
+#'   of a map.
 #' @param data `NULL` (default) to describe the groups by the training
 #'   variables of a map of vector data (in their original units, the scaling
 #'   of the map being undone, its factors described by their levels), or a
@@ -48,13 +55,15 @@
 #' @returns An object of class `"som_description"`, a data frame with one
 #'   row per non-empty group and per variable (per level for categorical
 #'   variables), sorted by group and by decreasing test value, with
-#'   columns `group` (the unit or the super-cluster), `size` (the total
+#'   columns `group` (the unit, the super-cluster or the cluster of a
+#'   k-means), `size` (the total
 #'   weight of its observations), `variable`, `level` (`NA` for numerical
 #'   variables), `mean` (the mean or the proportion in the group),
-#'   `overall` (over all the observations), `test_value`, `p_value` and
+#'   `overall` (over all the observations), `deviation` (their difference
+#'   in overall standard deviations), `test_value`, `p_value` and
 #'   `dispersion` (`NA` for the levels). Its
 #'   [autoplot()][autoplot.som_description()] method writes the
-#'   characteristic variables on the map.
+#'   characteristic variables on the map, or draws them as bars.
 #' @references Lebart, L., Piron, M. and Morineau, A. (2006) *Statistique
 #'   exploratoire multidimensionnelle*, 4th edition, Dunod.
 #'
@@ -80,9 +89,18 @@
 #' @export
 describe_units <- function(object, data = NULL, clusters = NULL,
                            weights = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   call <- rlang::current_env()
   groups <- observation_groups(object, clusters, call = call)
+  group_name <- if (inherits(clusters, "som_super_cluster")) {
+    "super-cluster"
+  } else if (!is.null(clusters)) {
+    "group"
+  } else if (isTRUE(object$model$kmeans)) {
+    "cluster"
+  } else {
+    "unit"
+  }
   data <- description_data(object, data, call = call)
   weights <- measure_weights(object, weights, NULL)
   if (is.null(weights)) {
@@ -104,14 +122,15 @@ describe_units <- function(object, data = NULL, clusters = NULL,
   description <- description[
     order(match(description$group, groups$levels), -description$test_value),
     c(
-      "group", "size", "variable", "level", "mean", "overall", "test_value",
-      "p_value", "dispersion"
+      "group", "size", "variable", "level", "mean", "overall", "deviation",
+      "test_value", "p_value", "dispersion"
     )
   ]
   rownames(description) <- NULL
   structure(description,
     class = c("som_description", "data.frame"),
     grid = object$model$grid, unit_groups = groups$unit_groups,
+    group_name = group_name,
     labels = unique(description_labels(do.call(rbind, rows)))
   )
 }
@@ -252,8 +271,8 @@ description_columns <- function(data) {
 #' @param group the group of each observation.
 #' @param weights the weights of the observations.
 #' @returns A data frame with one row per group with observed values, and
-#'   columns `group`, `mean`, `overall`, `test_value`, `p_value` and
-#'   `dispersion`.
+#'   columns `group`, `mean`, `overall`, `deviation`, `test_value`,
+#'   `p_value` and `dispersion`.
 #' @noRd
 describe_variable <- function(x, group, weights) {
   observed <- !is.na(x)
@@ -274,6 +293,11 @@ describe_variable <- function(x, group, weights) {
   data.frame(
     group = if (is.numeric(group)) as.numeric(groups) else groups,
     mean = unname(c(means)), overall = overall,
+    deviation = if (variance > 0) {
+      unname(c(means) - overall) / sqrt(variance)
+    } else {
+      0
+    },
     test_value = unname(c(test_value)),
     p_value = unname(2 * stats::pnorm(-abs(c(test_value)))),
     dispersion = if (variance > 0) unname(sqrt(c(within) / variance)) else NA
@@ -310,7 +334,7 @@ describe_variable <- function(x, group, weights) {
 #' The permutations use the random number generator of R: set its seed with
 #' [set.seed()] to reproduce the results.
 #'
-#' @param object a map fitted to vector data.
+#' @param object a map, or a k-means clustering, fitted to vector data.
 #' @param new_data `NULL` (default) for the training data, or new data,
 #'   in the units of the training data (with the variables of the data
 #'   frame or of the formula used to fit the map).
@@ -341,7 +365,7 @@ describe_variable <- function(x, group, weights) {
 #' @export
 variable_importance <- function(object, new_data = NULL, n_perm = 10,
                                 weights = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   call <- rlang::current_env()
   if (!inherits(object, "som_numeric") || inherits(object, "som_korresp")) {
     abort_not_numerical(object, call = call)
@@ -442,7 +466,7 @@ variable_names <- function(object) {
 #' @export
 som_association <- function(object, data, clusters = NULL, n_perm = 999,
                             weights = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   call <- rlang::current_env()
   check_count(n_perm)
   groups <- observation_groups(object, clusters, call = call)
@@ -538,6 +562,14 @@ cramer_v <- function(x, group, w) {
 #' - `"heatmap"`: the test values of all the variables or levels (rows, in
 #'   the order of the data) and groups (columns), as tiles coloured from
 #'   blue (negative) to red (positive).
+#' - `"bars"`: one panel per group, with one horizontal bar per variable or
+#'   level, in the order of the data: the difference between the mean of
+#'   the group and the overall mean, in standard deviations (the
+#'   `deviation` of the description), red above the mean and blue below.
+#'   The bars whose test value is below `threshold` in absolute value are
+#'   pale. It suits a few groups, such as super-clusters or the clusters of
+#'   a k-means: select the rows of some groups of a description of the
+#'   units.
 #'
 #' The description is a data frame: its `variable` column can be changed,
 #' e.g. to abbreviate long names that would overflow the cells of the map
@@ -548,15 +580,19 @@ cramer_v <- function(x, group, w) {
 #' @param data not used (an argument of the generic).
 #' @param type the display (see Details).
 #' @param n for `"labels"`, the maximal number of labels of each group.
-#' @param threshold for `"labels"`, the minimal absolute test value of the
-#'   labels.
+#' @param threshold the minimal absolute test value of the labels of
+#'   `"labels"` and of the bars of `"bars"` that are not pale.
 #' @param ... not used.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
 #'   frame: for `"labels"`, one row per label, with columns `group`,
 #'   `label`, `sign` (`"+"` or `"-"`), `test_value`, `unit` (where the
 #'   label is written), `x` and `y` (its position) and `size` (its font
 #'   size, in millimetres); for `"heatmap"`, the
-#'   description with a `label` column (the variable or the level).
+#'   description with a `label` column (the variable or the level); for
+#'   `"bars"`, the description with the columns `label`, `panel` (the
+#'   title of the panel of the group, with its size), `sign` (`"above"` or
+#'   `"below"` the overall mean) and `marked` (whether the test value
+#'   reaches `threshold`).
 #' @references Rauber, A. and Merkl, D. (1999) Automatic labeling of
 #'   self-organizing maps: making a treasure-map reveal its secrets, in: N.
 #'   Zhong and L. Zhou (eds.), *Methodologies for Knowledge Discovery and
@@ -571,13 +607,15 @@ cramer_v <- function(x, group, w) {
 #' clusters <- super_cluster(map, k = 3)
 #' autoplot(describe_units(map, clusters = clusters), n = 4)
 #' autoplot(describe_units(map, clusters = clusters), type = "heatmap")
+#' autoplot(describe_units(map, clusters = clusters), type = "bars")
 #' # shorter names
 #' description <- describe_units(map)
 #' description$variable <- sub("Sepal.", "S.", description$variable)
 #' description$variable <- sub("Petal.", "P.", description$variable)
 #' autoplot(description, n = 1)
 #' @exportS3Method ggplot2::autoplot
-autoplot.som_description <- function(object, type = c("labels", "heatmap"),
+autoplot.som_description <- function(object,
+                                     type = c("labels", "heatmap", "bars"),
                                      n = 2, threshold = 2, ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
@@ -587,7 +625,7 @@ autoplot.som_description <- function(object, type = c("labels", "heatmap"),
 #' @rdname autoplot.som_description
 #' @exportS3Method ggplot2::fortify
 fortify.som_description <- function(model, data,
-                                    type = c("labels", "heatmap"),
+                                    type = c("labels", "heatmap", "bars"),
                                     n = 2, threshold = 2, ...) {
   rlang::check_dots_empty()
   type <- match.arg(type)
@@ -621,6 +659,12 @@ description_display <- function(object, type, n, threshold,
   if (type == "heatmap") {
     return(description_heatmap(
       as.data.frame(object), description_order(object)
+    ))
+  }
+  if (type == "bars") {
+    return(description_bars(
+      as.data.frame(object), description_order(object), threshold,
+      attr(object, "group_name") %||% "group"
     ))
   }
   selected <- object[abs(object$test_value) >= threshold, ]
@@ -833,6 +877,66 @@ description_heatmap <- function(description, labels) {
         low = "#2166AC", high = "#B2182B", limits = c(-limit, limit)
       ) +
       ggplot2::labs(x = "group", y = NULL, fill = "test value")
+  }
+  list(data = description, draw = draw)
+}
+
+#' Bars of the deviations of a description
+#'
+#' @param description the description, with a `label` column.
+#' @param labels the labels of the variables and levels, in their order.
+#' @param threshold the absolute test value below which a bar is pale.
+#' @param group_name what the groups are (`"unit"`, `"super-cluster"`,
+#'   `"cluster"` or `"group"`), for the titles of the panels.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+description_bars <- function(description, labels, threshold, group_name) {
+  groups <- unique(description$group)
+  sizes <- description$size[match(groups, description$group)]
+  panels <- sprintf(
+    "%s %s (%s)", group_name, groups,
+    vapply(sizes, format, character(1), digits = 3)
+  )
+  description$label <- factor(description$label, levels = rev(labels))
+  description$panel <- factor(
+    panels[match(description$group, groups)],
+    levels = panels
+  )
+  description$sign <- factor(
+    ifelse(description$deviation > 0, "above", "below"),
+    levels = c("above", "below")
+  )
+  description$marked <- abs(description$test_value) >= threshold
+  draw <- function(tips = NULL) {
+    chart_plot(description, ggplot2::aes(
+      .data$deviation, .data$label,
+      fill = .data$sign, alpha = .data$marked
+    ), tips) +
+      ggplot2::geom_col(show.legend = TRUE) +
+      ggplot2::geom_vline(xintercept = 0, linewidth = 0.3) +
+      ggplot2::facet_wrap(
+        ggplot2::vars(.data$panel),
+        nrow = if (length(groups) <= 6L) 1L
+      ) +
+      ggplot2::scale_fill_manual(
+        values = c(above = "#B2182B", below = "#2166AC"),
+        labels = c(above = "above the mean", below = "below the mean"),
+        name = "mean of the group", drop = FALSE,
+        guide = ggplot2::guide_legend(order = 1)
+      ) +
+      ggplot2::scale_alpha_manual(
+        values = c(`TRUE` = 1, `FALSE` = 0.35),
+        labels = c(
+          `TRUE` = paste("at least", format(threshold)),
+          `FALSE` = paste("below", format(threshold))
+        ),
+        name = "absolute test value", limits = c("TRUE", "FALSE"),
+        guide = ggplot2::guide_legend(order = 2)
+      ) +
+      ggplot2::labs(
+        x = "difference to the overall mean (standard deviations)", y = NULL
+      ) +
+      ggplot2::theme(legend.position = "bottom", legend.box = "vertical")
   }
   list(data = description, draw = draw)
 }

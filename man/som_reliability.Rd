@@ -26,7 +26,9 @@ som_reliability(
 \method{print}{som_reliability}(x, ...)
 }
 \arguments{
-\item{model}{the specification of the map, created by \code{\link[=som_model]{som_model()}}.}
+\item{model}{the specification of the map, created by \code{\link[=som_model]{som_model()}}, or
+of a k-means, created by \code{\link[=kmeans_model]{kmeans_model()}} (see the section
+"k-means").}
 
 \item{data}{the data, as for \code{\link[=fit]{fit()}}: a matrix or data frame of
 observations (whose factors are coded as by \code{\link[=fit]{fit()}}), a \code{"dist"} object
@@ -163,6 +165,34 @@ of a few thousand observations. The error of Kaski and Lagus needs the
 shortest paths between all the units, whose cost grows as the cube of
 their number: on large maps, leave it out of \code{measures}.
 }
+\section{k-means}{
+
+With a specification created by \code{\link[=kmeans_model]{kmeans_model()}}, the bootstrap measures
+the stability of the clusters of a k-means. Two observations are then
+neighbours when they are in the same cluster:
+\itemize{
+\item \code{frequency} holds, for each pair of observations, the proportion of
+the bootstrap clusterings that put them in the same cluster;
+\item the stability of an observation is the mean of these frequencies over
+the other observations of its cluster in the clustering of the whole
+data;
+\item the stability of each cluster is its mean Jaccard similarity with the
+clusters of the bootstrap clusterings, as for the super-clusters of a
+map (Hennig, 2007). \code{clusters} is not needed: it can group the
+clusters, as the units of a map;
+\item only the quantisation error is measured. \code{radius}, \code{measures} and
+\code{diagonals} are not used.
+}
+
+Each clustering is the best of the starts of the specification (see
+\link[=fit.kmeans_model]{fit()}). The result has class
+\code{"kmeans_reliability"} before \code{"som_reliability"}. Its \code{reference} is the
+k-means of the whole data, and the columns \code{unit} of \code{observations} and
+\code{super_cluster} of \code{clusters} are named \code{cluster}. Compare numbers of
+clusters by the stabilities of their clusters: a cluster of stability
+below 0.5 is not found again in the samples.
+}
+
 \examples{
 X <- scale(iris[1:4])
 model <- som_model(som_grid(6, 5, topology = "hexagonal"))
@@ -173,6 +203,9 @@ reliability <- som_reliability(model, X,
 reliability
 reliability$clusters
 glance(reliability)
+
+# the stability of the clusters of a k-means
+som_reliability(kmeans_model(3), X, n_boot = 20)
 }
 \references{
 de Bodt, E., Cottrell, M. and Verleysen, M. (2002)

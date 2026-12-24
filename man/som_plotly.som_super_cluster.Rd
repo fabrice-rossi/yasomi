@@ -7,7 +7,7 @@
 \method{som_plotly}{som_super_cluster}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "smoothed_hits",
-    "p_matrix", "u_star_matrix", "gradient"),
+    "p_matrix", "u_star_matrix", "gradient", "bars", "profiles"),
   k = NULL,
   ...
 )
@@ -16,7 +16,11 @@
 \item{object}{super-clusters, an object of class \code{"som_super_cluster"}
 (see \code{\link[=super_cluster]{super_cluster()}}).}
 
-\item{type}{the display of the map (see \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}).}
+\item{type}{the display of the map, or \code{"bars"} or \code{"profiles"}, the
+charts of the observations of the super-clusters of the cut of
+\code{object} (see \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}), with the tooltips of
+\link[=som_plotly.kmeans_fit]{som_plotly()} and the options \code{data} and
+\code{threshold} in \code{...}.}
 
 \item{k}{\code{NULL} (default) or the numbers of super-clusters among which
 the slider switches, whole numbers between 1 and the number of units,
@@ -103,6 +107,7 @@ Fast optimal leaf ordering for hierarchical clustering,
 
 Other graphical tools:
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},
@@ -126,6 +131,7 @@ Other graphical tools:
 \code{\link[=som_girafe_options]{som_girafe_options()}},
 \code{\link[=som_plotly]{som_plotly()}},
 \code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_rgl]{som_rgl()}}
 }

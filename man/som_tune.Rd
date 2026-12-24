@@ -24,22 +24,23 @@ som_tune(
 }
 \arguments{
 \item{model}{the specification of the map, created by \code{\link[=som_model]{som_model()}} or
-\code{\link[=gtm_model]{gtm_model()}}.}
+\code{\link[=gtm_model]{gtm_model()}}, or of a k-means, created by \code{\link[=kmeans_model]{kmeans_model()}}.}
 
 \item{data}{the data to which the maps are fitted, as for \code{\link[=fit]{fit()}}: e.g. a
 matrix or data frame of observations (which should be scaled), a \code{"dist"}
 object or a kernel matrix.}
 
 \item{...}{the candidate values of arguments of \code{\link[=som_model]{som_model()}} (or of
-\code{\link[=gtm_model]{gtm_model()}}), by name (see Details).}
+\code{\link[=gtm_model]{gtm_model()}} or \code{\link[=kmeans_model]{kmeans_model()}}), by name (see Details).}
 
 \item{n_init}{the number of fits of the configurations whose fit is
 random: with a random initialisation or the online algorithm.}
 
 \item{criterion}{the error criterion, a function (see Details), or
 \code{NULL} (default) for \code{\link[=quantisation_error]{quantisation_error()}} for a self-organising map,
-and the negative log-likelihood per observation for a GTM (see the
-section "Generative topographic mappings").}
+the negative log-likelihood per observation for a GTM (see the
+section "Generative topographic mappings") and minus the average
+silhouette width for a k-means (see the section "k-means").}
 
 \item{measures}{other measures of the maps, recorded for every fit, which
 define the Pareto front of the tuning with the criterion: a character
@@ -138,6 +139,28 @@ total weight of the observations. On the training observations, it
 always favours the most flexible mapping: compare the mappings by the
 log-likelihood of observations left out of their fit, with \code{folds}
 (see the section "Cross-validation").
+}
+
+\section{k-means}{
+
+With a specification created by \code{\link[=kmeans_model]{kmeans_model()}}, \code{som_tune()} tunes its
+arguments, chiefly the number of clusters \code{k}. The quantisation error
+always decreases when clusters are added, also on observations left
+out, so that it cannot choose their number. The default criterion is
+then minus the average silhouette width: the silhouette of an
+observation (Rousseeuw, 1987) compares its mean distance \eqn{a} to the
+other observations of its cluster with its smallest mean distance
+\eqn{b} to those of another cluster, as \eqn{(b - a) / \max(a, b)}, from
+-1 to 1. Its computing time grows as the square of the number of
+observations. The measures known for a k-means are
+\code{"quantisation_error"}, \code{"silhouette"}, \code{"explained_variance"} (the
+proportion of variance explained by the clusters), \code{"pseudo_f"} (the
+statistic of Caliński and Harabasz, 1974, see
+\link[=summary.kmeans_fit]{summary()}) and \code{"size"} (the number of
+clusters): the last one is minimised, the three before are maximised.
+Each configuration is fitted by \link[=fit.kmeans_model]{fit()}, which
+already keeps the best of its \code{n_init} starts. \code{\link[=som_reliability]{som_reliability()}}
+measures the stability of the clusters of a configuration by bootstrap.
 }
 
 \section{Cross-validation}{
@@ -241,6 +264,17 @@ tuned <- som_tune(gtm_model(som_grid(14, 10)), X,
 )
 tuned
 tuned$results
+
+# the number of clusters of a k-means, chosen by the silhouette
+som_tune(kmeans_model(2), X, k = 2:5, measures = "explained_variance")
+}
+\references{
+Caliński, T. and Harabasz, J. (1974) A dendrite method for
+cluster analysis, \emph{Communications in Statistics}, 3(1), 1--27.
+
+Rousseeuw, P. J. (1987) Silhouettes: a graphical aid to the
+interpretation and validation of cluster analysis, \emph{Journal of
+Computational and Applied Mathematics}, 20, 53--65.
 }
 \seealso{
 \link[=autoplot.som_tune]{autoplot()} to display the results.

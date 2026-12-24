@@ -51,6 +51,7 @@ autoplot(distortion_decomposition(map), common_scale = FALSE)
 \seealso{
 Other graphical tools:
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
@@ -73,6 +74,7 @@ Other graphical tools:
 \code{\link[=som_girafe_options]{som_girafe_options()}},
 \code{\link[=som_plotly]{som_plotly()}},
 \code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}

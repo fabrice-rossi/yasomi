@@ -12,7 +12,8 @@ som_init_pca(method = c("auto", "exact", "randomised"))
 
 som_init_random(
   method = c("observations", "partition", "uniform", "kmeans++"),
-  candidates = 1
+  candidates = 1,
+  cap = 0
 )
 
 som_init_given(prototypes)
@@ -31,6 +32,9 @@ the random initialisation method, \code{"observations"} (default),
 \item{candidates}{for \code{"kmeans++"}, the number of observations drawn at
 each step: 1 (default) for the original algorithm, more for the greedy
 variant (see Details).}
+
+\item{cap}{for \code{"kmeans++"}, the share of the largest squared distances
+that are capped, between 0 (default, none) and 1 (see Details).}
 
 \item{prototypes}{a matrix of prototypes, one per row, or a fitted map
 or k-means clustering, whose prototypes are used.}
@@ -160,11 +164,19 @@ observations and keeps the one that lowers most the sum of the squared
 distances of the observations to their closest prototypes: the greedy
 variant of scikit-learn, whose default is \eqn{2 + \lfloor \log k
   \rfloor}{2 + floor(log(k))} candidates for \eqn{k} prototypes. It is
-the default initialisation of \code{\link[=kmeans_model]{kmeans_model()}}, except with robust
-updates: k-means++ draws the outliers, far from the other
-observations. Its prototypes are
+the default initialisation of \code{\link[=kmeans_model]{kmeans_model()}}. Its prototypes are
 observations placed on the grid in a random order: a map is better
 started by the PCA.
+
+k-means++ draws the outliers, which are far from the other
+observations. With \code{cap}, the squared distances are capped at their
+quantile of order \code{1 - cap} at each step, so that the farthest
+observations are drawn no more often than the others: a simpler form
+of the thresholded seeding of Bhaskara, Vadgama and Xu (2019), which
+needs the number of outliers. \code{cap} should be at least the share of
+the outliers; with \code{cap = 0.2}, the seeding is as spread as k-means++
+on data without outliers. It is the default of a k-means with robust
+updates.
 }
 
 \code{som_init_given()} uses given prototypes: a matrix with one row per unit
@@ -232,6 +244,11 @@ fit(started, X)
 Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
 advantages of careful seeding, in: \emph{Proceedings of the 18th Annual
 ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)}, pp. 1027--1035.
+
+Bhaskara, A., Vadgama, S. and Xu, H. (2019) Greedy sampling for
+approximate clustering in the presence of outliers, in: \emph{Advances in
+Neural Information Processing Systems 32 (NeurIPS 2019)}, pp.
+11148--11157.
 
 Halko, N., Martinsson, P. G. and Tropp, J. A. (2011) Finding structure
 with randomness: probabilistic algorithms for constructing approximate

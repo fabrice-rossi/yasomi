@@ -39,6 +39,26 @@
 #' log-likelihood of observations left out of their fit, with `folds`
 #' (see the section "Cross-validation").
 #'
+#' @section k-means:
+#' With a specification created by [kmeans_model()], `som_tune()` tunes its
+#' arguments, chiefly the number of clusters `k`. The quantisation error
+#' always decreases when clusters are added, also on observations left
+#' out, so that it cannot choose their number. The default criterion is
+#' then minus the average silhouette width: the silhouette of an
+#' observation (Rousseeuw, 1987) compares its mean distance \eqn{a} to the
+#' other observations of its cluster with its smallest mean distance
+#' \eqn{b} to those of another cluster, as \eqn{(b - a) / \max(a, b)}, from
+#' -1 to 1. Its computing time grows as the square of the number of
+#' observations. The measures known for a k-means are
+#' `"quantisation_error"`, `"silhouette"`, `"explained_variance"` (the
+#' proportion of variance explained by the clusters), `"pseudo_f"` (the
+#' statistic of Caliński and Harabasz, 1974, see
+#' [summary()][summary.kmeans_fit()]) and `"size"` (the number of
+#' clusters): the last one is minimised, the three before are maximised.
+#' Each configuration is fitted by [fit()][fit.kmeans_model()], which
+#' already keeps the best of its `n_init` starts. [som_reliability()]
+#' measures the stability of the clusters of a configuration by bootstrap.
+#'
 #' @section Cross-validation:
 #' With `folds`, the criterion of each configuration is cross-validated.
 #' The observations are split into folds, given or drawn at random (call
@@ -96,18 +116,19 @@
 #' objectives.
 #'
 #' @param model the specification of the map, created by [som_model()] or
-#'   [gtm_model()].
+#'   [gtm_model()], or of a k-means, created by [kmeans_model()].
 #' @param data the data to which the maps are fitted, as for [fit()]: e.g. a
 #'   matrix or data frame of observations (which should be scaled), a `"dist"`
 #'   object or a kernel matrix.
 #' @param ... the candidate values of arguments of [som_model()] (or of
-#'   [gtm_model()]), by name (see Details).
+#'   [gtm_model()] or [kmeans_model()]), by name (see Details).
 #' @param n_init the number of fits of the configurations whose fit is
 #'   random: with a random initialisation or the online algorithm.
 #' @param criterion the error criterion, a function (see Details), or
 #'   `NULL` (default) for [quantisation_error()] for a self-organising map,
-#'   and the negative log-likelihood per observation for a GTM (see the
-#'   section "Generative topographic mappings").
+#'   the negative log-likelihood per observation for a GTM (see the
+#'   section "Generative topographic mappings") and minus the average
+#'   silhouette width for a k-means (see the section "k-means").
 #' @param measures other measures of the maps, recorded for every fit, which
 #'   define the Pareto front of the tuning with the criterion: a character
 #'   vector of the names of known measures, or a list of these names and of
@@ -158,6 +179,12 @@
 #'
 #'   `print()` returns `x` invisibly and `format()` a character vector.
 #' @note This function is modelled after `tune()` of the e1071 package.
+#' @references Caliński, T. and Harabasz, J. (1974) A dendrite method for
+#'   cluster analysis, *Communications in Statistics*, 3(1), 1--27.
+#'
+#'   Rousseeuw, P. J. (1987) Silhouettes: a graphical aid to the
+#'   interpretation and validation of cluster analysis, *Journal of
+#'   Computational and Applied Mathematics*, 20, 53--65.
 #' @seealso [autoplot()][autoplot.som_tune()] to display the results.
 #' @family SOM fitting
 #' @examples
@@ -201,18 +228,26 @@
 #' )
 #' tuned
 #' tuned$results
+#'
+#' # the number of clusters of a k-means, chosen by the silhouette
+#' som_tune(kmeans_model(2), X, k = 2:5, measures = "explained_variance")
 #' @export
 som_tune <- function(model, data, ..., n_init = 1, criterion = NULL,
                      measures = NULL, weights = NULL, folds = NULL,
                      verbose = FALSE) {
   call <- rlang::current_env()
-  gtm <- check_tune_model(model)
-  if (is.null(criterion) && gtm) {
-    criterion_name <- "negative_log_likelihood"
-    criterion <- negative_log_likelihood
-  } else if (is.null(criterion)) {
-    criterion_name <- "quantisation_error"
-    criterion <- quantisation_error
+  kind <- check_tune_model(model)
+  if (is.null(criterion)) {
+    criterion_name <- switch(kind,
+      gtm = "negative_log_likelihood",
+      kmeans = "negative_silhouette",
+      som = "quantisation_error"
+    )
+    criterion <- switch(kind,
+      gtm = negative_log_likelihood,
+      kmeans = negative_silhouette,
+      som = quantisation_error
+    )
   } else {
     criterion_name <- rlang::as_label(substitute(criterion))
   }
@@ -231,9 +266,9 @@ som_tune <- function(model, data, ..., n_init = 1, criterion = NULL,
       )
     )
   }
-  values <- tune_values(rlang::list2(...), gtm)
+  values <- tune_values(rlang::list2(...), kind)
   parameters <- as.character(names(values))
-  measures <- tune_measures(measures, parameters, gtm)
+  measures <- tune_measures(measures, parameters, kind)
   ## the configurations: one row per combination of values
   if (length(values) == 0L) {
     configurations <- data.frame(row.names = 1L)
@@ -369,23 +404,27 @@ som_tune <- function(model, data, ..., n_init = 1, criterion = NULL,
 #'
 #' @param model the `model` argument of `som_tune()`.
 #' @param call the environment of the call, for the error messages.
-#' @returns Whether `model` specifies a GTM, or stops.
+#' @returns The kind of the specification, `"som"`, `"gtm"` or `"kmeans"`,
+#'   or stops.
 #' @noRd
 check_tune_model <- function(model, call = rlang::caller_env()) {
   if (inherits(model, "gtm_model")) {
-    return(TRUE)
+    return("gtm")
+  }
+  if (inherits(model, "kmeans_model")) {
+    return("kmeans")
   }
   if (!inherits(model, "som_model")) {
     cli::cli_abort(
-      c("{.arg model} must be a specification created by {.fn som_model} or
-          {.fn gtm_model}",
+      c("{.arg model} must be a specification created by {.fn som_model},
+          {.fn gtm_model} or {.fn kmeans_model}",
         "x" = "{.arg model} is {.obj_type_friendly {model}}."
       ),
       call = call
     )
   }
   validate_som_model(model, call = call)
-  FALSE
+  "som"
 }
 
 #' Folds of the cross-validation of a tuning
@@ -551,8 +590,20 @@ negative_log_likelihood <- function(map, weights = NULL) {
 #'   each a list with the function computing it from a fitted map and its
 #'   direction (`"min"` or `"max"`).
 #' @noRd
-tune_known_measures <- function() {
-  list(
+tune_known_measures <- function(kind = "som") {
+  if (kind == "kmeans") {
+    return(list(
+      quantisation_error = list(fun = quantisation_error, direction = "min"),
+      silhouette = list(fun = average_silhouette, direction = "max"),
+      explained_variance = list(fun = clusters_r_squared, direction = "max"),
+      pseudo_f = list(fun = pseudo_f, direction = "max"),
+      size = list(
+        fun = function(km) as.numeric(nrow(km$prototypes)),
+        direction = "min"
+      )
+    ))
+  }
+  maps <- list(
     quantisation_error = list(fun = quantisation_error, direction = "min"),
     topographic_error = list(fun = topographic_error, direction = "min"),
     kaski_lagus_error = list(fun = kaski_lagus_error, direction = "min"),
@@ -571,27 +622,26 @@ tune_known_measures <- function() {
       direction = "max"
     )
   )
+  ## only a GTM has a log-likelihood
+  maps[c(TRUE, TRUE, TRUE, TRUE, TRUE, kind == "gtm")]
 }
 
 #' Measures recorded by the tuning
 #'
 #' @param measures the `measures` argument of `som_tune()`.
 #' @param parameters the names of the tuned arguments.
-#' @param gtm whether the tuned specification is a GTM, the only one with
-#'   a log-likelihood.
+#' @param kind the kind of the tuned specification (see
+#'   `check_tune_model()`), on which the known measures depend.
 #' @param call the environment of the call, for the error messages.
 #' @returns A named list of measures, each a list with `fun` and
 #'   `direction`.
 #' @noRd
-tune_measures <- function(measures, parameters, gtm,
+tune_measures <- function(measures, parameters, kind,
                           call = rlang::caller_env()) {
   if (is.null(measures)) {
     return(list())
   }
-  known <- tune_known_measures()
-  if (!gtm) {
-    known$log_likelihood <- NULL
-  }
+  known <- tune_known_measures(kind)
   valid <- is.character(measures) || (is.list(measures) && !is.object(measures))
   if (!valid || length(measures) == 0L) {
     cli::cli_abort(
@@ -739,14 +789,15 @@ random_fit <- function(model) {
 #' Candidate values of the tuned arguments
 #'
 #' @param values the arguments of `som_tune()` in `...`.
-#' @param gtm whether the tuned specification is a GTM.
+#' @param kind the kind of the tuned specification (see
+#'   `check_tune_model()`).
 #' @param call the environment of the call, for the error messages.
 #' @returns A named list with, for each argument, the list of its candidate
 #'   values: a vector is split into its elements, a list kept as is, and any
 #'   other object is a single value (an initialisation, an algorithm, a
 #'   grid, a matrix of prototypes).
 #' @noRd
-tune_values <- function(values, gtm = FALSE, call = rlang::caller_env()) {
+tune_values <- function(values, kind = "som", call = rlang::caller_env()) {
   if (length(values) == 0L) {
     return(list())
   }
@@ -759,11 +810,15 @@ tune_values <- function(values, gtm = FALSE, call = rlang::caller_env()) {
       call = call
     )
   }
-  specification <- if (gtm) gtm_model else som_model
+  specification <- switch(kind,
+    gtm = gtm_model,
+    kmeans = kmeans_model,
+    som = som_model
+  )
   unknown <- setdiff(names(values), names(formals(specification)))
   if (length(unknown) > 0L) {
     # nolint next: object_usage_linter. Used in a cli message.
-    name <- if (gtm) "gtm_model" else "som_model"
+    name <- paste0(kind, "_model")
     cli::cli_abort(
       c("The arguments to tune must be arguments of {.fn {name}}",
         "x" = "Unknown argument{?s}: {.arg {unknown}}."
@@ -905,10 +960,13 @@ format.som_tune <- function(x, ...) {
   }
   criterion <- tune_measure_label("criterion", x)
   gtm <- inherits(x$model, "gtm_model")
+  kmeans <- inherits(x$model, "kmeans_model")
   # nolint end
   cli::cli_format_method({
     if (gtm) {
       cli::cli_h2("Tuning of a generative topographic mapping")
+    } else if (kmeans) {
+      cli::cli_h2("Tuning of a k-means")
     } else {
       cli::cli_h2("Tuning of a self-organising map")
     }
@@ -939,10 +997,14 @@ format.som_tune <- function(x, ...) {
         {front}}).")
     }
     cli::cli_end()
-    cli::cli_text("Best map:")
+    cli::cli_text(if (kmeans) "Best clustering:" else "Best map:")
     cli::cli_ul()
     if (gtm) {
       gtm_cli_items(x$best$model)
+    } else if (kmeans) {
+      cli::cli_li("{.val {nrow(x$best$prototypes)}} cluster{?s} of {.val
+        {length(x$best$cluster)}} observation{?s}.")
+      kmeans_cli_items(x$best$model, x$best$coding)
     } else {
       som_cli_items(x$best$model)
     }
@@ -976,9 +1038,15 @@ tune_measure_label <- function(name, x) {
     organisation = "organisation of the prototypes",
     size = "number of units",
     log_likelihood = "log-likelihood",
-    negative_log_likelihood = "negative log-likelihood"
+    negative_log_likelihood = "negative log-likelihood",
+    silhouette = "average silhouette width",
+    negative_silhouette = "minus the average silhouette width",
+    explained_variance = "explained variance",
+    pseudo_f = "pseudo-F"
   )
-  label <- if (name %in% names(labels)) {
+  label <- if (name == "size" && inherits(x$model, "kmeans_model")) {
+    "number of clusters"
+  } else if (name %in% names(labels)) {
     unname(labels[name])
   } else {
     gsub("_", " ", name, fixed = TRUE)

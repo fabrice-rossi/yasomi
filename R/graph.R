@@ -64,7 +64,7 @@
 #' project_graph(map, edges, clusters = super_cluster(map, k = 3))$edges
 #' @export
 project_graph <- function(object, graph, clusters = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   call <- rlang::current_env()
   groups <- observation_groups(object, clusters, call = call)
   edges <- graph_edges(object, graph, call = call)

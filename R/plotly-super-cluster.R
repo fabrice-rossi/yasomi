@@ -45,7 +45,11 @@
 #'
 #' @param object super-clusters, an object of class `"som_super_cluster"`
 #'   (see [super_cluster()]).
-#' @param type the display of the map (see [autoplot.som_super_cluster()]).
+#' @param type the display of the map, or `"bars"` or `"profiles"`, the
+#'   charts of the observations of the super-clusters of the cut of
+#'   `object` (see [autoplot.som_super_cluster()]), with the tooltips of
+#'   [som_plotly()][som_plotly.kmeans_fit()] and the options `data` and
+#'   `threshold` in `...`.
 #' @param k `NULL` (default) or the numbers of super-clusters among which
 #'   the slider switches, whole numbers between 1 and the number of units,
 #'   which need the tree of the super-clusters. `NULL` gives the cut of
@@ -83,7 +87,8 @@ som_plotly.som_super_cluster <- function(object,
                                            "hits", "u_matrix", "components",
                                            "prototypes", "data",
                                            "smoothed_hits", "p_matrix",
-                                           "u_star_matrix", "gradient"
+                                           "u_star_matrix", "gradient",
+                                           "bars", "profiles"
                                          ),
                                          k = NULL,
                                          ...) {
@@ -97,6 +102,15 @@ som_plotly.som_super_cluster <- function(object,
   labels <- vapply(rlang::enquos(...), argument_label, character(1))
   dots <- list(...)
   given <- rlang::names2(dots)
+  if (type %in% c("bars", "profiles")) {
+    ## the charts of the cut of the super-clusters: no slider
+    if (!is.null(k)) {
+      warn_unused_arguments(type, "k", call,
+        used = c("data", if (type == "bars") "threshold")
+      )
+    }
+    return(chart_plotly(super_cluster_charts(object, type, dots, call), type))
+  }
   if (gtm) {
     return(gtm_super_cluster_plotly(object, type, k, dots, labels, call))
   }

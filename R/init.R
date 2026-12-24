@@ -97,11 +97,19 @@
 #'   distances of the observations to their closest prototypes: the greedy
 #'   variant of scikit-learn, whose default is \eqn{2 + \lfloor \log k
 #'   \rfloor}{2 + floor(log(k))} candidates for \eqn{k} prototypes. It is
-#'   the default initialisation of [kmeans_model()], except with robust
-#'   updates: k-means++ draws the outliers, far from the other
-#'   observations. Its prototypes are
+#'   the default initialisation of [kmeans_model()]. Its prototypes are
 #'   observations placed on the grid in a random order: a map is better
 #'   started by the PCA.
+#'
+#'   k-means++ draws the outliers, which are far from the other
+#'   observations. With `cap`, the squared distances are capped at their
+#'   quantile of order `1 - cap` at each step, so that the farthest
+#'   observations are drawn no more often than the others: a simpler form
+#'   of the thresholded seeding of Bhaskara, Vadgama and Xu (2019), which
+#'   needs the number of outliers. `cap` should be at least the share of
+#'   the outliers; with `cap = 0.2`, the seeding is as spread as k-means++
+#'   on data without outliers. It is the default of a k-means with robust
+#'   updates.
 #'
 #' `som_init_given()` uses given prototypes: a matrix with one row per unit
 #' of the prior structure, or the prototypes of a fitted map (for instance to
@@ -141,6 +149,8 @@
 #' @param candidates for `"kmeans++"`, the number of observations drawn at
 #'   each step: 1 (default) for the original algorithm, more for the greedy
 #'   variant (see Details).
+#' @param cap for `"kmeans++"`, the share of the largest squared distances
+#'   that are capped, between 0 (default, none) and 1 (see Details).
 #' @param prototypes a matrix of prototypes, one per row, or a fitted map
 #'   or k-means clustering, whose prototypes are used.
 #' @param layout the coordinates of the observations in the plane, a
@@ -154,6 +164,11 @@
 #' @references Arthur, D. and Vassilvitskii, S. (2007) k-means++: the
 #'   advantages of careful seeding, in: *Proceedings of the 18th Annual
 #'   ACM-SIAM Symposium on Discrete Algorithms (SODA 2007)*, pp. 1027--1035.
+#'
+#'   Bhaskara, A., Vadgama, S. and Xu, H. (2019) Greedy sampling for
+#'   approximate clustering in the presence of outliers, in: *Advances in
+#'   Neural Information Processing Systems 32 (NeurIPS 2019)*, pp.
+#'   11148--11157.
 #'
 #'   Halko, N., Martinsson, P. G. and Tropp, J. A. (2011) Finding structure
 #'   with randomness: probabilistic algorithms for constructing approximate
@@ -199,19 +214,30 @@ som_init_pca <- function(method = c("auto", "exact", "randomised")) {
 #' @export
 som_init_random <- function(
   method = c("observations", "partition", "uniform", "kmeans++"),
-  candidates = 1
+  candidates = 1, cap = 0
 ) {
   method <- rlang::arg_match(method)
   check_count(candidates)
-  if (candidates != 1 && method != "kmeans++") {
+  check_number(cap)
+  if (cap >= 1) {
     cli::cli_abort(
-      c("{.arg candidates} is only used by the {.val kmeans++} method",
+      c("{.arg cap} must be a share below 1",
+        "x" = "{.arg cap} is {.val {cap}}."
+      )
+    )
+  }
+  # nolint next: object_usage_linter. Used in a cli message.
+  unused <- c("candidates", "cap")[c(candidates != 1, cap > 0)]
+  if (length(unused) > 0L && method != "kmeans++") {
+    cli::cli_abort(
+      c("{.arg {unused}} {?is/are} only used by the {.val kmeans++} method",
         "x" = "{.arg method} is {.val {method}}."
       ),
       class = "yasomi_error_unsupported"
     )
   }
-  structure(list(method = method, candidates = as.integer(candidates)),
+  structure(
+    list(method = method, candidates = as.integer(candidates), cap = cap),
     class = c("som_init_random", "som_init")
   )
 }
@@ -347,7 +373,8 @@ compute_init <- function(init, data, grid, weights,
     )
   } else if (inherits(init, "som_init_random")) {
     list(prototypes = init_random(
-      data, grid, random_method(init), weights, init$candidates %||% 1L
+      data, grid, random_method(init), weights, init$candidates %||% 1L,
+      init$cap %||% 0
     ))
   } else if (inherits(init, "som_init_layout")) {
     list(prototypes = layout_prototypes(init, data, grid, weights, call))
@@ -389,11 +416,13 @@ init_description <- function(init) {
     )
   } else if (inherits(init, "som_init_random")) {
     candidates <- init$candidates %||% 1L
-    if (candidates > 1L) {
-      paste0("random (", init$method, ", ", candidates, " candidates)")
-    } else {
-      paste0("random (", init$method, ")")
-    }
+    cap <- init$cap %||% 0
+    paste0(
+      "random (", init$method,
+      if (candidates > 1L) paste0(", ", candidates, " candidates"),
+      if (cap > 0) paste0(", capped at ", format(100 * cap), "%"),
+      ")"
+    )
   } else if (inherits(init, "som_init_layout")) {
     paste0(
       "layout of the observations in the plane (", init$neighbours,
@@ -543,6 +572,7 @@ print.som_init <- function(x, ...) {
 #'   `"prototypes"`, `"random"` or `"cluster"`, or `"plus"` for k-means++
 #'   (see `random_method()`).
 #' @param candidates the number of candidates of each step of k-means++.
+#' @param cap the share of the squared distances capped by k-means++.
 #' @param axes `NULL` for the exact principal axes, otherwise the number of
 #'   leading axes computed by the randomised method (see
 #'   `randomised_eigen()`).
@@ -559,7 +589,8 @@ init_pca <- function(data, grid, weights, axes = NULL,
 
 #' @rdname init_pca
 #' @noRd
-init_random <- function(data, grid, method, weights, candidates = 1L) {
+init_random <- function(data, grid, method, weights, candidates = 1L,
+                        cap = 0) {
   UseMethod("init_random")
 }
 
@@ -1043,8 +1074,8 @@ layout_axes <- function(grid) {
 #' @noRd
 #' @export
 init_random.default <- function(data, grid, method, weights,
-                                candidates = 1L) {
-  prototypes_random(data, grid$size, method, weights, candidates)
+                                candidates = 1L, cap = 0) {
+  prototypes_random(data, grid$size, method, weights, candidates, cap)
 }
 
 #' Classical MDS initialisation of dissimilarity data
@@ -1088,8 +1119,8 @@ init_pca.dist <- function(data, grid, weights, axes = NULL,
 #' @noRd
 #' @export
 init_random.dist <- function(data, grid, method, weights,
-                             candidates = 1L) {
-  convex_prototypes_random(data, grid$size, method, weights, candidates)
+                             candidates = 1L, cap = 0) {
+  convex_prototypes_random(data, grid$size, method, weights, candidates, cap)
 }
 
 #' Kernel PCA initialisation of kernel data
@@ -1142,8 +1173,8 @@ init_pca.kernel_matrix <- function(data, grid, weights, axes = NULL,
 #' @noRd
 #' @export
 init_random.kernel_matrix <- function(data, grid, method, weights,
-                                      candidates = 1L) {
-  convex_prototypes_random(data, grid$size, method, weights, candidates)
+                                      candidates = 1L, cap = 0) {
+  convex_prototypes_random(data, grid$size, method, weights, candidates, cap)
 }
 
 #' Random initial prototypes for vector data
@@ -1158,13 +1189,14 @@ init_random.kernel_matrix <- function(data, grid, method, weights,
 #' @param weights optional weights of the observations.
 #' @param candidates the number of candidates of each step of k-means++
 #'   (see `plus_plus_seeds()`).
+#' @param cap the share of the squared distances capped by k-means++.
 #' @returns A matrix of `nb` prototypes, one per row.
 #' @noRd
 prototypes_random <- function(data, nb,
                               method = c(
                                 "prototypes", "random", "cluster", "plus"
                               ),
-                              weights = NULL, candidates = 1L) {
+                              weights = NULL, candidates = 1L, cap = 0) {
   method <- match.arg(method)
   data <- as.matrix(data)
   nb_data <- nrow(data)
@@ -1172,7 +1204,7 @@ prototypes_random <- function(data, nb,
   if (method == "plus") {
     seeds <- plus_plus_seeds(
       function(j) cross_distances(data, data[j, , drop = FALSE])[, 1L]^2,
-      nb_data, nb, weights, candidates
+      nb_data, nb, weights, candidates, cap
     )
     data[seeds, , drop = FALSE]
   } else if (drawn) {
@@ -1246,13 +1278,15 @@ convex_prototypes_random <- function(data, nb,
                                        "prototypes", "random", "cluster",
                                        "plus"
                                      ),
-                                     weights = NULL, candidates = 1L) {
+                                     weights = NULL, candidates = 1L,
+                                     cap = 0) {
   method <- match.arg(method)
   nb_data <- data_size(data)
   drawn <- method == "prototypes" || (method == "cluster" && nb >= nb_data)
   if (method == "plus") {
     seeds <- plus_plus_seeds(
-      observation_squared_distances(data), nb_data, nb, weights, candidates
+      observation_squared_distances(data), nb_data, nb, weights, candidates,
+      cap
     )
     protos <- matrix(0, ncol = nb_data, nrow = nb)
     protos[cbind(seq_len(nb), seeds)] <- 1
@@ -1310,21 +1344,31 @@ convex_prototypes_random <- function(data, nb,
 #' already, the next seeds are drawn with probabilities proportional to the
 #' weights.
 #'
+#' With `cap`, the squared distances to the closest seeds are capped at
+#' their weighted quantile of order `1 - cap`, in the probabilities and in
+#' the sums compared by the candidates: the outliers, far from every seed,
+#' are drawn no more often than the other observations far from the seeds
+#' (a form of the thresholded seeding of Bhaskara, Vadgama and Xu, 2019,
+#' whose threshold needs the number of outliers and the optimal error).
+#'
 #' @param distances a function of the index `j` of an observation,
 #'   returning the squared distances of all the observations to it.
 #' @param size the number of observations.
 #' @param nb the number of seeds.
 #' @param weights the weights of the observations, or `NULL`.
 #' @param candidates the number of candidates drawn at each step.
+#' @param cap the share of the largest squared distances that are capped.
 #' @returns The indices of the seeds, an integer vector of length `nb`.
 #' @noRd
-plus_plus_seeds <- function(distances, size, nb, weights, candidates = 1L) {
+plus_plus_seeds <- function(distances, size, nb, weights, candidates = 1L,
+                            cap = 0) {
   weights <- weights %||% rep(1, size)
   seeds <- integer(nb)
   seeds[1L] <- sample.int(size, 1L, prob = weights)
   closest <- distances(seeds[1L])
   for (s in seq_len(nb)[-1L]) {
-    probabilities <- weights * closest
+    limit <- if (cap > 0) weighted_quantile(closest, weights, 1 - cap) else Inf
+    probabilities <- weights * pmin(closest, limit)
     if (!any(probabilities > 0)) {
       probabilities <- weights
     }
@@ -1332,7 +1376,7 @@ plus_plus_seeds <- function(distances, size, nb, weights, candidates = 1L) {
     best <- Inf
     for (j in drawn) {
       updated <- pmin(closest, distances(j))
-      potential <- sum(weights * updated)
+      potential <- sum(weights * pmin(updated, limit))
       if (potential < best) {
         best <- potential
         seeds[s] <- j
@@ -1342,6 +1386,22 @@ plus_plus_seeds <- function(distances, size, nb, weights, candidates = 1L) {
     closest <- nearest
   }
   seeds
+}
+
+#' Weighted quantile
+#'
+#' @param x a numeric vector.
+#' @param weights the weights of its values, non negative.
+#' @param order the order of the quantile, between 0 and 1.
+#' @returns The smallest value of positive weight at which the cumulative
+#'   weight of the sorted values reaches `order` times the total weight.
+#' @noRd
+weighted_quantile <- function(x, weights, order) {
+  positive <- which(weights > 0)
+  sorted <- positive[order(x[positive])]
+  cumulated <- cumsum(weights[sorted])
+  reached <- cumulated >= order * cumulated[length(sorted)] * (1 - 1e-12)
+  x[sorted][which(reached)[1L]]
 }
 
 #' Squared distances to an observation of dissimilarity or kernel data

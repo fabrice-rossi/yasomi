@@ -46,7 +46,9 @@
 #' rectangular grid, eight with `diagonals = TRUE`, and six in a hexagonal
 #' grid.
 #'
-#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]).
+#' @param object a fitted map, an object of class `"som_fit"` (see [fit()]),
+#'   or a k-means clustering (see [fit()][fit.kmeans_model()]), whose
+#'   clusters are the units of a map in a row.
 #' @param ... not used.
 #' @returns `prototype_distances()` returns an object of class
 #'   `c("som_prototype_dist", "dist")`, with the prior structure of the map in
@@ -87,7 +89,7 @@
 #' @export
 prototype_distances <- function(object, ...) {
   rlang::check_dots_empty()
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   prototypes <- object$prototypes
   if (inherits(object, "som_relational")) {
     squared <- prototypes %*% object$cache$Dalpha

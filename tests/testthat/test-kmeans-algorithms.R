@@ -355,13 +355,13 @@ test_that("a robust error chooses the best start with outliers (#223)", {
   X <- kmeans_outliers()
   expect_identical(
     kmeans_model(3, algorithm = som_batch(robust = TRUE))$init,
-    som_init_random("observations")
+    som_init_random("kmeans++", cap = 0.2)
   )
   # the initialisation follows the algorithm, unless it is given
   model <- kmeans_model(3)
   expect_identical(
     update(model, algorithm = som_batch(robust = TRUE))$init,
-    som_init_random("observations")
+    som_init_random("kmeans++", cap = 0.2)
   )
   given <- update(model, init = som_init_random("kmeans++"))
   expect_identical(

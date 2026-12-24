@@ -59,7 +59,34 @@
 #' shortest paths between all the units, whose cost grows as the cube of
 #' their number: on large maps, leave it out of `measures`.
 #'
-#' @param model the specification of the map, created by [som_model()].
+#' @section k-means:
+#' With a specification created by [kmeans_model()], the bootstrap measures
+#' the stability of the clusters of a k-means. Two observations are then
+#' neighbours when they are in the same cluster:
+#'
+#' - `frequency` holds, for each pair of observations, the proportion of
+#'   the bootstrap clusterings that put them in the same cluster;
+#' - the stability of an observation is the mean of these frequencies over
+#'   the other observations of its cluster in the clustering of the whole
+#'   data;
+#' - the stability of each cluster is its mean Jaccard similarity with the
+#'   clusters of the bootstrap clusterings, as for the super-clusters of a
+#'   map (Hennig, 2007). `clusters` is not needed: it can group the
+#'   clusters, as the units of a map;
+#' - only the quantisation error is measured. `radius`, `measures` and
+#'   `diagonals` are not used.
+#'
+#' Each clustering is the best of the starts of the specification (see
+#' [fit()][fit.kmeans_model()]). The result has class
+#' `"kmeans_reliability"` before `"som_reliability"`. Its `reference` is the
+#' k-means of the whole data, and the columns `unit` of `observations` and
+#' `super_cluster` of `clusters` are named `cluster`. Compare numbers of
+#' clusters by the stabilities of their clusters: a cluster of stability
+#' below 0.5 is not found again in the samples.
+#'
+#' @param model the specification of the map, created by [som_model()], or
+#'   of a k-means, created by [kmeans_model()] (see the section
+#'   "k-means").
 #' @param data the data, as for [fit()]: a matrix or data frame of
 #'   observations (whose factors are coded as by [fit()]), a `"dist"` object
 #'   or a kernel matrix.
@@ -138,6 +165,9 @@
 #' reliability
 #' reliability$clusters
 #' glance(reliability)
+#'
+#' # the stability of the clusters of a k-means
+#' som_reliability(kmeans_model(3), X, n_boot = 20)
 #' @export
 som_reliability <- function(model, data, n_boot = 100, weights = NULL,
                             radius = 1, clusters = NULL,
@@ -147,12 +177,33 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
                             ),
                             diagonals = FALSE, verbose = FALSE) {
   call <- rlang::current_env()
-  validate_som_model(model)
+  kmeans <- inherits(model, "kmeans_model")
   check_count(n_boot)
-  check_number(radius)
-  measures <- unique(match.arg(measures, several.ok = TRUE))
-  check_flag(diagonals)
   check_flag(verbose)
+  if (kmeans) {
+    ## two observations are neighbours when they share their cluster
+    unused <- c("radius", "measures", "diagonals")[c(
+      !missing(radius), !missing(measures), !missing(diagonals)
+    )]
+    if (length(unused) > 0L) {
+      cli::cli_warn(
+        c("{cli::qty(length(unused))}The argument{?s} {.arg {unused}}
+           {?is/are} ignored for a k-means",
+          "i" = "Its clusters have no neighbours: the observations of a
+            cluster are compared, and the quantisation error measured."
+        ),
+        class = "yasomi_warning_unused_argument"
+      )
+    }
+    radius <- 0
+    measures <- "quantisation_error"
+    diagonals <- FALSE
+  } else {
+    validate_som_model(model)
+    check_number(radius)
+    measures <- unique(match.arg(measures, several.ok = TRUE))
+    check_flag(diagonals)
+  }
   if (!is.null(clusters) && !is.function(clusters)) {
     cli::cli_abort(
       c("{.arg clusters} must be a function",
@@ -161,17 +212,39 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
       )
     )
   }
+  if (kmeans) {
+    check_not_table(data)
+  }
   data <- prepare_training_data(data, NULL, model, call = call)
   check_scaling(model, data)
+  check_median_update(model$algorithm, data)
   n <- data_size(data)
   if (!is.null(weights)) {
     check_weights(weights, n)
   }
-  reference <- fit_som(data, model, weights, TRUE, FALSE, FALSE, call = call)
+  ## a k-means keeps the best of its starts, and is handled as its map
+  clustering <- NULL
+  fit_sample <- if (kmeans) {
+    function(weights) {
+      clustering <<- best_kmeans(model, data, weights, FALSE, call)
+      kmeans_map(clustering)
+    }
+  } else {
+    function(weights) {
+      fit_som(data, model, weights, TRUE, FALSE, FALSE, call = call)
+    }
+  }
+  reference <- fit_sample(weights)
+  fitted <- if (kmeans) clustering else reference
   if (is.null(weights)) {
     weights <- rep(1, n)
   }
-  near <- unname(grid_distances(model$grid) <= radius + 1e-8)
+  grid <- reference$model$grid
+  if (kmeans && is.null(clusters)) {
+    ## the stability of each cluster
+    clusters <- function(map) seq_len(map$model$grid$size)
+  }
+  near <- unname(grid_distances(grid) <= radius + 1e-8)
   reference_clusters <- NULL
   if (!is.null(clusters)) {
     reference_clusters <- bootstrap_clusters(clusters, reference, call)
@@ -190,9 +263,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
   }
   for (b in seq_len(n_boot)) {
     times <- tabulate(sample.int(n, n, replace = TRUE), n)
-    map <- fit_som(data, model, weights * times, TRUE, FALSE, FALSE,
-      call = call
-    )
+    map <- fit_sample(weights * times)
     neighbours <- near[map$unit, map$unit]
     counts <- counts + neighbours
     hits <- weighted_counts(map$unit, weights, nrow(near))
@@ -236,14 +307,20 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
       dissolved = colMeans(jaccard < 0.5)
     )
   }
+  observations <- data.frame(
+    observation = seq_len(n), unit = reference$unit, stability = stability,
+    row.names = observation_names(data)
+  )
+  if (kmeans) {
+    ## the units of a k-means are its clusters
+    names(observations)[2] <- "cluster"
+    names(cluster_summary)[1] <- "cluster"
+  }
   structure(
     list(
-      reference = reference, frequency = frequency, chance = p,
+      reference = fitted, frequency = frequency, chance = p,
       significant = mean(differs),
-      observations = data.frame(
-        observation = seq_len(n), unit = reference$unit, stability = stability,
-        row.names = observation_names(data)
-      ),
+      observations = observations,
       errors = data.frame(
         boot = rep(seq_len(n_boot), times = length(measures)),
         measure = rep(measures, each = n_boot),
@@ -252,7 +329,7 @@ som_reliability <- function(model, data, n_boot = 100, weights = NULL,
       clusters = cluster_summary, jaccard = jaccard,
       n_boot = as.integer(n_boot), radius = radius, diagonals = diagonals
     ),
-    class = "som_reliability"
+    class = c(if (kmeans) "kmeans_reliability", "som_reliability")
   )
 }
 
@@ -390,25 +467,40 @@ format.som_reliability <- function(x, ...) {
     four_digits(errors$whole), four_digits(errors$in_bag),
     four_digits(errors$out_of_bag)
   )
+  kmeans <- inherits(x, "kmeans_reliability")
   cli::cli_format_method({
-    cli::cli_h2("Reliability of a self-organising map")
-    cli::cli_bullets(c(
-      "*" = "{x$n_boot} bootstrap sample{?s}; neighbours: units at most
-             {x$radius} apart.",
-      "*" = "Pairs of observations neighbours by chance:
-             {format_percent(x$chance)}; pairs whose neighbourhood differs
-             from chance: {format_percent(x$significant)}.",
-      "*" = "Mean stability of the neighbourhoods of the observations:
-             {stability}."
-    ))
+    if (kmeans) {
+      cli::cli_h2("Reliability of a k-means clustering")
+      cli::cli_bullets(c(
+        "*" = "{x$n_boot} bootstrap sample{?s}.",
+        "*" = "Pairs of observations in the same cluster by chance:
+               {format_percent(x$chance)}; pairs that differ from chance:
+               {format_percent(x$significant)}.",
+        "*" = "Mean stability of the observations, which stay with those of
+               their cluster: {stability}."
+      ))
+    } else {
+      cli::cli_h2("Reliability of a self-organising map")
+      cli::cli_bullets(c(
+        "*" = "{x$n_boot} bootstrap sample{?s}; neighbours: units at most
+               {x$radius} apart.",
+        "*" = "Pairs of observations neighbours by chance:
+               {format_percent(x$chance)}; pairs whose neighbourhood differs
+               from chance: {format_percent(x$significant)}.",
+        "*" = "Mean stability of the neighbourhoods of the observations:
+               {stability}."
+      ))
+    }
     cli::cli_bullets(
       rlang::set_names(error_lines, rep("*", length(error_lines)))
     )
     if (!is.null(x$clusters)) {
-      # nolint next: object_usage_linter. Used in a cli message.
+      # nolint start: object_usage_linter. Used in a cli message.
       jaccard <- format(x$clusters$jaccard, digits = 2)
+      groups <- if (kmeans) "clusters" else "super-clusters"
+      # nolint end
       cli::cli_bullets(c(
-        "*" = "Stability of the super-clusters (mean Jaccard similarity):
+        "*" = "Stability of the {groups} (mean Jaccard similarity):
                {jaccard}."
       ))
     }
@@ -454,7 +546,8 @@ print.som_reliability <- function(x, ...) {
 #'
 #' - `"stability"` (default): the hit map of the reference map (see
 #'   [autoplot.som_fit()]), the cells coloured by the mean stability of the
-#'   neighbourhoods of the observations of the units;
+#'   neighbourhoods of the observations of the units; for a k-means, the
+#'   stabilities of the observations of each cluster, as box plots;
 #' - `"errors"`: the errors of the bootstrap maps, on the observations of
 #'   the samples (in the bag) and on the other ones (out of the bag), as box
 #'   plots, one panel per measure, with the error of the reference map as a
@@ -462,7 +555,7 @@ print.som_reliability <- function(x, ...) {
 #' - `"clusters"`: the Jaccard similarities of the super-clusters of the
 #'   reference map with those of the bootstrap maps, as box plots, with
 #'   dashed lines at 0.5 and 0.75 (needs `clusters` in
-#'   [som_reliability()]).
+#'   [som_reliability()]); for a k-means, those of its clusters.
 #'
 #' @param object,model an object of class `"som_reliability"` (see
 #'   [som_reliability()]).
@@ -477,7 +570,9 @@ print.som_reliability <- function(x, ...) {
 #'   or `"Kaski-Lagus error"`), `boot`, `sample` (`"in the bag"` or `"out
 #'   of the bag"`), `error` and `whole` (the error of the reference map);
 #'   for `"clusters"`, one row per bootstrap map and super-cluster,
-#'   with columns `boot`, `super_cluster` and `jaccard`.
+#'   with columns `boot`, `super_cluster` and `jaccard`. For a k-means,
+#'   `"stability"` gives the observations (see [som_reliability()]), and
+#'   the column `super_cluster` of `"clusters"` is named `cluster`.
 #' @family graphical tools
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' library(ggplot2)
@@ -521,6 +616,9 @@ fortify.som_reliability <- function(model, data,
 #' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
 #' @noRd
 reliability_display <- function(object, type, call = rlang::caller_env()) {
+  if (type == "stability" && inherits(object, "kmeans_reliability")) {
+    return(cluster_stability_display(object))
+  }
   switch(type,
     stability = {
       reference <- object$reference
@@ -594,17 +692,45 @@ jaccard_display <- function(object, call) {
     )
   }
   jaccard <- object$jaccard
+  ## the clusters of a k-means, or the super-clusters of a map
+  group <- names(object$clusters)[1]
   data <- data.frame(
     boot = rep(seq_len(nrow(jaccard)), ncol(jaccard)),
-    super_cluster = factor(rep(seq_len(ncol(jaccard)), each = nrow(jaccard))),
+    group = factor(rep(seq_len(ncol(jaccard)), each = nrow(jaccard))),
     jaccard = as.vector(jaccard)
   )
+  names(data)[2] <- group
   draw <- function() {
-    ggplot2::ggplot(data, ggplot2::aes(.data$super_cluster, .data$jaccard)) +
+    ggplot2::ggplot(data, ggplot2::aes(.data[[group]], .data$jaccard)) +
       ggplot2::geom_hline(yintercept = c(0.5, 0.75), linetype = "dashed") +
       ggplot2::geom_boxplot() +
       ggplot2::scale_y_continuous(limits = c(0, 1)) +
-      ggplot2::labs(x = "super-cluster", y = "Jaccard similarity")
+      ggplot2::labs(
+        x = sub("_", "-", group, fixed = TRUE), y = "Jaccard similarity"
+      )
+  }
+  list(data = data, draw = draw)
+}
+
+#' Stability of the observations of the clusters of a k-means
+#'
+#' @param object an object of class `"kmeans_reliability"`.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`):
+#'   box plots of the stability of the observations of each cluster.
+#' @noRd
+cluster_stability_display <- function(object) {
+  data <- object$observations
+  data$cluster <- factor(
+    data$cluster,
+    levels = seq_len(nrow(object$reference$prototypes))
+  )
+  rownames(data) <- NULL
+  draw <- function() {
+    ggplot2::ggplot(data, ggplot2::aes(.data$cluster, .data$stability)) +
+      ggplot2::geom_boxplot(na.rm = TRUE) +
+      ggplot2::scale_y_continuous(limits = c(0, 1)) +
+      ggplot2::scale_x_discrete(drop = FALSE) +
+      ggplot2::labs(x = "cluster", y = "stability of the observations")
   }
   list(data = data, draw = draw)
 }

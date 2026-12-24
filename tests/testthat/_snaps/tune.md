@@ -62,7 +62,7 @@
       som_tune(reference_grids()$hex, data$train)
     Condition
       Error in `som_tune()`:
-      ! `model` must be a specification created by `som_model()` or `gtm_model()`
+      ! `model` must be a specification created by `som_model()`, `gtm_model()` or `kmeans_model()`
       x `model` is a <som_grid> object.
 
 ---
@@ -318,6 +318,6 @@
       som_tune(list(), X)
     Condition
       Error in `som_tune()`:
-      ! `model` must be a specification created by `som_model()` or `gtm_model()`
+      ! `model` must be a specification created by `som_model()`, `gtm_model()` or `kmeans_model()`
       x `model` is an empty list.
 

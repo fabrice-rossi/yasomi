@@ -79,9 +79,12 @@ head(predict(rkm, distances[train, -train]))
 }
 \seealso{
 Other k-means:
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=fit.kmeans_model]{fit.kmeans_model()}},
 \code{\link[=format.kmeans_model]{format.kmeans_model()}},
 \code{\link[=kmeans_model]{kmeans_model()}},
-\code{\link{kmeans_tidiers}}
+\code{\link{kmeans_tidiers}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
+\code{\link[=summary.kmeans_fit]{summary.kmeans_fit()}}
 }
 \concept{k-means}

@@ -5,9 +5,22 @@
 \alias{fortify.som_description}
 \title{Display the description of the units of a map}
 \usage{
-\method{autoplot}{som_description}(object, type = c("labels", "heatmap"), n = 2, threshold = 2, ...)
+\method{autoplot}{som_description}(
+  object,
+  type = c("labels", "heatmap", "bars"),
+  n = 2,
+  threshold = 2,
+  ...
+)
 
-\method{fortify}{som_description}(model, data, type = c("labels", "heatmap"), n = 2, threshold = 2, ...)
+\method{fortify}{som_description}(
+  model,
+  data,
+  type = c("labels", "heatmap", "bars"),
+  n = 2,
+  threshold = 2,
+  ...
+)
 }
 \arguments{
 \item{object, model}{an object of class \code{"som_description"} (see
@@ -17,8 +30,8 @@
 
 \item{n}{for \code{"labels"}, the maximal number of labels of each group.}
 
-\item{threshold}{for \code{"labels"}, the minimal absolute test value of the
-labels.}
+\item{threshold}{the minimal absolute test value of the labels of
+\code{"labels"} and of the bars of \code{"bars"} that are not pale.}
 
 \item{...}{not used.}
 
@@ -30,7 +43,11 @@ frame: for \code{"labels"}, one row per label, with columns \code{group},
 \code{label}, \code{sign} (\code{"+"} or \code{"-"}), \code{test_value}, \code{unit} (where the
 label is written), \code{x} and \code{y} (its position) and \code{size} (its font
 size, in millimetres); for \code{"heatmap"}, the
-description with a \code{label} column (the variable or the level).
+description with a \code{label} column (the variable or the level); for
+\code{"bars"}, the description with the columns \code{label}, \code{panel} (the
+title of the panel of the group, with its size), \code{sign} (\code{"above"} or
+\code{"below"} the overall mean) and \code{marked} (whether the test value
+reaches \code{threshold}).
 }
 \description{
 \code{autoplot()} draws the description of the units or of the
@@ -54,6 +71,14 @@ most 3.5 mm), so that large regions have larger labels.
 \item \code{"heatmap"}: the test values of all the variables or levels (rows, in
 the order of the data) and groups (columns), as tiles coloured from
 blue (negative) to red (positive).
+\item \code{"bars"}: one panel per group, with one horizontal bar per variable or
+level, in the order of the data: the difference between the mean of
+the group and the overall mean, in standard deviations (the
+\code{deviation} of the description), red above the mean and blue below.
+The bars whose test value is below \code{threshold} in absolute value are
+pale. It suits a few groups, such as super-clusters or the clusters of
+a k-means: select the rows of some groups of a description of the
+units.
 }
 
 The description is a data frame: its \code{variable} column can be changed,
@@ -69,6 +94,7 @@ autoplot(describe_units(map))
 clusters <- super_cluster(map, k = 3)
 autoplot(describe_units(map, clusters = clusters), n = 4)
 autoplot(describe_units(map, clusters = clusters), type = "heatmap")
+autoplot(describe_units(map, clusters = clusters), type = "bars")
 # shorter names
 description <- describe_units(map)
 description$variable <- sub("Sepal.", "S.", description$variable)
@@ -86,6 +112,7 @@ Science, Springer, pp. 228--237.
 \seealso{
 Other graphical tools:
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},
 \code{\link[=autoplot.som_fit]{autoplot.som_fit()}},
@@ -108,6 +135,7 @@ Other graphical tools:
 \code{\link[=som_girafe_options]{som_girafe_options()}},
 \code{\link[=som_plotly]{som_plotly()}},
 \code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}

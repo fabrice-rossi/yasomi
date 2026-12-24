@@ -23,8 +23,8 @@ kmeans_model(
 \item{init}{the initialisation of the prototypes: an object created by
 \code{\link[=som_init_random]{som_init_random()}} or \code{\link[=som_init_given]{som_init_given()}}, a matrix of initial
 prototypes, in the space of the scaled data, or a fitted k-means or
-map. By default (\code{NULL}), k-means++ or, with robust updates,
-observations drawn at random (see the section "Initialisation").}
+map. By default (\code{NULL}), k-means++, with capped distances for robust
+updates (see the section "Initialisation").}
 
 \item{n_init}{the number of random starts (10 by default), among which
 the best clustering is kept. Given prototypes are used once.}
@@ -82,11 +82,12 @@ quantisation error, the first one when several starts reach it. Set the
 seed of the random number generator of R with \code{\link[=set.seed]{set.seed()}} to reproduce a
 clustering.
 
-With robust updates, the default is \code{som_init_random("observations")}:
-observations drawn uniformly. The outliers are far from the other
-observations, so that k-means++ starts from them, and the robust updates
-cannot move a prototype away from an outlier that is alone in its
-cluster.
+With robust updates, the default is \code{som_init_random("kmeans++", cap = 0.2)}. The outliers are far from the other observations, so that
+k-means++ starts from them, and the robust updates cannot move a
+prototype away from an outlier that is alone in its cluster. The cap
+makes the farthest fifth of the observations no more likely than the
+others (see \code{\link[=som_init_random]{som_init_random()}}): raise it for data with more than 20\% of
+outliers.
 
 The initial prototypes can also be given, as a matrix (one row per
 cluster), with \code{\link[=som_init_given]{som_init_given()}}, or as a k-means or a map fitted to
@@ -190,9 +191,12 @@ clustering and a visualisation; \code{\link[stats:kmeans]{stats::kmeans()}} for 
 implementations of the stats package.
 
 Other k-means:
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=fit.kmeans_model]{fit.kmeans_model()}},
 \code{\link[=format.kmeans_model]{format.kmeans_model()}},
 \code{\link{kmeans_tidiers}},
-\code{\link[=predict.kmeans_numeric]{predict.kmeans_numeric()}}
+\code{\link[=predict.kmeans_numeric]{predict.kmeans_numeric()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
+\code{\link[=summary.kmeans_fit]{summary.kmeans_fit()}}
 }
 \concept{k-means}

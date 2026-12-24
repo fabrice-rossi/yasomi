@@ -7,7 +7,9 @@
 project_graph(object, graph, clusters = NULL)
 }
 \arguments{
-\item{object}{a fitted map.}
+\item{object}{a fitted map, or a k-means clustering (see
+\link[=fit.kmeans_model]{fit()}), whose clusters are described as the units
+of a map.}
 
 \item{graph}{the graph (see Details).}
 

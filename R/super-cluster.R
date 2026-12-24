@@ -32,7 +32,9 @@
 #' [summary()][summary.som_super_cluster()] measures how well they separate
 #' the observations.
 #'
-#' @param object a fitted self-organising map.
+#' @param object a fitted self-organising map, or a k-means clustering (see
+#'   [fit()][fit.kmeans_model()]), whose clusters are then grouped as the
+#'   units of a map.
 #' @param k the number of super-clusters.
 #' @param h the height at which the tree is cut (with `contiguous = TRUE`,
 #'   only for a tree without inversion).
@@ -82,9 +84,17 @@ super_cluster <- function(object, k = NULL, h = NULL,
                             "ward.D2", "complete", "average", "single"
                           ),
                           contiguous = FALSE, clusters = NULL) {
-  check_som_fit(object)
+  object <- as_fitted_map(object)
   method <- match.arg(method)
   check_flag(contiguous)
+  if (contiguous && isTRUE(object$model$kmeans)) {
+    cli::cli_abort(
+      c("The clusters of a k-means have no neighbours",
+        "i" = "Use {.code contiguous = FALSE}."
+      ),
+      class = "yasomi_error_unsupported"
+    )
+  }
   size <- object$model$grid$size
   if (size < 2L) {
     cli::cli_abort(
@@ -702,7 +712,18 @@ explained_variance <- function(object, max_k, call) {
 #'   explained by the super-clusters (see [summary.som_super_cluster()]),
 #'   against their number, from 1 to 20 (or to the number of units, or to
 #'   `k` when it is larger); the dashed line is the proportion explained by
-#'   the units of the map, the circle the chosen number.
+#'   the units of the map, the circle the chosen number;
+#' - `"bars"`: one panel per super-cluster, with one bar per variable: the
+#'   difference between the mean of the super-cluster and the overall mean,
+#'   in standard deviations (the `"bars"` display of [describe_units()],
+#'   see [autoplot()][autoplot.som_description()]). The training variables
+#'   of a map of vector data are described, or the variables given in
+#'   `data`; `threshold` is the test value below which a bar is pale;
+#' - `"profiles"`: one panel per super-cluster, with one line per
+#'   observation, through its values of the numerical variables in standard
+#'   deviations from their overall means, and a thick line through the
+#'   means of the super-cluster (as for a k-means, see
+#'   [autoplot()][autoplot.kmeans_fit()]).
 #'
 #' The super-clusters of a generative topographic mapping (GTM) are drawn by
 #' its own displays (see [autoplot.gtm_fit()]), with the borders between the
@@ -714,7 +735,8 @@ explained_variance <- function(object, max_k, call) {
 #' a light region cuts a dense group. `"dendrogram"` and `"variance"` are
 #' those of a map.
 #'
-#' The displays of the map need a cut of the tree; `"dendrogram"` and
+#' The displays of the map, `"bars"` and `"profiles"` need a cut of the
+#' tree; `"dendrogram"` and
 #' `"variance"` need a tree (not a clustering given by the user), and
 #' `"variance"` the training data of the map.
 #'
@@ -722,17 +744,22 @@ explained_variance <- function(object, max_k, call) {
 #'   [super_cluster()]).
 #' @param data for `"components"` with `planes` (in `...`): `NULL`
 #'   (default) or the data in which the planes are evaluated (see
-#'   [fortify.som_fit()]).
+#'   [fortify.som_fit()]); for `"bars"` and `"profiles"`: `NULL` or the
+#'   variables that describe the super-clusters, with one row per training
+#'   observation (for `autoplot()`, given in `...`).
 #' @param type the display (see Details; that of the usage for the
 #'   super-clusters of a self-organising map).
 #' @param ... for the displays of the map, arguments of
-#'   [autoplot.som_fit()], or of [autoplot.gtm_fit()] for a GTM; nothing
+#'   [autoplot.som_fit()], or of [autoplot.gtm_fit()] for a GTM; for
+#'   `"bars"`, `data` and `threshold`; for `"profiles"`, `data`; nothing
 #'   otherwise.
 #' @returns `autoplot()` returns a ggplot object. `fortify()` returns a data
 #'   frame: for the displays of the map, that of [fortify.som_fit()]; for
 #'   `"dendrogram"`, one row per segment of the tree, with columns `x`, `y`,
 #'   `xend`, `yend` and `super_cluster` (`NA` for the branches above the
-#'   cut); for `"variance"`, columns `k` and `r_squared`.
+#'   cut); for `"variance"`, columns `k` and `r_squared`; for `"bars"`,
+#'   that of [fortify()][fortify.som_description()]; for `"profiles"`, that
+#'   of [fortify()][fortify.kmeans_fit()].
 #' @family clustering
 #' @family graphical tools
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
@@ -743,6 +770,8 @@ explained_variance <- function(object, max_k, call) {
 #' autoplot(clusters)
 #' autoplot(clusters, type = "dendrogram")
 #' autoplot(clusters, type = "variance")
+#' autoplot(clusters, type = "bars")
+#' autoplot(clusters, type = "profiles")
 #' autoplot(clusters, type = "components")
 #' autoplot(clusters, type = "data", values = iris$Species)
 #'
@@ -753,6 +782,7 @@ explained_variance <- function(object, max_k, call) {
 autoplot.som_super_cluster <- function(object,
                                        type = c(
                                          "hits", "dendrogram", "variance",
+                                         "bars", "profiles",
                                          "u_matrix", "components",
                                          "prototypes", "data",
                                          "smoothed_hits", "p_matrix",
@@ -773,6 +803,7 @@ autoplot.som_super_cluster <- function(object,
 fortify.som_super_cluster <- function(model, data,
                                       type = c(
                                         "hits", "dendrogram", "variance",
+                                        "bars", "profiles",
                                         "u_matrix", "components",
                                         "prototypes", "data",
                                         "smoothed_hits", "p_matrix",
@@ -793,6 +824,43 @@ fortify.som_super_cluster <- function(model, data,
   super_cluster_display(model, type, dots, labels)$data
 }
 
+#' Charts of the observations of the super-clusters
+#'
+#' The `"bars"` display of the description of the super-clusters, and the
+#' profiles of their observations: charts of groups of observations, shared
+#' with the clusters of a k-means, which do not use the map.
+#'
+#' @param object an object of class `"som_super_cluster"`.
+#' @param type `"bars"` or `"profiles"`.
+#' @param dots the arguments of the display, a list.
+#' @param call the environment of the call, for the error messages.
+#' @returns A list with `data` and `draw` (see the top of `R/autoplot.R`).
+#' @noRd
+super_cluster_charts <- function(object, type, dots, call) {
+  check_cut(object, call = call)
+  allowed <- if (type == "bars") c("data", "threshold") else "data"
+  unknown <- setdiff(rlang::names2(dots), allowed)
+  if (length(unknown) > 0L) {
+    cli::cli_abort(
+      c("The {.val {type}} display takes {.arg {allowed}} only",
+        "x" = "{cli::qty(length(unknown))}Unused argument{?s}:
+               {.arg {unknown}}."
+      ),
+      call = call
+    )
+  }
+  if (type == "profiles") {
+    return(profiles_display(
+      object$map, object, dots$data, "super-cluster", call
+    ))
+  }
+  description_display(
+    describe_units(object$map, data = dots$data, clusters = object), "bars",
+    2, dots$threshold %||% 2,
+    call = call
+  )
+}
+
 #' Display of the super-clusters of a GTM chosen by the user
 #'
 #' @param type `NULL` for the default display, or the `type` argument.
@@ -802,7 +870,8 @@ fortify.som_super_cluster <- function(model, data,
 gtm_super_cluster_type <- function(type, trees) {
   match.arg(type, c(
     "means", "responsibilities", "magnification", "mass", "components",
-    "prototypes", if (trees) c("dendrogram", "variance")
+    "prototypes", "bars", "profiles",
+    if (trees) c("dendrogram", "variance")
   ))
 }
 
@@ -868,6 +937,9 @@ gtm_super_cluster_options <- function(object, type, dots, labels, generic,
 #' @noRd
 super_cluster_display <- function(object, type, dots, labels,
                                   call = rlang::caller_env()) {
+  if (type %in% c("bars", "profiles")) {
+    return(super_cluster_charts(object, type, dots, call))
+  }
   if (type %in% c("dendrogram", "variance")) {
     if (length(dots) > 0L) {
       cli::cli_abort(

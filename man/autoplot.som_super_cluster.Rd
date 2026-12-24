@@ -7,16 +7,18 @@
 \usage{
 \method{autoplot}{som_super_cluster}(
   object,
-  type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data", "smoothed_hits", "p_matrix", "u_star_matrix", "gradient"),
+  type = c("hits", "dendrogram", "variance", "bars", "profiles", "u_matrix",
+    "components", "prototypes", "data", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   ...
 )
 
 \method{fortify}{som_super_cluster}(
   model,
   data,
-  type = c("hits", "dendrogram", "variance", "u_matrix", "components", "prototypes",
-    "data", "smoothed_hits", "p_matrix", "u_star_matrix", "gradient"),
+  type = c("hits", "dendrogram", "variance", "bars", "profiles", "u_matrix",
+    "components", "prototypes", "data", "smoothed_hits", "p_matrix", "u_star_matrix",
+    "gradient"),
   ...
 )
 }
@@ -28,19 +30,24 @@
 super-clusters of a self-organising map).}
 
 \item{...}{for the displays of the map, arguments of
-\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, or of \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}} for a GTM; nothing
+\code{\link[=autoplot.som_fit]{autoplot.som_fit()}}, or of \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}} for a GTM; for
+\code{"bars"}, \code{data} and \code{threshold}; for \code{"profiles"}, \code{data}; nothing
 otherwise.}
 
 \item{data}{for \code{"components"} with \code{planes} (in \code{...}): \code{NULL}
 (default) or the data in which the planes are evaluated (see
-\code{\link[=fortify.som_fit]{fortify.som_fit()}}).}
+\code{\link[=fortify.som_fit]{fortify.som_fit()}}); for \code{"bars"} and \code{"profiles"}: \code{NULL} or the
+variables that describe the super-clusters, with one row per training
+observation (for \code{autoplot()}, given in \code{...}).}
 }
 \value{
 \code{autoplot()} returns a ggplot object. \code{fortify()} returns a data
 frame: for the displays of the map, that of \code{\link[=fortify.som_fit]{fortify.som_fit()}}; for
 \code{"dendrogram"}, one row per segment of the tree, with columns \code{x}, \code{y},
 \code{xend}, \code{yend} and \code{super_cluster} (\code{NA} for the branches above the
-cut); for \code{"variance"}, columns \code{k} and \code{r_squared}.
+cut); for \code{"variance"}, columns \code{k} and \code{r_squared}; for \code{"bars"},
+that of \link[=fortify.som_description]{fortify()}; for \code{"profiles"}, that
+of \link[=fortify.kmeans_fit]{fortify()}.
 }
 \description{
 \code{autoplot()} draws the super-clusters of a map: on the map, as a tree, or
@@ -65,7 +72,18 @@ a dashed line;
 explained by the super-clusters (see \code{\link[=summary.som_super_cluster]{summary.som_super_cluster()}}),
 against their number, from 1 to 20 (or to the number of units, or to
 \code{k} when it is larger); the dashed line is the proportion explained by
-the units of the map, the circle the chosen number.
+the units of the map, the circle the chosen number;
+\item \code{"bars"}: one panel per super-cluster, with one bar per variable: the
+difference between the mean of the super-cluster and the overall mean,
+in standard deviations (the \code{"bars"} display of \code{\link[=describe_units]{describe_units()}},
+see \link[=autoplot.som_description]{autoplot()}). The training variables
+of a map of vector data are described, or the variables given in
+\code{data}; \code{threshold} is the test value below which a bar is pale;
+\item \code{"profiles"}: one panel per super-cluster, with one line per
+observation, through its values of the numerical variables in standard
+deviations from their overall means, and a thick line through the
+means of the super-cluster (as for a k-means, see
+\link[=autoplot.kmeans_fit]{autoplot()}).
 }
 
 The super-clusters of a generative topographic mapping (GTM) are drawn by
@@ -78,7 +96,8 @@ stretched region of the map (dark) separates distant groups, a border in
 a light region cuts a dense group. \code{"dendrogram"} and \code{"variance"} are
 those of a map.
 
-The displays of the map need a cut of the tree; \code{"dendrogram"} and
+The displays of the map, \code{"bars"} and \code{"profiles"} need a cut of the
+tree; \code{"dendrogram"} and
 \code{"variance"} need a tree (not a clustering given by the user), and
 \code{"variance"} the training data of the map.
 }
@@ -91,6 +110,8 @@ clusters <- super_cluster(map, k = 3)
 autoplot(clusters)
 autoplot(clusters, type = "dendrogram")
 autoplot(clusters, type = "variance")
+autoplot(clusters, type = "bars")
+autoplot(clusters, type = "profiles")
 autoplot(clusters, type = "components")
 autoplot(clusters, type = "data", values = iris$Species)
 
@@ -107,6 +128,7 @@ Other clustering:
 
 Other graphical tools:
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},
@@ -129,6 +151,7 @@ Other graphical tools:
 \code{\link[=som_girafe_options]{som_girafe_options()}},
 \code{\link[=som_plotly]{som_plotly()}},
 \code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}

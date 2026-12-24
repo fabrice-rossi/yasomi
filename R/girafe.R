@@ -221,13 +221,17 @@ som_girafe.som_fit <- function(object,
 #'
 #' @param object super-clusters, an object of class `"som_super_cluster"`
 #'   (see [super_cluster()]), whose tree is cut.
-#' @param type the display of the map (see [autoplot.som_super_cluster()]).
+#' @param type the display of the map, or `"bars"` or `"profiles"`, the
+#'   charts of the observations of the super-clusters (see
+#'   [autoplot.som_super_cluster()]), with the tooltips of
+#'   [som_girafe()][som_girafe.kmeans_fit()].
 #' @param ... the options of the display, named arguments of
 #'   [som_girafe()][som_girafe.som_fit()] except `borders`: those of the
 #'   displays, `link` (whose menu of the groups selects the observations of
 #'   the super-clusters), `edit_groups` (whose editor starts from the
 #'   super-clusters), `tooltip` and `glyph_size`; for a GTM, those of
-#'   [som_girafe()][som_girafe.gtm_fit()] except `borders`.
+#'   [som_girafe()][som_girafe.gtm_fit()] except `borders`; for `"bars"`,
+#'   `data` and `threshold`, and for `"profiles"`, `data`.
 #' @param ggplot whether to return the ggplot object, with the interactive
 #'   layer, rather than the figure of ggiraph.
 #' @returns A figure of ggiraph (an htmlwidget, see [ggiraph::girafe()]), or
@@ -247,7 +251,8 @@ som_girafe.som_super_cluster <- function(object,
                                            "hits", "u_matrix", "components",
                                            "prototypes", "data",
                                            "smoothed_hits", "p_matrix",
-                                           "u_star_matrix", "gradient"
+                                           "u_star_matrix", "gradient",
+                                           "bars", "profiles"
                                          ),
                                          ...,
                                          ggplot = FALSE) {
@@ -261,6 +266,12 @@ som_girafe.som_super_cluster <- function(object,
   labels <- vapply(rlang::enquos(...), argument_label, character(1))
   dots <- list(...)
   given <- rlang::names2(dots)
+  if (type %in% c("bars", "profiles")) {
+    check_flag(ggplot)
+    return(chart_girafe(
+      super_cluster_charts(object, type, dots, call), type, ggplot
+    ))
+  }
   if (gtm) {
     return(gtm_super_cluster_girafe(object, type, dots, labels, ggplot, call))
   }
@@ -364,7 +375,9 @@ gtm_super_cluster_girafe <- function(object, type, dots, labels, ggplot,
 #' the units of the group hovered are outlined. The tooltip of each tile of
 #' the `"heatmap"` display gives the mean of the variable (or the
 #' proportion of the level) in the group and over all the observations, the
-#' test value and its p-value.
+#' test value and its p-value. The tooltip of each bar of the `"bars"`
+#' display gives the same means, their difference in standard deviations
+#' and the test value; the variable hovered is outlined in every group.
 #'
 #' @param object a description of the units or of the super-clusters of a
 #'   map, an object of class `"som_description"` (see [describe_units()]).
@@ -390,7 +403,7 @@ gtm_super_cluster_girafe <- function(object, type, dots, labels, ggplot,
 #' som_girafe(description, type = "heatmap")
 #' @export
 som_girafe.som_description <- function(object,
-                                       type = c("labels", "heatmap"),
+                                       type = c("labels", "heatmap", "bars"),
                                        n = 2, threshold = 2,
                                        tooltip = "glyph",
                                        glyph_size = 120,
@@ -405,6 +418,9 @@ som_girafe.som_description <- function(object,
     reason = "to draw interactive displays."
   )
   display <- description_display(object, type, n, threshold, call = call)
+  if (type == "bars") {
+    return(chart_girafe(display, type, ggplot))
+  }
   plot <- display$draw()
   if (type == "heatmap") {
     tiles <- display$data

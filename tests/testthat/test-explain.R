@@ -31,9 +31,10 @@ test_that("the units are described by test values (#66)", {
   description <- describe_units(d$map)
   expect_s3_class(description, "som_description")
   expect_named(description, c(
-    "group", "size", "variable", "level", "mean", "overall", "test_value",
-    "p_value", "dispersion"
+    "group", "size", "variable", "level", "mean", "overall", "deviation",
+    "test_value", "p_value", "dispersion"
   ))
+  expect_identical(attr(description, "group_name"), "unit")
   # in the original units of the data, missing values ignored
   original <- undo_scaling(d$X, NULL)
   for (variable in colnames(d$X)) {
@@ -44,6 +45,15 @@ test_that("the units are described by test values (#66)", {
     expect_equal(rows$mean, naive[, "mean"])
     expect_equal(rows$test_value, naive[, "test"])
     expect_equal(rows$dispersion, naive[, "dispersion"])
+    # the difference to the overall mean, in overall standard deviations
+    observed <- !is.na(original[, variable])
+    x <- original[observed, variable]
+    w <- d$weights[observed]
+    overall <- sum(w * x) / sum(w)
+    expect_equal(
+      rows$deviation,
+      unname(naive[, "mean"] - overall) / sqrt(sum(w * (x - overall)^2) / sum(w))
+    )
     expect_equal(rows$p_value, 2 * pnorm(-abs(naive[, "test"])))
   }
   expect_equal(
@@ -74,10 +84,12 @@ test_that("super-clusters and categorical variables are described (#66)", {
   d <- explain_data()
   clusters <- super_cluster(d$map, k = 3)
   by_cluster <- describe_units(d$map, clusters = clusters)
-  expect_identical(
-    by_cluster,
-    describe_units(d$map, clusters = clusters$cluster)
-  )
+  # the same description from the clusters of the units, which are then
+  # called groups in the titles of the displays
+  from_vector <- describe_units(d$map, clusters = clusters$cluster)
+  expect_identical(attr(from_vector, "group_name"), "group")
+  attr(from_vector, "group_name") <- attr(by_cluster, "group_name")
+  expect_identical(by_cluster, from_vector)
   group <- clusters$cluster[d$map$unit]
   naive <- naive_test_values(d$X[, 1], group, d$weights)
   rows <- by_cluster[by_cluster$variable == "Sepal.Length", ]
@@ -323,6 +335,29 @@ test_that("the descriptions are drawn (#66)", {
     levels(heatmap$label), rev(paste0("Species=", levels(iris$Species)))
   )
   expect_identical(levels(heatmap$group), c("1", "2", "3"))
+  # the bars of the deviations, one panel per group
+  expect_identical(attr(by_cluster, "group_name"), "super-cluster")
+  bars <- ggplot2::fortify(by_cluster, type = "bars", threshold = 3)
+  expect_identical(levels(bars$label), levels(heatmap$label))
+  sizes <- unique(by_cluster[c("group", "size")])
+  expect_identical(
+    levels(bars$panel),
+    sprintf(
+      "super-cluster %d (%s)", sizes$group,
+      vapply(sizes$size, format, character(1), digits = 3)
+    )
+  )
+  expect_identical(as.integer(bars$panel), match(bars$group, sizes$group))
+  expect_identical(bars$sign == "above", bars$deviation > 0)
+  expect_identical(bars$marked, abs(bars$test_value) >= 3)
+  expect_equal(bars$deviation, by_cluster$deviation)
+  # the units
+  expect_match(
+    levels(ggplot2::fortify(description[
+      description$group %in% 1:2,
+    ], type = "bars")$panel),
+    "^unit [12] \\("
+  )
   # renamed variables
   renamed <- by_cluster
   renamed$variable <- "S"
@@ -351,6 +386,13 @@ test_that("the descriptions are drawn (#66)", {
   vdiffr::expect_doppelganger(
     "description heatmap",
     ggplot2::autoplot(by_cluster, type = "heatmap")
+  )
+  vdiffr::expect_doppelganger(
+    "description bars",
+    ggplot2::autoplot(
+      describe_units(d$map, clusters = clusters),
+      type = "bars"
+    )
   )
   vdiffr::expect_doppelganger("importance", ggplot2::autoplot(importance))
 })

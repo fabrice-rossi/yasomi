@@ -7,7 +7,9 @@
 describe_units(object, data = NULL, clusters = NULL, weights = NULL)
 }
 \arguments{
-\item{object}{a fitted map.}
+\item{object}{a fitted map, or a k-means clustering (see
+\link[=fit.kmeans_model]{fit()}), whose clusters are described as the units
+of a map.}
 
 \item{data}{\code{NULL} (default) to describe the groups by the training
 variables of a map of vector data (in their original units, the scaling
@@ -26,13 +28,15 @@ observations, or new weights (see \code{\link[=quantisation_error]{quantisation_
 An object of class \code{"som_description"}, a data frame with one
 row per non-empty group and per variable (per level for categorical
 variables), sorted by group and by decreasing test value, with
-columns \code{group} (the unit or the super-cluster), \code{size} (the total
+columns \code{group} (the unit, the super-cluster or the cluster of a
+k-means), \code{size} (the total
 weight of its observations), \code{variable}, \code{level} (\code{NA} for numerical
 variables), \code{mean} (the mean or the proportion in the group),
-\code{overall} (over all the observations), \code{test_value}, \code{p_value} and
+\code{overall} (over all the observations), \code{deviation} (their difference
+in overall standard deviations), \code{test_value}, \code{p_value} and
 \code{dispersion} (\code{NA} for the levels). Its
 \link[=autoplot.som_description]{autoplot()} method writes the
-characteristic variables on the map.
+characteristic variables on the map, or draws them as bars.
 }
 \description{
 \code{describe_units()} characterises each unit of a map, or each
@@ -60,6 +64,11 @@ value above 2 in absolute value is usually considered as significant;
 the p-values are those of the normal approximation. Both are descriptive
 only: the groups are built from the data (at least from the training
 variables) and the comparisons are many.
+
+The test value grows with the size of the group. The \code{deviation} is the
+same difference between the mean of the group and the overall mean, in
+overall standard deviations, \eqn{(\bar{x}_g - \bar{x}) / s}{(mean_g -
+mean) / s}: it compares groups of different sizes.
 
 For numerical variables, \code{dispersion} is the ratio of the standard
 deviation of the variable in the group to its overall standard

@@ -7,7 +7,7 @@
 \method{som_girafe}{som_super_cluster}(
   object,
   type = c("hits", "u_matrix", "components", "prototypes", "data", "smoothed_hits",
-    "p_matrix", "u_star_matrix", "gradient"),
+    "p_matrix", "u_star_matrix", "gradient", "bars", "profiles"),
   ...,
   ggplot = FALSE
 )
@@ -16,14 +16,18 @@
 \item{object}{super-clusters, an object of class \code{"som_super_cluster"}
 (see \code{\link[=super_cluster]{super_cluster()}}), whose tree is cut.}
 
-\item{type}{the display of the map (see \code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}).}
+\item{type}{the display of the map, or \code{"bars"} or \code{"profiles"}, the
+charts of the observations of the super-clusters (see
+\code{\link[=autoplot.som_super_cluster]{autoplot.som_super_cluster()}}), with the tooltips of
+\link[=som_girafe.kmeans_fit]{som_girafe()}.}
 
 \item{...}{the options of the display, named arguments of
 \link[=som_girafe.som_fit]{som_girafe()} except \code{borders}: those of the
 displays, \code{link} (whose menu of the groups selects the observations of
 the super-clusters), \code{edit_groups} (whose editor starts from the
 super-clusters), \code{tooltip} and \code{glyph_size}; for a GTM, those of
-\link[=som_girafe.gtm_fit]{som_girafe()} except \code{borders}.}
+\link[=som_girafe.gtm_fit]{som_girafe()} except \code{borders}; for \code{"bars"},
+\code{data} and \code{threshold}, and for \code{"profiles"}, \code{data}.}
 
 \item{ggplot}{whether to return the ggplot object, with the interactive
 layer, rather than the figure of ggiraph.}
@@ -59,6 +63,7 @@ switches between several numbers of super-clusters.
 
 Other graphical tools:
 \code{\link[=autoplot.gtm_fit]{autoplot.gtm_fit()}},
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=autoplot.som_co_ranking]{autoplot.som_co_ranking()}},
 \code{\link[=autoplot.som_description]{autoplot.som_description()}},
 \code{\link[=autoplot.som_distortion_decomposition]{autoplot.som_distortion_decomposition()}},
@@ -81,6 +86,7 @@ Other graphical tools:
 \code{\link[=som_girafe_options]{som_girafe_options()}},
 \code{\link[=som_plotly]{som_plotly()}},
 \code{\link[=som_plotly.gtm_fit]{som_plotly.gtm_fit()}},
+\code{\link[=som_plotly.kmeans_fit]{som_plotly.kmeans_fit()}},
 \code{\link[=som_plotly.som_description]{som_plotly.som_description()}},
 \code{\link[=som_plotly.som_super_cluster]{som_plotly.som_super_cluster()}},
 \code{\link[=som_rgl]{som_rgl()}}
