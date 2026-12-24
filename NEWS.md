@@ -353,6 +353,9 @@ given by `fortify()` methods and by functions returning data frames.
   box disappears once the selection is made, the selection is shown by red
   dots in every view, none of them faded, and a button of the toolbar
   clears it (#136).
+* The examples of the linked views of `som_plotly()` no longer open a page
+  in the browser outside an interactive session: they build the page of
+  `crosstalk::bscols()` and print it only when the session is interactive.
 * The figures of `som_plotly()` work on touch screens (#147). A tap shows
   the tooltip of a unit (plotly.js shows none), which a tap on the tooltip
   hides, and on a linked map adds the observations of the unit to the

@@ -76,11 +76,13 @@
 #'
 #' # the menu of the groups selects the flowers of a super-cluster
 #' shared <- crosstalk::SharedData$new(iris)
-#' crosstalk::bscols(
+#' linked <- crosstalk::bscols(
 #'   som_plotly(tree, link = shared),
 #'   plotly::plot_ly(shared, x = ~Petal.Length, y = ~Petal.Width) |>
 #'     plotly::add_markers()
 #' )
+#' # a page of both views: printing it opens the viewer or the browser
+#' if (interactive()) linked
 #' @export
 som_plotly.som_super_cluster <- function(object,
                                          type = c(
