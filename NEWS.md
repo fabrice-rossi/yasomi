@@ -742,6 +742,12 @@ given by `fortify()` methods and by functions returning data frames.
   gives the dispersion of each cluster, the proportion of variance that
   the clusters explain, the pseudo-F statistic and the analysis of
   variance of each variable.
+* `autoplot()` and `fortify()` draw a k-means by charts of its clusters
+  (#224): the bars of their description (`"bars"`, the default), the
+  profiles of their observations with their means (`"profiles"`), their
+  sizes, which a factor can split (`"sizes"`), the projection on the
+  principal axes, the training and the adaptive weights. The super-clusters
+  of a map have the same `"bars"` and `"profiles"` displays.
 * The k-means behaves as the maps where it can (#221): `update()` changes a
   `kmeans_model()`, `quantisation_error()` takes new data and other weights,
   and a map or a k-means starts from a fitted k-means

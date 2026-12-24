@@ -166,6 +166,7 @@ reference:
   - predict.kmeans_numeric
   - kmeans_tidiers
   - summary.kmeans_fit
+  - autoplot.kmeans_fit
   - format.kmeans_model
 - title: "Clustering with tidyclust"
   desc: >

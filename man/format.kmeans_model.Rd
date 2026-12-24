@@ -39,6 +39,7 @@ fit(model, scale(iris[1:4]))
 }
 \seealso{
 Other k-means:
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=fit.kmeans_model]{fit.kmeans_model()}},
 \code{\link[=kmeans_model]{kmeans_model()}},
 \code{\link{kmeans_tidiers}},

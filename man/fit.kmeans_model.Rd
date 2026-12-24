@@ -156,6 +156,7 @@ the clusters, and \link[=kmeans_tidiers]{tidy()} for the prototypes in the
 units of the data.
 
 Other k-means:
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=format.kmeans_model]{format.kmeans_model()}},
 \code{\link[=kmeans_model]{kmeans_model()}},
 \code{\link{kmeans_tidiers}},

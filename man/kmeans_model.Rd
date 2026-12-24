@@ -190,6 +190,7 @@ clustering and a visualisation; \code{\link[stats:kmeans]{stats::kmeans()}} for 
 implementations of the stats package.
 
 Other k-means:
+\code{\link[=autoplot.kmeans_fit]{autoplot.kmeans_fit()}},
 \code{\link[=fit.kmeans_model]{fit.kmeans_model()}},
 \code{\link[=format.kmeans_model]{format.kmeans_model()}},
 \code{\link{kmeans_tidiers}},
