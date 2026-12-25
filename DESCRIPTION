@@ -7,12 +7,23 @@ Authors@R:
            role = c("aut", "cre", "cph"),
            email = "Fabrice.Rossi@apiacoa.org",
            comment = c(ORCID = "0000-0003-4638-1286"))
-Description: Implements Kohonen's Self-Organising Map (SOM) with a batch
-    training algorithm, for numerical data, for dissimilarity data (relational
-    SOM) and for kernel data (kernel SOM), with data weights, Heskes'
-    assignment rule and automated parameter tuning. Also provides batch
-    k-means variants and visualisations of fitted maps (u-matrix, component
-    planes, hit maps, colour coding of the prior structure).
+Description: Fits self-organising maps (SOM), as described by Kohonen (2001)
+    <doi:10.1007/978-3-642-56927-2>, and generative topographic mappings
+    (GTM), as described by Bishop, Svensén and Williams (1998)
+    <doi:10.1162/089976698300017953>, behind a single interface that also
+    covers the k-means. The three models are fitted to numerical data with
+    missing values, to factors, and to dissimilarities and kernels,
+    following Hammer and Hasenfuss (2010) <doi:10.1162/NECO_a_00012> and
+    Boulet, Jouve, Rossi and Villa (2008)
+    <doi:10.1016/j.neucom.2007.12.026>. Maps are also fitted to contingency
+    tables and surveys, following Cottrell, Ibbou and Letrémy (2004)
+    <doi:10.1016/j.neunet.2004.07.010>. They are laid on grids, cylinders,
+    tori and spheres, and trained by batch or online algorithms, with
+    variants that resist outliers or select the variables. Fitted maps are
+    assessed by measures of quantisation and of topology preservation and
+    by bootstrap, clustered, described by the variables, and displayed with
+    'ggplot2', 'plotly', 'ggiraph' and 'rgl'. The methods follow the
+    conventions of 'tidymodels', and a 'tidyclust' model is provided.
 License: GPL (>= 3)
 Encoding: UTF-8
 Language: en-GB
