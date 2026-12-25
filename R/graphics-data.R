@@ -812,7 +812,8 @@ data_layer_distances <- function(x, arg = rlang::caller_arg(x),
     return(x)
   }
   if (inherits(x, "som_fit")) {
-    return(prototype_distances(x))
+    ## between neighbouring units only: defined for every map
+    return(all_prototype_distances(x))
   }
   cli::cli_abort(
     c("{.arg {arg}} must be a fitted map or the distances between its

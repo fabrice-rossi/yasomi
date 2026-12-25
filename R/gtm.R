@@ -637,8 +637,13 @@ basis_positions <- function(grid, basis) {
 #' softmax, the probabilities of the levels of each factor, which lie
 #' between 0 and 1 and sum to 1. The variables are independent given the
 #' latent point. `scaling` applies to the numerical variables, among them
-#' the ordered factors coded by integers (`ordered = "integer"`). Data
-#' with factors only have no Gaussian noise, and `beta` is then 1.
+#' the ordered factors coded by integers (`ordered = "integer"`).
+#'
+#' Data with factors only have no Gaussian noise: the model is then the
+#' latent trait model of Kabán and Girolami (2001) with one draw per
+#' factor, and `beta` stays at 1 by convention and measures nothing. A
+#' warning of class `"yasomi_warning_latent_trait"` says so, once every
+#' eight hours.
 #'
 #' The EM algorithm is that of the GTM. For the responsibilities of an
 #' observation, the Gaussian density of its numerical variables is
@@ -656,23 +661,39 @@ basis_positions <- function(grid, basis) {
 #' The prototypes hold the means of the numerical variables and the
 #' probabilities of the levels, in the columns of their indicators, and
 #' [tidy()][tidy.som_fit()] gives them in the units of the data. The
-#' functions for fitted maps follow the geometry of the model:
+#' functions for fitted maps use what the model defines, and no more:
 #'
 #' - the squared distance between an observation and a prototype is its
 #'   deviance: the squared Euclidean distance on the numerical variables,
 #'   plus `2 / beta` times minus the logarithm of the probability of each
 #'   of its levels. The closest prototype is then the most probable latent
 #'   point, and [predict()][predict.som_numeric()], [quantisation_error()]
-#'   and the other measures are on this scale;
-#' - the distances between prototypes ([prototype_distances()]) and the
-#'   magnification factors ([magnification()]) follow the Fisher
-#'   information of the model, in the units of the numerical variables:
-#'   the probabilities \eqn{p} of a factor count through \eqn{2 \sqrt{p /
-#'   \beta}}{2 sqrt(p / beta)}, which gives the Hellinger distance between
-#'   two distributions of its levels. Between close prototypes, the
-#'   squared distance is the mean increase of the deviance of the
-#'   observations drawn from one when they are compared with the other:
-#'   both scales agree.
+#'   and [topographic_error()] are on this scale;
+#' - between neighbouring latent points, the model defines a metric, its
+#'   Fisher information: the squared distance is the mean increase of the
+#'   deviance of the observations drawn from one latent point when they
+#'   are compared with the other. The magnification factors
+#'   ([magnification()]), the `prototype_step` of
+#'   [glance()][glance.gtm_fit()] and [u_matrix()] follow it, in the units
+#'   of the numerical variables: the probabilities \eqn{p} of a factor
+#'   count through \eqn{2 \sqrt{p / \beta}}{2 sqrt(p / beta)};
+#' - the model defines no distance between distant prototypes, nor between
+#'   two observations, which a factor only tells to have the same level or
+#'   not. What needs one stops with an error of class
+#'   `"yasomi_error_unsupported"`: [prototype_distances()],
+#'   [super_cluster()] unless the groups are given (`clusters`) and the
+#'   [summary()][summary.som_super_cluster()] of super-clusters,
+#'   [kaski_lagus_error()] (`NA` in [glance()][glance.gtm_fit()]),
+#'   [topographic_product()], [gradient_field()], [trustworthiness()] and
+#'   [co_ranking()] of the map, the measures `"kaski_lagus_error"` and
+#'   `"spread"` of [training_quality()], and the `"projection"` display
+#'   ([autoplot()][autoplot.gtm_fit()], [som_plotly()] and
+#'   [som_girafe()]), whose principal axes are those of the coded
+#'   observations. A GTM of coded factors (the
+#'   other values of `factors`) has them all, in the Euclidean geometry
+#'   of its indicators. A projection can still be measured against a
+#'   dissimilarity of the user's choice, by the methods of
+#'   [trustworthiness()] and [co_ranking()] for projections.
 #'
 #' No weight sets the balance between the numerical variables and the
 #' factors: each variable counts by the logarithm of its density. The
@@ -846,7 +867,10 @@ basis_positions <- function(grid, basis) {
 #'     function (the last one for the constant) and one column per variable,
 #'     named as the variables, or one column per observation for
 #'     dissimilarities and kernels (the coefficients of the prototypes being
-#'     \eqn{\Phi W}{Phi W});
+#'     \eqn{\Phi W}{Phi W}). A factor coded by indicators has one column
+#'     per level, named as in the prototypes; with multinomial factors,
+#'     these columns give the logits of the levels, and the prototypes
+#'     hold their softmax over the levels of each factor;
 #'   - `beta`: the inverse of the variance of the Gaussians, or of the
 #'     squared scale of the Student distributions of a robust noise; with
 #'     saliencies, the inverse of the mean of the variances of the

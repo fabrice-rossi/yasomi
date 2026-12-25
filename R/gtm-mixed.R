@@ -18,9 +18,13 @@
 ##   of the observation at the latent point, up to a constant
 ##   (`mixed_distances()`). The best matching unit is then the most probable
 ##   one, as for the Gaussian GTM;
-## - the distances between prototypes and the magnification factors follow
-##   the Fisher information of the model, through the embedding of
-##   `metric_prototypes()`.
+## - the magnification factors and the distances between neighbouring
+##   latent points follow the Fisher information of the model, through the
+##   embedding of `metric_prototypes()`;
+## - the model defines no distance between distant prototypes nor between
+##   two observations: what needs one is refused by `check_model_metric()`
+##   until it has a definition that follows from the likelihood (#248,
+##   #249).
 
 #' Whether a GTM has factors with multinomial distributions
 #'
@@ -30,6 +34,50 @@
 #' @noRd
 is_multinomial <- function(object) {
   !is.null(object$multinomial)
+}
+
+#' Refuse what needs a distance that a generalised GTM does not define
+#'
+#' The model of a GTM with multinomial factors gives the deviance of an
+#' observation at a latent point, and a metric between neighbouring latent
+#' points, its Fisher information (see `metric_prototypes()`). It gives no
+#' distance between distant prototypes nor between two observations, and
+#' what needs one is refused (decision of the user, 2026-12-25, #248 and
+#' #249): a refusal can be lifted without changing a result.
+#'
+#' @param object a fitted map.
+#' @param what what was asked, the subject of the message with its verb
+#'   (`"Super-clusters need"`), in the markup of cli.
+#' @param needs the distances needed, between distant `"prototypes"` or
+#'   between `"observations"`.
+#' @param call the environment of the call, for the error message.
+#' @returns `object`, invisibly; an error of class
+#'   `"yasomi_error_unsupported"` for a GTM with multinomial factors.
+#' @noRd
+check_model_metric <- function(object, what,
+                               needs = c("prototypes", "observations"),
+                               call = rlang::caller_env()) {
+  if (!is_multinomial(object)) {
+    return(invisible(object))
+  }
+  needs <- match.arg(needs)
+  ## `what` is pasted into the message, so that cli reads its markup
+  details <- if (needs == "prototypes") {
+    c(paste(what, "distances between distant prototypes"),
+      "x" = "The model of a GTM with multinomial factors defines distances
+        between neighbouring latent points only.",
+      "i" = "A GTM of coded factors compares its prototypes, e.g.
+        {.code gtm_model(factors = \"balanced\")}."
+    )
+  } else {
+    c(paste(what, "distances between observations"),
+      "x" = "The model of a GTM with multinomial factors defines no
+        distance between two observations.",
+      "i" = "A GTM of coded factors compares the observations, e.g.
+        {.code gtm_model(factors = \"balanced\")}."
+    )
+  }
+  cli::cli_abort(details, class = "yasomi_error_unsupported", call = call)
 }
 
 #' Columns of the factors with multinomial distributions of a coding
@@ -591,6 +639,28 @@ mixed_expectation <- function(centred, observed, levels, seen, means,
   )
 }
 
+#' Warn that a GTM of factors alone is a latent trait model
+#'
+#' Without numerical variables, the generalised GTM is the latent trait
+#' model of Kabán and Girolami (2001) with one draw per factor: it has no
+#' Gaussian noise, and the `beta` of the map stays at 1 by convention
+#' (decision of the user, 2026-12-25; a latent trait model of its own is
+#' #250). rlang gives the warning once every eight hours in a session.
+#'
+#' @returns Nothing: called for its warning, of class
+#'   `"yasomi_warning_latent_trait"`.
+#' @noRd
+warn_latent_trait <- function() {
+  cli::cli_warn(
+    c("A GTM of factors alone is a latent trait model",
+      "i" = "It has no Gaussian noise: its {.field beta} is 1 by convention
+        and measures nothing."
+    ),
+    class = "yasomi_warning_latent_trait",
+    .frequency = "regularly", .frequency_id = "yasomi_latent_trait"
+  )
+}
+
 #' Fit a generalised GTM to coded numerical variables and factors
 #'
 #' @param model the GTM specification.
@@ -630,6 +700,7 @@ gtm_fit_mixed <- function(model, data, weights, factors, keep_history,
   phi <- latent_basis(model)$phi
   space <- mixed_space(data, weights, factors)
   if (length(gaussian) == 0L) {
+    warn_latent_trait()
     mapping <- solve_regularised(
       crossprod(phi), crossprod(phi, space$centre_prototypes(prototypes)),
       model$regularisation

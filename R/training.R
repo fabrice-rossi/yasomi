@@ -93,16 +93,25 @@ training_quality <- function(object, measures = NULL, diagonals = FALSE) {
     distortion_terms, "spread"
   )
   gtm <- inherits(object, "gtm_fit")
+  ## measures that need distances between distant prototypes, which a GTM
+  ## with multinomial factors does not define
+  undefined <- if (is_multinomial(object)) c("kaski_lagus_error", "spread")
   if (is.null(measures)) {
     measures <- if (is.null(object$history)) {
       "quantisation_error"
     } else {
       setdiff(all_measures, c(
-        distortion_terms, "spread", if (gtm) "energy"
+        distortion_terms, "spread", if (gtm) "energy", undefined
       ))
     }
   } else {
     measures <- unique(match.arg(measures, all_measures, several.ok = TRUE))
+    if ("kaski_lagus_error" %in% measures) {
+      check_model_metric(object, "Kaski and Lagus' error needs")
+    }
+    if ("spread" %in% measures) {
+      check_model_metric(object, "The spread of the prototypes needs")
+    }
     if (gtm && "energy" %in% measures) {
       abort_gtm_neighbourhood("Heskes' energy")
     }

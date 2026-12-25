@@ -1997,6 +1997,12 @@ projection_display <- function(object, call) {
   if (!inherits(object, "som_numeric")) {
     abort_not_numerical(object, arg = "object", call = call)
   }
+  ## the principal axes are those of the Euclidean distances between the
+  ## coded observations
+  check_model_metric(
+    object, "The {.val projection} display needs", "observations",
+    call = call
+  )
   prototypes <- object$prototypes
   if (ncol(prototypes) < 2L) {
     cli::cli_abort(

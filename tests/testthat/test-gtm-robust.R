@@ -559,16 +559,18 @@ test_that("a robust generalised GTM keeps the geometry of its model", {
   quality <- training_quality(map, "quantisation")
   expect_equal(quality$quantisation, map$trace$error, tolerance = 1e-8)
   ## the Fisher information of the centre of a Student distribution
-  ## replaces beta in the distances between prototypes
+  ## replaces beta in the metric of the prototypes, which the model
+  ## defines between neighbouring latent points only
   precision <- beta * (nu + 3) / (nu + 3 + 2)
   expect_equal(noise_precision(map), precision)
   embedded <- cbind(
     map$prototypes[, 1:3], 2 * sqrt(map$prototypes[, 4:8]) / sqrt(precision)
   )
   expect_equal(
-    c(prototype_distances(map)), c(stats::dist(embedded)),
+    c(all_prototype_distances(map)), c(stats::dist(embedded)),
     ignore_attr = TRUE
   )
+  expect_error(prototype_distances(map), class = "yasomi_error_unsupported")
   ## and in the step between the prototypes of neighbouring units
   pairs <- neighbour_pairs(map$model$grid)
   steps <- sqrt(rowSums((embedded[pairs[, 1], ] - embedded[pairs[, 2], ])^2))

@@ -132,6 +132,7 @@ super_cluster <- function(object, k = NULL, h = NULL,
   if (!is.null(h)) {
     check_number(h)
   }
+  check_model_metric(object, "Super-clusters need")
   distances <- prototype_distances(object)
   tree <- if (contiguous) {
     contiguous_hclust(distances, object$model$grid, method)
@@ -444,6 +445,9 @@ summary.som_super_cluster <- function(object, ...) {
   rlang::check_dots_empty()
   check_cut(object)
   map <- object$map
+  check_model_metric(
+    map, "The sums of squares of super-clusters need", "observations"
+  )
   stats <- observation_sums(map)
   labels <- super_cluster_labels(object)
   positive <- stats$weights > 0
