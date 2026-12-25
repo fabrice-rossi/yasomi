@@ -8,13 +8,15 @@
 \description{
 \if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
 
-Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes' assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure).
+Fits self-organising maps (SOM), as described by Kohonen (2001) \doi{10.1007/978-3-642-56927-2}, and generative topographic mappings (GTM), as described by Bishop, Svensén and Williams (1998) \doi{10.1162/089976698300017953}, behind a single interface that also covers the k-means. The three models are fitted to numerical data with missing values, to factors, and to dissimilarities and kernels, following Hammer and Hasenfuss (2010) \doi{10.1162/NECO_a_00012} and Boulet, Jouve, Rossi and Villa (2008) \doi{10.1016/j.neucom.2007.12.026}. Maps are also fitted to contingency tables and surveys, following Cottrell, Ibbou and Letrémy (2004) \doi{10.1016/j.neunet.2004.07.010}. They are laid on grids, cylinders, tori and spheres, and trained by batch or online algorithms, with variants that resist outliers or select the variables. Fitted maps are assessed by measures of quantisation and of topology preservation and by bootstrap, clustered, described by the variables, and displayed with 'ggplot2', 'plotly', 'ggiraph' and 'rgl'. The methods follow the conventions of 'tidymodels', and a 'tidyclust' model is provided.
 }
 \section{Main functions}{
 
 \itemize{
 \item \code{\link[=som_grid]{som_grid()}} creates the prior structure of a map, a rectangular or
-hexagonal grid.
+hexagonal grid, flat or wrapped into a cylinder or a torus, and
+\code{\link[=som_sphere]{som_sphere()}} a geodesic sphere; \code{\link[=suggest_grid]{suggest_grid()}} suggests the size of
+a grid for a data set.
 \item \code{\link[=som_model]{som_model()}} specifies a map: its grid, its neighbourhood, its
 annealing schedule, the scaling of vector data, its training algorithm
 (the batch algorithm \code{\link[=som_batch]{som_batch()}}, with optional robust or adaptive
@@ -25,13 +27,16 @@ weights, the online algorithm \code{\link[=som_online]{som_online()}} or the med
 documentation describes the annealing schedule, the neighbourhood
 kernels and the assignment rules. \code{\link[=update]{update()}} changes a specification,
 \code{\link[=som_tune]{som_tune()}} selects its parameters.
-\item \code{\link[=fit]{fit()}} fits a map to vector data (possibly with missing values), to
-dissimilarities (one or several), to a kernel matrix (see
-\code{\link[=as_kernel_matrix]{as_kernel_matrix()}}) or to a contingency table (KORRESP).
+\item \code{\link[=fit]{fit()}} fits a map to vector data (possibly with missing values, and
+with factors, through a formula), to dissimilarities (one or several),
+to a kernel matrix (see \code{\link[=as_kernel_matrix]{as_kernel_matrix()}}), to a contingency table
+(KORRESP) or to a survey (KDISJ, see \code{\link[=disjunctive_table]{disjunctive_table()}});
+\code{\link[=nystrom_data]{nystrom_data()}} approximates large dissimilarities or kernels, and
+\code{\link[=reduced_data]{reduced_data()}} gives the principal coordinates of sparse data.
 \item \code{\link[=quantisation_error]{quantisation_error()}}, \code{\link[=topographic_error]{topographic_error()}}, \code{\link[=kaski_lagus_error]{kaski_lagus_error()}}
 and \code{\link[=som_energy]{som_energy()}} measure the quality of a fitted map,
 \code{\link[=training_quality]{training_quality()}} along its training; \code{\link[=connectivity]{connectivity()}},
-\code{\link[=topographic_function]{topographic_function()}}, \code{\link[=trustworthiness]{trustworthiness()}} and
+\code{\link[=topographic_function]{topographic_function()}}, \code{\link[=trustworthiness]{trustworthiness()}}, \code{\link[=co_ranking]{co_ranking()}} and
 \code{\link[=topographic_product]{topographic_product()}} measure its topology preservation;
 \code{\link[=predict]{predict()}} (e.g. \code{\link[=predict.som_numeric]{predict.som_numeric()}}) maps new observations to its
 units, \code{\link[=som_impute]{som_impute()}} imputes missing values and \code{\link[=split_by_unit]{split_by_unit()}} maps
@@ -55,15 +60,23 @@ the results of the other functions, e.g. \code{\link[=som_tune]{som_tune()}}
 (\code{\link[=autoplot.som_tune]{autoplot.som_tune()}}). \code{\link[=grid_cells]{grid_cells()}}, \code{\link[=grid_edges]{grid_edges()}}, \code{\link[=u_matrix]{u_matrix()}}
 and \code{\link[=distance_surface]{distance_surface()}} give their data as data frames, for custom
 displays. \code{\link[=colour_code]{colour_code()}} colours data with a one-dimensional map.
+\item \code{\link[=som_plotly]{som_plotly()}} and \code{\link[=som_girafe]{som_girafe()}} draw the same displays as interactive
+figures, with plotly and ggiraph, and \code{\link[=som_rgl]{som_rgl()}} the landscape of a
+map in three dimensions.
 \item \code{\link[=gtm_model]{gtm_model()}} specifies a generative topographic mapping, the
 probabilistic counterpart of the self-organising map, which \code{\link[=fit]{fit()}}
-fits to vector data by the EM algorithm (see \code{\link[=fit.gtm_model]{fit.gtm_model()}}): the
-measures and the displays of the maps apply to it, and
+fits by the EM algorithm to the same data as a map, tables excepted
+(see \code{\link[=fit.gtm_model]{fit.gtm_model()}}), with a Student noise against outliers
+(\code{\link[=gtm_robust]{gtm_robust()}}), saliencies of the variables (\code{\link[=gtm_saliency]{gtm_saliency()}}) or
+multinomial factors. The measures of the maps apply to it,
 \code{\link[=responsibilities]{responsibilities()}}, \code{\link[=posterior_means]{posterior_means()}}, \link[=logLik.gtm_fit]{logLik()}
-and \code{\link[=magnification]{magnification()}} give its own outputs.
+and \code{\link[=magnification]{magnification()}} give its own outputs, and it has displays of its
+own (\link[=autoplot.gtm_fit]{autoplot()}).
 \item \code{\link[=kmeans_model]{kmeans_model()}} specifies a k-means, a map without neighbourhood,
 which \code{\link[=fit]{fit()}} applies to the same data as a map, tables excepted, with
-the same options of \code{\link[=som_batch]{som_batch()}} (see \code{\link[=fit.kmeans_model]{fit.kmeans_model()}}).
+the same options of \code{\link[=som_batch]{som_batch()}} (see \code{\link[=fit.kmeans_model]{fit.kmeans_model()}}). It is
+described as a map and drawn by charts of its clusters
+(\link[=autoplot.kmeans_fit]{autoplot()}).
 }
 }
 
@@ -75,26 +88,34 @@ package;
 \item \code{vignette("grids", package = "yasomi")}: the prior structures, the
 neighbourhood kernels and the annealing of the radii, with their
 mathematical definitions;
+\item \code{vignette("structures", package = "yasomi")}: sheets, cylinders, tori,
+spheres, lines and rings, and the data that each suits;
 \item \code{vignette("quality", package = "yasomi")}: the measures of the quality
 and of the topology preservation of a map, and the diagnostics of its
 training;
 \item \code{vignette("clustering", package = "yasomi")}: the super-clusters of a
 map and the reliability of a map and of its super-clusters;
+\item \code{vignette("large-maps", package = "yasomi")}: emergent maps of about a
+thousand units;
 \item \code{vignette("interpretation", package = "yasomi")}: the description of
 the units and of the super-clusters by the variables, the importance
 of the variables, the geometry of the prototypes and the projection of
 graphs onto a map;
 \item \code{vignette("vectors", package = "yasomi")}: the maps of vector data with
 missing values or outliers, and the adaptive weights of the variables;
+\item \code{vignette("mixed-data", package = "yasomi")}: the maps of numerical
+variables and factors, through formulas;
 \item \code{vignette("dissimilarities", package = "yasomi")}: the maps of
 dissimilarity and kernel data, the median map and the maps of several
 dissimilarities;
 \item \code{vignette("contingency", package = "yasomi")}: the maps of contingency
-tables (KORRESP);
+tables (KORRESP) and of surveys (KDISJ);
 \item \code{vignette("online", package = "yasomi")}: the online training
 algorithm and maps of larger data;
 \item \code{vignette("gtm", package = "yasomi")}: the generative topographic
-mapping, compared with the self-organising map.
+mapping, compared with the self-organising map;
+\item \code{vignette("gtm-explained", package = "yasomi")}: a generative
+topographic mapping built step by step on data in the plane.
 }
 }
 
@@ -104,8 +125,9 @@ mapping, compared with the self-organising map.
 \item \code{yasomi.threads}: the number of threads (OpenMP) used to search the
 best matching units of vector data, in the batch training, the
 assignments of the online training, \code{\link[=predict]{predict()}} and the quality
-measures (1 by default). The results do not depend on it. It has no
-effect when yasomi was compiled without OpenMP support.
+measures, and to compute the responsibilities of a generative
+topographic mapping (1 by default). The results do not depend on it.
+It has no effect when yasomi was compiled without OpenMP support.
 }
 }
 
