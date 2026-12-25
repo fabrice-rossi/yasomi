@@ -6,8 +6,18 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="yasomi: Yet Another Self-Organising Map Implementation — yasomi-package"><meta name="description" content="
-Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes' assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure)."><meta property="og:description" content="
-Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes' assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure)."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
+Fits self-organising maps (SOM), as described by Kohonen (2001) doi:10.1007/978-3-642-56927-2
+, and generative topographic mappings (GTM), as described by Bishop, Svensén and Williams (1998) doi:10.1162/089976698300017953
+, behind a single interface that also covers the k-means. The three models are fitted to numerical data with missing values, to factors, and to dissimilarities and kernels, following Hammer and Hasenfuss (2010) doi:10.1162/NECO_a_00012
+ and Boulet, Jouve, Rossi and Villa (2008) doi:10.1016/j.neucom.2007.12.026
+. Maps are also fitted to contingency tables and surveys, following Cottrell, Ibbou and Letrémy (2004) doi:10.1016/j.neunet.2004.07.010
+. They are laid on grids, cylinders, tori and spheres, and trained by batch or online algorithms, with variants that resist outliers or select the variables. Fitted maps are assessed by measures of quantisation and of topology preservation and by bootstrap, clustered, described by the variables, and displayed with 'ggplot2', 'plotly', 'ggiraph' and 'rgl'. The methods follow the conventions of 'tidymodels', and a 'tidyclust' model is provided."><meta property="og:description" content="
+Fits self-organising maps (SOM), as described by Kohonen (2001) doi:10.1007/978-3-642-56927-2
+, and generative topographic mappings (GTM), as described by Bishop, Svensén and Williams (1998) doi:10.1162/089976698300017953
+, behind a single interface that also covers the k-means. The three models are fitted to numerical data with missing values, to factors, and to dissimilarities and kernels, following Hammer and Hasenfuss (2010) doi:10.1162/NECO_a_00012
+ and Boulet, Jouve, Rossi and Villa (2008) doi:10.1016/j.neucom.2007.12.026
+. Maps are also fitted to contingency tables and surveys, following Cottrell, Ibbou and Letrémy (2004) doi:10.1016/j.neunet.2004.07.010
+. They are laid on grids, cylinders, tori and spheres, and trained by batch or online algorithms, with variants that resist outliers or select the variables. Fitted maps are assessed by measures of quantisation and of topology preservation and by bootstrap, clustered, described by the variables, and displayed with 'ggplot2', 'plotly', 'ggiraph' and 'rgl'. The methods follow the conventions of 'tidymodels', and a 'tidyclust' model is provided."><meta property="og:image" content="https://fabrice-rossi.github.io/yasomi/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -61,7 +71,12 @@ Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, 
 
     <div class="ref-description section level2">
     <p></p>
-<p>Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, for numerical data, for dissimilarity data (relational SOM) and for kernel data (kernel SOM), with data weights, Heskes' assignment rule and automated parameter tuning. Also provides batch k-means variants and visualisations of fitted maps (u-matrix, component planes, hit maps, colour coding of the prior structure).</p>
+<p>Fits self-organising maps (SOM), as described by Kohonen (2001) <a href="https://doi.org/10.1007/978-3-642-56927-2" class="external-link">doi:10.1007/978-3-642-56927-2</a>
+, and generative topographic mappings (GTM), as described by Bishop, Svensén and Williams (1998) <a href="https://doi.org/10.1162/089976698300017953" class="external-link">doi:10.1162/089976698300017953</a>
+, behind a single interface that also covers the k-means. The three models are fitted to numerical data with missing values, to factors, and to dissimilarities and kernels, following Hammer and Hasenfuss (2010) <a href="https://doi.org/10.1162/NECO_a_00012" class="external-link">doi:10.1162/NECO_a_00012</a>
+ and Boulet, Jouve, Rossi and Villa (2008) <a href="https://doi.org/10.1016/j.neucom.2007.12.026" class="external-link">doi:10.1016/j.neucom.2007.12.026</a>
+. Maps are also fitted to contingency tables and surveys, following Cottrell, Ibbou and Letrémy (2004) <a href="https://doi.org/10.1016/j.neunet.2004.07.010" class="external-link">doi:10.1016/j.neunet.2004.07.010</a>
+. They are laid on grids, cylinders, tori and spheres, and trained by batch or online algorithms, with variants that resist outliers or select the variables. Fitted maps are assessed by measures of quantisation and of topology preservation and by bootstrap, clustered, described by the variables, and displayed with 'ggplot2', 'plotly', 'ggiraph' and 'rgl'. The methods follow the conventions of 'tidymodels', and a 'tidyclust' model is provided.</p>
     </div>
 
 
@@ -70,7 +85,9 @@ Implements Kohonen's Self-Organising Map (SOM) with a batch training algorithm, 
 
 
 <ul><li><p><code><a href="som_grid.html">som_grid()</a></code> creates the prior structure of a map, a rectangular or
-hexagonal grid.</p></li>
+hexagonal grid, flat or wrapped into a cylinder or a torus, and
+<code><a href="som_sphere.html">som_sphere()</a></code> a geodesic sphere; <code><a href="suggest_grid.html">suggest_grid()</a></code> suggests the size of
+a grid for a data set.</p></li>
 <li><p><code><a href="som_model.html">som_model()</a></code> specifies a map: its grid, its neighbourhood, its
 annealing schedule, the scaling of vector data, its training algorithm
 (the batch algorithm <code><a href="som_batch.html">som_batch()</a></code>, with optional robust or adaptive
@@ -81,13 +98,16 @@ weights, the online algorithm <code><a href="som_online.html">som_online()</a></
 documentation describes the annealing schedule, the neighbourhood
 kernels and the assignment rules. <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> changes a specification,
 <code><a href="som_tune.html">som_tune()</a></code> selects its parameters.</p></li>
-<li><p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> fits a map to vector data (possibly with missing values), to
-dissimilarities (one or several), to a kernel matrix (see
-<code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>) or to a contingency table (KORRESP).</p></li>
+<li><p><code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> fits a map to vector data (possibly with missing values, and
+with factors, through a formula), to dissimilarities (one or several),
+to a kernel matrix (see <code><a href="as_kernel_matrix.html">as_kernel_matrix()</a></code>), to a contingency table
+(KORRESP) or to a survey (KDISJ, see <code><a href="disjunctive_table.html">disjunctive_table()</a></code>);
+<code><a href="nystrom_data.html">nystrom_data()</a></code> approximates large dissimilarities or kernels, and
+<code><a href="reduced_data.html">reduced_data()</a></code> gives the principal coordinates of sparse data.</p></li>
 <li><p><code><a href="quantisation_error.html">quantisation_error()</a></code>, <code><a href="topographic_error.html">topographic_error()</a></code>, <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code>
 and <code><a href="som_energy.html">som_energy()</a></code> measure the quality of a fitted map,
 <code><a href="training_quality.html">training_quality()</a></code> along its training; <code><a href="connectivity.html">connectivity()</a></code>,
-<code><a href="topographic_function.html">topographic_function()</a></code>, <code><a href="trustworthiness.html">trustworthiness()</a></code> and
+<code><a href="topographic_function.html">topographic_function()</a></code>, <code><a href="trustworthiness.html">trustworthiness()</a></code>, <code><a href="co_ranking.html">co_ranking()</a></code> and
 <code><a href="topographic_product.html">topographic_product()</a></code> measure its topology preservation;
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> (e.g. <code><a href="predict.som_numeric.html">predict.som_numeric()</a></code>) maps new observations to its
 units, <code><a href="som_impute.html">som_impute()</a></code> imputes missing values and <code><a href="split_by_unit.html">split_by_unit()</a></code> maps
@@ -111,15 +131,23 @@ the results of the other functions, e.g. <code><a href="som_tune.html">som_tune(
 (<code><a href="autoplot.som_tune.html">autoplot.som_tune()</a></code>). <code><a href="grid_cells.html">grid_cells()</a></code>, <code><a href="grid_edges.html">grid_edges()</a></code>, <code><a href="u_matrix.html">u_matrix()</a></code>
 and <code><a href="distance_surface.html">distance_surface()</a></code> give their data as data frames, for custom
 displays. <code><a href="colour_code.html">colour_code()</a></code> colours data with a one-dimensional map.</p></li>
+<li><p><code><a href="som_plotly.html">som_plotly()</a></code> and <code><a href="som_girafe.html">som_girafe()</a></code> draw the same displays as interactive
+figures, with plotly and ggiraph, and <code><a href="som_rgl.html">som_rgl()</a></code> the landscape of a
+map in three dimensions.</p></li>
 <li><p><code><a href="gtm_model.html">gtm_model()</a></code> specifies a generative topographic mapping, the
 probabilistic counterpart of the self-organising map, which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code>
-fits to vector data by the EM algorithm (see <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>): the
-measures and the displays of the maps apply to it, and
+fits by the EM algorithm to the same data as a map, tables excepted
+(see <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>), with a Student noise against outliers
+(<code><a href="gtm_robust.html">gtm_robust()</a></code>), saliencies of the variables (<code><a href="gtm_saliency.html">gtm_saliency()</a></code>) or
+multinomial factors. The measures of the maps apply to it,
 <code><a href="responsibilities.html">responsibilities()</a></code>, <code><a href="responsibilities.html">posterior_means()</a></code>, <a href="logLik.gtm_fit.html">logLik()</a>
-and <code><a href="magnification.html">magnification()</a></code> give its own outputs.</p></li>
+and <code><a href="magnification.html">magnification()</a></code> give its own outputs, and it has displays of its
+own (<a href="autoplot.gtm_fit.html">autoplot()</a>).</p></li>
 <li><p><code><a href="kmeans_model.html">kmeans_model()</a></code> specifies a k-means, a map without neighbourhood,
 which <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> applies to the same data as a map, tables excepted, with
-the same options of <code><a href="som_batch.html">som_batch()</a></code> (see <code><a href="fit.kmeans_model.html">fit.kmeans_model()</a></code>).</p></li>
+the same options of <code><a href="som_batch.html">som_batch()</a></code> (see <code><a href="fit.kmeans_model.html">fit.kmeans_model()</a></code>). It is
+described as a map and drawn by charts of its clusters
+(<a href="autoplot.kmeans_fit.html">autoplot()</a>).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a></h2>
@@ -130,26 +158,34 @@ package;</p></li>
 <li><p><code><a href="../articles/grids.html">vignette("grids", package = "yasomi")</a></code>: the prior structures, the
 neighbourhood kernels and the annealing of the radii, with their
 mathematical definitions;</p></li>
+<li><p><code><a href="../articles/structures.html">vignette("structures", package = "yasomi")</a></code>: sheets, cylinders, tori,
+spheres, lines and rings, and the data that each suits;</p></li>
 <li><p><code><a href="../articles/quality.html">vignette("quality", package = "yasomi")</a></code>: the measures of the quality
 and of the topology preservation of a map, and the diagnostics of its
 training;</p></li>
 <li><p><code><a href="../articles/clustering.html">vignette("clustering", package = "yasomi")</a></code>: the super-clusters of a
 map and the reliability of a map and of its super-clusters;</p></li>
+<li><p><code><a href="../articles/large-maps.html">vignette("large-maps", package = "yasomi")</a></code>: emergent maps of about a
+thousand units;</p></li>
 <li><p><code><a href="../articles/interpretation.html">vignette("interpretation", package = "yasomi")</a></code>: the description of
 the units and of the super-clusters by the variables, the importance
 of the variables, the geometry of the prototypes and the projection of
 graphs onto a map;</p></li>
 <li><p><code><a href="../articles/vectors.html">vignette("vectors", package = "yasomi")</a></code>: the maps of vector data with
 missing values or outliers, and the adaptive weights of the variables;</p></li>
+<li><p><code><a href="../articles/mixed-data.html">vignette("mixed-data", package = "yasomi")</a></code>: the maps of numerical
+variables and factors, through formulas;</p></li>
 <li><p><code><a href="../articles/dissimilarities.html">vignette("dissimilarities", package = "yasomi")</a></code>: the maps of
 dissimilarity and kernel data, the median map and the maps of several
 dissimilarities;</p></li>
 <li><p><code><a href="../articles/contingency.html">vignette("contingency", package = "yasomi")</a></code>: the maps of contingency
-tables (KORRESP);</p></li>
+tables (KORRESP) and of surveys (KDISJ);</p></li>
 <li><p><code><a href="../articles/online.html">vignette("online", package = "yasomi")</a></code>: the online training
 algorithm and maps of larger data;</p></li>
 <li><p><code><a href="../articles/gtm.html">vignette("gtm", package = "yasomi")</a></code>: the generative topographic
-mapping, compared with the self-organising map.</p></li>
+mapping, compared with the self-organising map;</p></li>
+<li><p><code><a href="../articles/gtm-explained.html">vignette("gtm-explained", package = "yasomi")</a></code>: a generative
+topographic mapping built step by step on data in the plane.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="package-options">Package options<a class="anchor" aria-label="anchor" href="#package-options"></a></h2>
@@ -158,8 +194,9 @@ mapping, compared with the self-organising map.</p></li>
 <ul><li><p><code>yasomi.threads</code>: the number of threads (OpenMP) used to search the
 best matching units of vector data, in the batch training, the
 assignments of the online training, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and the quality
-measures (1 by default). The results do not depend on it. It has no
-effect when yasomi was compiled without OpenMP support.</p></li>
+measures, and to compute the responsibilities of a generative
+topographic mapping (1 by default). The results do not depend on it.
+It has no effect when yasomi was compiled without OpenMP support.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

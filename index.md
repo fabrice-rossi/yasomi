@@ -16,13 +16,16 @@ two dimensions.
 
 - **Models.** Kohonen’s SOM, trained by the [batch or the online
   algorithm](https://fabrice-rossi.github.io/yasomi/articles/online.html),
-  with [robust updates and adaptive weights of the
+  with [robust updates and adaptive or sparse weights of the
   variables](https://fabrice-rossi.github.io/yasomi/articles/vectors.html);
   the [GTM](https://fabrice-rossi.github.io/yasomi/articles/gtm.html),
   its probabilistic counterpart, [explained on data in the
-  plane](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.html);
-  the k-means, on the same data and with the same robust updates and
-  adaptive weights.
+  plane](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.html),
+  with a Student noise against outliers, saliencies of the variables and
+  multinomial factors; the
+  [k-means](https://fabrice-rossi.github.io/yasomi/articles/kmeans.html),
+  trained by the algorithms of the maps, with the same robust updates
+  and weights of the variables.
 - **Prior structures and scale.** Rectangular and hexagonal grids,
   [cylinders, tori, spheres, lines and
   rings](https://fabrice-rossi.github.io/yasomi/articles/structures.html),
@@ -42,23 +45,28 @@ two dimensions.
   coordinates](https://fabrice-rossi.github.io/yasomi/articles/documents.html),
   [contingency tables and
   surveys](https://fabrice-rossi.github.io/yasomi/articles/contingency.html).
+  The GTM and the k-means take the same data, tables and surveys
+  excepted.
 - **Visualisation.** Displays of the maps with ggplot2: hit maps and
   densities, the u-matrix and its variants, gradient fields, component
   planes, glyphs, labels and images of the prototypes, each built on a
-  data frame for custom displays; [interactive
+  data frame for custom displays; the displays of a GTM, with its
+  posterior means, its magnification factors and landscapes of any
+  variable; charts of the clusters of a k-means; [interactive
   displays](https://fabrice-rossi.github.io/yasomi/articles/interactive.html)
   with plotly and ggiraph, linked to other views, with an editor of
-  groups of units; 3D landscapes with rgl.
+  groups of units; landscapes and globes in three dimensions with plotly
+  and rgl.
 - **Quality and choice of a map.** [Measures of the quantisation and of
   the topology
   preservation](https://fabrice-rossi.github.io/yasomi/articles/quality.html),
   the co-ranking of any projection, the quality of a map along its
-  training, its reliability by bootstrap and a grid search over its
-  parameters.
+  training, the reliability of a map, a GTM or a k-means by bootstrap,
+  and a grid search over their parameters, with cross-validation.
 - **Clustering and interpretation.** [Super-clusters of the
   units](https://fabrice-rossi.github.io/yasomi/articles/clustering.html)
-  and their stability; [descriptions of the units by the variables,
-  their
+  and their stability, with their probabilities for a GTM; [descriptions
+  of the units and of the clusters by the variables, their
   importance](https://fabrice-rossi.github.io/yasomi/articles/interpretation.html)
   and graphs projected onto a map; a [case
   study](https://fabrice-rossi.github.io/yasomi/articles/departements.html)
@@ -231,7 +239,10 @@ grey.](reference/figures/README-gtm-1.png)
 
 - [Get
   started](https://fabrice-rossi.github.io/yasomi/articles/yasomi.html)
-  presents a map of the countries step by step, and the
+  presents a map of the countries step by step, the
+  [articles](https://fabrice-rossi.github.io/yasomi/articles/index.html)
+  cover each model and each type of data, with three case studies, and
+  the
   [reference](https://fabrice-rossi.github.io/yasomi/reference/index.html)
   groups the functions by task.
 - Other packages implement self-organising maps:
