@@ -1,7 +1,9 @@
 #' @section Main functions:
 #'
 #' - [som_grid()] creates the prior structure of a map, a rectangular or
-#'   hexagonal grid.
+#'   hexagonal grid, flat or wrapped into a cylinder or a torus, and
+#'   [som_sphere()] a geodesic sphere; [suggest_grid()] suggests the size of
+#'   a grid for a data set.
 #' - [som_model()] specifies a map: its grid, its neighbourhood, its
 #'   annealing schedule, the scaling of vector data, its training algorithm
 #'   (the batch algorithm [som_batch()], with optional robust or adaptive
@@ -12,13 +14,16 @@
 #'   documentation describes the annealing schedule, the neighbourhood
 #'   kernels and the assignment rules. [update()] changes a specification,
 #'   [som_tune()] selects its parameters.
-#' - [fit()] fits a map to vector data (possibly with missing values), to
-#'   dissimilarities (one or several), to a kernel matrix (see
-#'   [as_kernel_matrix()]) or to a contingency table (KORRESP).
+#' - [fit()] fits a map to vector data (possibly with missing values, and
+#'   with factors, through a formula), to dissimilarities (one or several),
+#'   to a kernel matrix (see [as_kernel_matrix()]), to a contingency table
+#'   (KORRESP) or to a survey (KDISJ, see [disjunctive_table()]);
+#'   [nystrom_data()] approximates large dissimilarities or kernels, and
+#'   [reduced_data()] gives the principal coordinates of sparse data.
 #' - [quantisation_error()], [topographic_error()], [kaski_lagus_error()]
 #'   and [som_energy()] measure the quality of a fitted map,
 #'   [training_quality()] along its training; [connectivity()],
-#'   [topographic_function()], [trustworthiness()] and
+#'   [topographic_function()], [trustworthiness()], [co_ranking()] and
 #'   [topographic_product()] measure its topology preservation;
 #'   [predict()] (e.g. [predict.som_numeric()]) maps new observations to its
 #'   units, [som_impute()] imputes missing values and [split_by_unit()] maps
@@ -42,15 +47,23 @@
 #'   ([autoplot.som_tune()]). [grid_cells()], [grid_edges()], [u_matrix()]
 #'   and [distance_surface()] give their data as data frames, for custom
 #'   displays. [colour_code()] colours data with a one-dimensional map.
+#' - [som_plotly()] and [som_girafe()] draw the same displays as interactive
+#'   figures, with plotly and ggiraph, and [som_rgl()] the landscape of a
+#'   map in three dimensions.
 #' - [gtm_model()] specifies a generative topographic mapping, the
 #'   probabilistic counterpart of the self-organising map, which [fit()]
-#'   fits to vector data by the EM algorithm (see [fit.gtm_model()]): the
-#'   measures and the displays of the maps apply to it, and
+#'   fits by the EM algorithm to the same data as a map, tables excepted
+#'   (see [fit.gtm_model()]), with a Student noise against outliers
+#'   ([gtm_robust()]), saliencies of the variables ([gtm_saliency()]) or
+#'   multinomial factors. The measures of the maps apply to it,
 #'   [responsibilities()], [posterior_means()], [logLik()][logLik.gtm_fit()]
-#'   and [magnification()] give its own outputs.
+#'   and [magnification()] give its own outputs, and it has displays of its
+#'   own ([autoplot()][autoplot.gtm_fit()]).
 #' - [kmeans_model()] specifies a k-means, a map without neighbourhood,
 #'   which [fit()] applies to the same data as a map, tables excepted, with
-#'   the same options of [som_batch()] (see [fit.kmeans_model()]).
+#'   the same options of [som_batch()] (see [fit.kmeans_model()]). It is
+#'   described as a map and drawn by charts of its clusters
+#'   ([autoplot()][autoplot.kmeans_fit()]).
 #'
 #' @section Vignettes:
 #'
@@ -59,34 +72,43 @@
 #' - `vignette("grids", package = "yasomi")`: the prior structures, the
 #'   neighbourhood kernels and the annealing of the radii, with their
 #'   mathematical definitions;
+#' - `vignette("structures", package = "yasomi")`: sheets, cylinders, tori,
+#'   spheres, lines and rings, and the data that each suits;
 #' - `vignette("quality", package = "yasomi")`: the measures of the quality
 #'   and of the topology preservation of a map, and the diagnostics of its
 #'   training;
 #' - `vignette("clustering", package = "yasomi")`: the super-clusters of a
 #'   map and the reliability of a map and of its super-clusters;
+#' - `vignette("large-maps", package = "yasomi")`: emergent maps of about a
+#'   thousand units;
 #' - `vignette("interpretation", package = "yasomi")`: the description of
 #'   the units and of the super-clusters by the variables, the importance
 #'   of the variables, the geometry of the prototypes and the projection of
 #'   graphs onto a map;
 #' - `vignette("vectors", package = "yasomi")`: the maps of vector data with
 #'   missing values or outliers, and the adaptive weights of the variables;
+#' - `vignette("mixed-data", package = "yasomi")`: the maps of numerical
+#'   variables and factors, through formulas;
 #' - `vignette("dissimilarities", package = "yasomi")`: the maps of
 #'   dissimilarity and kernel data, the median map and the maps of several
 #'   dissimilarities;
 #' - `vignette("contingency", package = "yasomi")`: the maps of contingency
-#'   tables (KORRESP);
+#'   tables (KORRESP) and of surveys (KDISJ);
 #' - `vignette("online", package = "yasomi")`: the online training
 #'   algorithm and maps of larger data;
 #' - `vignette("gtm", package = "yasomi")`: the generative topographic
-#'   mapping, compared with the self-organising map.
+#'   mapping, compared with the self-organising map;
+#' - `vignette("gtm-explained", package = "yasomi")`: a generative
+#'   topographic mapping built step by step on data in the plane.
 #'
 #' @section Package options:
 #'
 #' - `yasomi.threads`: the number of threads (OpenMP) used to search the
 #'   best matching units of vector data, in the batch training, the
 #'   assignments of the online training, [predict()] and the quality
-#'   measures (1 by default). The results do not depend on it. It has no
-#'   effect when yasomi was compiled without OpenMP support.
+#'   measures, and to compute the responsibilities of a generative
+#'   topographic mapping (1 by default). The results do not depend on it.
+#'   It has no effect when yasomi was compiled without OpenMP support.
 #'
 "_PACKAGE"
 
