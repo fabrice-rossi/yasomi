@@ -167,8 +167,24 @@ and each variable must have an observed value.
 The best matching unit of an observation, the unit of its closest
 prototype, is the mode of its responsibilities: `unit` holds them, so
 that
-[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
-the quality measures and the displays of a self-organising map apply.
+[predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md)
+and the quality measures of a self-organising map apply.
+
+A GTM has no u-matrix, gradient field, smoothed hits, P-matrix nor
+U\*-matrix. Its latent points sample a continuous mapping and its model
+is a density: the magnification factors
+([`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md))
+and the posterior mass (the `"mass"` display of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md))
+take their place.
+[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+[`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
+[`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md),
+[`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+and
+[`u_star_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+stop with an error of class `"yasomi_error_unsupported"`.
 
 ## Factors and formulas
 
@@ -232,7 +248,10 @@ Data with factors only have no Gaussian noise: the model is then the
 latent trait model of Kabán and Girolami (2001) with one draw per
 factor, and `beta` stays at 1 by convention and measures nothing. A
 warning of class `"yasomi_warning_latent_trait"` says so, once every
-eight hours.
+eight hours. A few factors say little about the position of an
+observation on the map: the EM algorithm is then slow, and the default
+`tol` can stop it while the map still moves. A smaller `tol`, with a
+larger `max_iter`, lets it go on.
 
 The EM algorithm is that of the GTM. For the responsibilities of an
 observation, the Gaussian density of its numerical variables is
@@ -269,11 +288,9 @@ what the model defines, and no more:
   Fisher information: the squared distance is the mean increase of the
   deviance of the observations drawn from one latent point when they are
   compared with the other. The magnification factors
-  ([`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)),
-  the `prototype_step` of
+  ([`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md))
+  and the `prototype_step` of
   [glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
-  and
-  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
   follow it, in the units of the numerical variables: the probabilities
   \\p\\ of a factor count through \\2 \sqrt{p / \beta}\\;
 
@@ -290,7 +307,6 @@ what the model defines, and no more:
   (`NA` in
   [glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)),
   [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md),
-  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
   [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
   and
   [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)

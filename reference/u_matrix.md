@@ -34,6 +34,12 @@ the value in the coordinates of the prior structure) and `distance`.
 
 ## Details
 
+A GTM has no u-matrix: its magnification factors take its place (see
+[`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)),
+and `u_matrix()` stops with an error of class
+`"yasomi_error_unsupported"` for a GTM, or for the distances between its
+prototypes.
+
 The neighbours are the direct neighbours of the prior structure: the six
 neighbours of a unit in a hexagonal grid, the eight neighbours
 (diagonals included) in a rectangular grid. The distances between the

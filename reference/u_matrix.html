@@ -101,7 +101,11 @@ position of the value in the coordinates of the prior structure) and
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The neighbours are the direct neighbours of the prior structure: the six
+    <p>A GTM has no u-matrix: its magnification factors take its place (see
+<code><a href="magnification.html">magnification()</a></code>), and <code>u_matrix()</code> stops with an error of class
+<code>"yasomi_error_unsupported"</code> for a GTM, or for the distances between
+its prototypes.</p>
+<p>The neighbours are the direct neighbours of the prior structure: the six
 neighbours of a unit in a hexagonal grid, the eight neighbours (diagonals
 included) in a rectangular grid. The distances between the prototypes are
 those of <code><a href="prototype_distances.html">prototype_distances()</a></code>, in the space of the prototypes: the

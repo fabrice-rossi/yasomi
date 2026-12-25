@@ -98,6 +98,12 @@ sides of a unit, the u-matrix
 ([`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md))
 the size of the gaps.
 
+A GTM has no gradient field: the magnification factors of its mapping
+show its clusters (see
+[`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)),
+and `gradient_field()` stops with an error of class
+`"yasomi_error_unsupported"`.
+
 The kernels are those of
 [`som_model()`](https://fabrice-rossi.github.io/yasomi/reference/som_model.md)
 (see its section "Neighbourhood kernels"), on the distances of the prior

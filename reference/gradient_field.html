@@ -171,6 +171,9 @@ Wien. The vectors do not change when all the distances between
 prototypes are multiplied by the same number: they show the contrast
 between the two sides of a unit, the u-matrix (<code><a href="u_matrix.html">u_matrix()</a></code>) the size of
 the gaps.</p>
+<p>A GTM has no gradient field: the magnification factors of its mapping
+show its clusters (see <code><a href="magnification.html">magnification()</a></code>), and <code>gradient_field()</code> stops
+with an error of class <code>"yasomi_error_unsupported"</code>.</p>
 <p>The kernels are those of <code><a href="som_model.html">som_model()</a></code> (see its section "Neighbourhood
 kernels"), on the distances of the prior structure, at the radius
 \(r = \sigma \sqrt{2 \ln 100} - 1\)

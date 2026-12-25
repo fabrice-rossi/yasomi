@@ -214,8 +214,16 @@ expected values of the missing ones given each unit. Each observation
 and each variable must have an observed value.</p>
 <p>The best matching unit of an observation, the unit of its closest
 prototype, is the mode of its responsibilities: <code>unit</code> holds them, so
-that <a href="predict.som_numeric.html">predict()</a>, the quality measures and the
-displays of a self-organising map apply.</p>
+that <a href="predict.som_numeric.html">predict()</a> and the quality measures of a
+self-organising map apply.</p>
+<p>A GTM has no u-matrix, gradient field, smoothed hits, P-matrix nor
+U*-matrix. Its latent points sample a continuous mapping and its model
+is a density: the magnification factors (<code><a href="magnification.html">magnification()</a></code>) and the
+posterior mass (the <code>"mass"</code> display of
+<a href="autoplot.gtm_fit.html">autoplot()</a>) take their place. <code><a href="u_matrix.html">u_matrix()</a></code>,
+<code><a href="distance_surface.html">distance_surface()</a></code>, <code><a href="gradient_field.html">gradient_field()</a></code>, <code><a href="smoothed_hits.html">smoothed_hits()</a></code>,
+<code><a href="p_matrix.html">p_matrix()</a></code> and <code><a href="p_matrix.html">u_star_matrix()</a></code> stop with an error of class
+<code>"yasomi_error_unsupported"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="factors-and-formulas">Factors and formulas<a class="anchor" aria-label="anchor" href="#factors-and-formulas"></a></h2>
@@ -269,7 +277,10 @@ the ordered factors coded by integers (<code>ordered = "integer"</code>).</p>
 latent trait model of Kabán and Girolami (2001) with one draw per
 factor, and <code>beta</code> stays at 1 by convention and measures nothing. A
 warning of class <code>"yasomi_warning_latent_trait"</code> says so, once every
-eight hours.</p>
+eight hours. A few factors say little about the position of an
+observation on the map: the EM algorithm is then slow, and the default
+<code>tol</code> can stop it while the map still moves. A smaller <code>tol</code>, with a
+larger <code>max_iter</code>, lets it go on.</p>
 <p>The EM algorithm is that of the GTM. For the responsibilities of an
 observation, the Gaussian density of its numerical variables is
 multiplied by the probabilities of its levels; its missing values,
@@ -295,10 +306,10 @@ and <code><a href="topographic_error.html">topographic_error()</a></code> are on
 Fisher information: the squared distance is the mean increase of the
 deviance of the observations drawn from one latent point when they
 are compared with the other. The magnification factors
-(<code><a href="magnification.html">magnification()</a></code>), the <code>prototype_step</code> of
-<a href="tidiers.html">glance()</a> and <code><a href="u_matrix.html">u_matrix()</a></code> follow it, in the units
-of the numerical variables: the probabilities \(p\) of a factor
-count through \(2 \sqrt{p / \beta}\);</p></li>
+(<code><a href="magnification.html">magnification()</a></code>) and the <code>prototype_step</code> of
+<a href="tidiers.html">glance()</a> follow it, in the units of the numerical
+variables: the probabilities \(p\) of a factor count through
+\(2 \sqrt{p / \beta}\);</p></li>
 <li><p>the model defines no distance between distant prototypes, nor between
 two observations, which a factor only tells to have the same level or
 not. What needs one stops with an error of class
@@ -306,7 +317,7 @@ not. What needs one stops with an error of class
 <code><a href="super_cluster.html">super_cluster()</a></code> unless the groups are given (<code>clusters</code>) and the
 <a href="summary.som_super_cluster.html">summary()</a> of super-clusters,
 <code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code> (<code>NA</code> in <a href="tidiers.html">glance()</a>),
-<code><a href="topographic_product.html">topographic_product()</a></code>, <code><a href="gradient_field.html">gradient_field()</a></code>, <code><a href="trustworthiness.html">trustworthiness()</a></code> and
+<code><a href="topographic_product.html">topographic_product()</a></code>, <code><a href="trustworthiness.html">trustworthiness()</a></code> and
 <code><a href="co_ranking.html">co_ranking()</a></code> of the map, the measures <code>"kaski_lagus_error"</code> and
 <code>"spread"</code> of <code><a href="training_quality.html">training_quality()</a></code>, and the <code>"projection"</code> display
 (<a href="autoplot.gtm_fit.html">autoplot()</a>, <code><a href="som_plotly.html">som_plotly()</a></code> and

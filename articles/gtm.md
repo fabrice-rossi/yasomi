@@ -969,8 +969,8 @@ salient
 #> • Basis: 9 Gaussian functions and a constant, on a hexagonal grid of 3 x 3
 #> units, diameter 2.646, standard deviation 8.984 (width 1).
 #> • Regularisation: 0.001.
-#> • Training: EM algorithm, 143 iterations, converged.
-#> • Variances of the Gaussians: one per variable, from 0.01502 to 0.2698.
+#> • Training: EM algorithm, 144 iterations, converged.
+#> • Variances of the Gaussians: one per variable, from 0.01501 to 0.2698.
 #> • Saliency of the 24 variables: from 0 to 1, 2 at 0.
 ```
 

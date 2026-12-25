@@ -55,9 +55,14 @@ as.matrix(x, ..., path = FALSE, diagonals = FALSE)
 
 `prototype_distances()` returns an object of class
 `c("som_prototype_dist", "dist")`, with the prior structure of the map
-in its `"grid"` attribute.
-[`as.matrix()`](https://rdrr.io/r/base/matrix.html) returns a square
-matrix.
+in its `"grid"` attribute. The distances of a GTM have the class
+`"gtm_prototype_dist"` first: a GTM has no u-matrix, and
+[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
+[`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md)
+and
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_prototype_dist.md)
+refuse them. [`as.matrix()`](https://rdrr.io/r/base/matrix.html) returns
+a square matrix.
 
 ## Details
 
@@ -70,12 +75,12 @@ of its prototypes:
   and, for a map with adaptive weights
   ([`som_adaptive()`](https://fabrice-rossi.github.io/yasomi/reference/som_adaptive.md)),
   weighted by the weights of the variables, which are folded into the
-  scaling. For a GTM with multinomial factors (see
-  [`fit.gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)),
-  the probabilities \\p\\ of the levels of a factor are replaced by \\2
-  \sqrt{p / \beta}\\: the distances between the distributions of the
-  levels are their Hellinger distances, in the units of the numerical
-  variables;
+  scaling. A GTM with multinomial factors has no such distances: its
+  model defines none between distant prototypes (see the section
+  "Multinomial factors" of
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)),
+  and `prototype_distances()` stops with an error of class
+  `"yasomi_error_unsupported"`;
 
 - for a relational map, the distances given by the relational formula
   (Rossi, 2014), which can give negative squared distances when the

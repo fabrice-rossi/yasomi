@@ -49,6 +49,14 @@ Euclidean distances for vector data, the relational formula for
 dissimilarities, distances in the feature space for kernels. Ties are
 broken in favour of the first unit.
 
+A GTM has no smoothed hits: it shares each observation among its latent
+points by its responsibilities (see
+[`responsibilities()`](https://fabrice-rossi.github.io/yasomi/reference/responsibilities.md)
+and the `"mass"` display of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md)),
+and `smoothed_hits()` stops with an error of class
+`"yasomi_error_unsupported"`.
+
 ## References
 
 Pampalk, E., Rauber, A. and Merkl, D. (2002) Using smoothed data

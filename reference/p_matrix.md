@@ -55,7 +55,13 @@ the training (see
 Euclidean distances for vector data, the relational formula for
 dissimilarities, distances in the feature space for kernels. Maps fitted
 to contingency tables are not supported: their rows and columns are in
-two different spaces.
+two different spaces. Nor is a GTM, whose model is a density: its
+magnification factors (see
+[`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md))
+and its posterior mass (the `"mass"` display of
+[autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md))
+tell where the data are. Both functions stop with an error of class
+`"yasomi_error_unsupported"` for these maps.
 
 The default radius is the Pareto radius of Ultsch (2005): the 18th
 percentile of the distances between pairs of distinct observations (each

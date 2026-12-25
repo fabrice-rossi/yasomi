@@ -936,7 +936,6 @@ methods and by functions returning data frames.
   (`NA` in
   [`glance()`](https://generics.r-lib.org/reference/glance.html)),
   [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md),
-  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
   [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
   and
   [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
@@ -952,6 +951,22 @@ methods and by functions returning data frames.
   `"yasomi_warning_latent_trait"` says so once every eight hours. A
   latent trait model of its own, with other distributions, is planned
   ([\#250](https://github.com/fabrice-rossi/yasomi/issues/250)).
+- A GTM has no u-matrix, gradient field, smoothed hits, P-matrix nor
+  U\*-matrix: its latent points sample a continuous mapping and its
+  model is a density, so that its magnification factors and its
+  posterior mass take their place.
+  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md),
+  [`distance_surface()`](https://fabrice-rossi.github.io/yasomi/reference/distance_surface.md),
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
+  [`smoothed_hits()`](https://fabrice-rossi.github.io/yasomi/reference/smoothed_hits.md),
+  [`p_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+  and
+  [`u_star_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/p_matrix.md)
+  stop with an error of class `"yasomi_error_unsupported"` for a GTM, as
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  of the distances between its prototypes, which have the class
+  `"gtm_prototype_dist"`
+  ([\#249](https://github.com/fabrice-rossi/yasomi/issues/249)).
 - [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
   gains `robust`, a noise robust to outliers: with `robust = TRUE` or a
   specification made by the new

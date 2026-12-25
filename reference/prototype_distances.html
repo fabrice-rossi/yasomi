@@ -116,7 +116,11 @@ rectangular grid are neighbours (see <code><a href="topographic_error.html">topo
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>prototype_distances()</code> returns an object of class
 <code>c("som_prototype_dist", "dist")</code>, with the prior structure of the map in
-its <code>"grid"</code> attribute. <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code> returns a square matrix.</p>
+its <code>"grid"</code> attribute. The distances of a GTM have the class
+<code>"gtm_prototype_dist"</code> first: a GTM has no u-matrix, and
+<code><a href="u_matrix.html">u_matrix()</a></code>, <code><a href="distance_surface.html">distance_surface()</a></code> and
+<a href="autoplot.som_prototype_dist.html">autoplot()</a> refuse them.
+<code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code> returns a square matrix.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -124,12 +128,11 @@ its <code>"grid"</code> attribute. <code><a href="https://rdrr.io/r/base/matrix.
 of its prototypes:</p><ul><li><p>for vector data, the Euclidean distances between the prototypes, in
 the space of the data scaled by <code>scaling</code> (see <code><a href="som_model.html">som_model()</a></code>) and, for
 a map with adaptive weights (<code><a href="som_adaptive.html">som_adaptive()</a></code>), weighted by the weights of
-the variables, which are folded into the scaling. For a GTM with
-multinomial factors (see <code><a href="fit.gtm_model.html">fit.gtm_model()</a></code>), the probabilities
-\(p\) of the levels of a factor are replaced by \(2 \sqrt{p /
-  \beta}\): the distances between the distributions
-of the levels are their Hellinger distances, in the units of the
-numerical variables;</p></li>
+the variables, which are folded into the scaling. A GTM with
+multinomial factors has no such distances: its model defines none
+between distant prototypes (see the section "Multinomial factors" of
+<a href="fit.gtm_model.html">fit()</a>), and <code>prototype_distances()</code> stops with an
+error of class <code>"yasomi_error_unsupported"</code>;</p></li>
 <li><p>for a relational map, the distances given by the relational formula
 (Rossi, 2014), which can give negative squared distances when the
 dissimilarities are not Euclidean. For a map of several dissimilarities,

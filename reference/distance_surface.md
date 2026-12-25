@@ -78,7 +78,8 @@ see
 has no height: the surface repeats its values along the row over the
 height of a unit, half a unit on each side of the row (on `ny`
 horizontal lines, three by default). A map with a single unit has no
-surface.
+surface, nor has a GTM, as it has no u-matrix (see
+[`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)).
 
 ## References
 

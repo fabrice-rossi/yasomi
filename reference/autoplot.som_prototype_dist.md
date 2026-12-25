@@ -35,6 +35,8 @@ fortify(
   the distances between the prototypes of a fitted map, an object of
   class `"som_prototype_dist"` returned by
   [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md).
+  Those of a GTM are refused: a GTM has no u-matrix (see
+  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)).
 
 - form:
 

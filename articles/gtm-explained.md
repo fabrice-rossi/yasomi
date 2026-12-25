@@ -151,7 +151,7 @@ stretching <- function(map, x) {
   sqrt(rowSums((basis_derivatives(map, x) %*% map$mapping)^2))
 }
 range(stretching(gtm, latent) - magnification(gtm))
-#> [1] -3.885781e-16  2.220446e-16
+#> [1] -4.440892e-16  2.220446e-16
 ```
 
 ``` r
@@ -637,7 +637,7 @@ level_curves <- function(map, x) {
   cbind(softmax(a[, 1:3]), softmax(a[, 4:6]))
 }
 range(level_curves(factors_gtm, latent) - factors_gtm$prototypes)
-#> [1] -2.220446e-16  2.220446e-16
+#> [1] -1.110223e-16  2.220446e-16
 ```
 
 ``` r
@@ -806,7 +806,7 @@ by_hand <- -2 * (
     log(prototypes[cbind(closest$.unit, 3 + as.integer(cells$B))])
 )
 range(closest$.distance^2 - by_hand)
-#> [1] -8.881784e-16  2.775558e-17
+#> [1] -1.110223e-16  0.000000e+00
 ```
 
 Two factors are little data, nine counts, for a mapping that has 28 free

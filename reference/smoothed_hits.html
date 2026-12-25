@@ -126,6 +126,11 @@ structure) and <code>hits</code>, the sum of its votes.</p>
 the training (see <code><a href="predict.som_numeric.html">predict.som_numeric()</a></code>): Euclidean distances for vector
 data, the relational formula for dissimilarities, distances in the
 feature space for kernels. Ties are broken in favour of the first unit.</p>
+<p>A GTM has no smoothed hits: it shares each observation among its
+latent points by its responsibilities (see <code><a href="responsibilities.html">responsibilities()</a></code> and the
+<code>"mass"</code> display of <a href="autoplot.gtm_fit.html">autoplot()</a>), and
+<code>smoothed_hits()</code> stops with an error of class
+<code>"yasomi_error_unsupported"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

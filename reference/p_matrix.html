@@ -133,7 +133,12 @@ structure) and <code>density</code> (<code>p_matrix()</code>) or <code>distance<
 the training (see <code><a href="predict.som_numeric.html">predict.som_numeric()</a></code>): Euclidean distances for vector
 data, the relational formula for dissimilarities, distances in the
 feature space for kernels. Maps fitted to contingency tables are not
-supported: their rows and columns are in two different spaces.</p>
+supported: their rows and columns are in two different spaces. Nor is
+a GTM, whose model is a density: its magnification factors (see
+<code><a href="magnification.html">magnification()</a></code>) and its posterior mass (the <code>"mass"</code> display of
+<a href="autoplot.gtm_fit.html">autoplot()</a>) tell where the data are. Both
+functions stop with an error of class <code>"yasomi_error_unsupported"</code> for
+these maps.</p>
 <p>The default radius is the Pareto radius of Ultsch (2005): the 18th
 percentile of the distances between pairs of distinct observations
 (each pair weighted by the product of the weights of its observations),
