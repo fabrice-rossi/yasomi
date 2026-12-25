@@ -632,8 +632,11 @@ given by `fortify()` methods and by functions returning data frames.
   unit is the most probable one, and the magnification factors follow its
   Fisher information. `predict()`, the tidiers, `som_impute()`,
   `som_tune()` and the displays work as for the other GTMs.
-  `vignette("gtm")` compares it with the coded factors on the countries
-  (#227).
+  `vignette("gtm")` compares it with the coded factors on the countries,
+  and `vignette("gtm-explained")` fits it to two factors on a latent line:
+  the mapping as a curve in the triangles of their levels, the
+  responsibilities of the cells of their table, and what a map of two
+  factors can show (#227).
 * A GTM with multinomial factors uses only what its model defines: the
   deviance of an observation at a latent point, and a metric between
   neighbouring latent points. The model defines no distance between
