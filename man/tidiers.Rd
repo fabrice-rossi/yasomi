@@ -62,7 +62,9 @@ median distance between the
 prototypes of neighbouring units, in standard deviations of the
 noise: the grid samples the latent space well enough when it is
 about two or less, see \code{\link[=gtm_model]{gtm_model()}}), \code{iterations} and \code{converged}
-(whether the EM algorithm converged).
+(whether the EM algorithm converged). \code{kaski_lagus_error} is \code{NA}
+for a GTM with multinomial factors, whose model does not define it
+(see \link[=fit.gtm_model]{fit()}).
 }
 }
 \description{

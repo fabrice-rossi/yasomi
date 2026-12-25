@@ -629,12 +629,23 @@ given by `fortify()` methods and by functions returning data frames.
   and cannot decrease the penalised log-likelihood. The functions for
   fitted maps follow the model: the squared distance between an
   observation and a prototype is its deviance, so that the best matching
-  unit is the most probable one, and the distances between prototypes and
-  the magnification factors follow its Fisher information. `predict()`,
-  the tidiers, `som_impute()`, `som_tune()` and the displays work as for
-  the other GTMs, and data with factors only have no Gaussian noise.
-  `vignette("gtm")` compares it with the coded factors on the countries
-  (#227).
+  unit is the most probable one, and the magnification factors follow its
+  Fisher information. `predict()`, the tidiers, `som_impute()`,
+  `som_tune()` and the displays work as for the other GTMs, and data with
+  factors only have no Gaussian noise. `vignette("gtm")` compares it with
+  the coded factors on the countries (#227).
+* A GTM with multinomial factors uses only what its model defines: the
+  deviance of an observation at a latent point, and a metric between
+  neighbouring latent points. The model defines no distance between
+  distant prototypes nor between two observations, and what needs one
+  stops with an error of class `"yasomi_error_unsupported"`:
+  `prototype_distances()`, `super_cluster()` unless the groups are given
+  and the `summary()` of super-clusters, `kaski_lagus_error()` (`NA` in
+  `glance()`), `topographic_product()`, `gradient_field()`,
+  `trustworthiness()` and `co_ranking()` of the map, and the measures
+  `"kaski_lagus_error"` and `"spread"` of `training_quality()`. A GTM of
+  coded factors has them all. Definitions that follow from the likelihood
+  are planned (#248, #249).
 * `gtm_model()` gains `robust`, a noise robust to outliers: with `robust =
   TRUE` or a specification made by the new `gtm_robust()`, the noise
   follows Student distributions, the t-GTM of Vellido (2006), whose heavy

@@ -326,25 +326,25 @@ test_that("a generalised GTM of factors alone has no Gaussian noise", {
   expect_equal(direct$prototypes, result$prototypes)
 })
 
-test_that("the prototypes of a generalised GTM are compared in its geometry", {
+test_that("neighbouring prototypes of a generalised GTM follow its metric", {
   map <- multinomial_gtm()
   grid <- map$model$grid
   beta <- map$beta
   embedded <- cbind(
     map$prototypes[, 1:3], 2 * sqrt(map$prototypes[, 4:8]) / sqrt(beta)
   )
-  expect_equal(
-    c(prototype_distances(map)), c(stats::dist(embedded)),
-    ignore_attr = TRUE
-  )
   # the squared distance of the means, plus 8 / beta times one minus the
   # Bhattacharyya coefficient of each factor
   first <- map$prototypes[1, ]
-  last <- map$prototypes[30, ]
-  affinity <- function(columns) sum(sqrt(first[columns] * last[columns]))
-  squared <- sum((first[1:3] - last[1:3])^2) +
+  second <- map$prototypes[2, ]
+  affinity <- function(columns) sum(sqrt(first[columns] * second[columns]))
+  squared <- sum((first[1:3] - second[1:3])^2) +
     8 / beta * (1 - affinity(4:6)) + 8 / beta * (1 - affinity(7:8))
-  expect_equal(as.matrix(prototype_distances(map))[1, 30], sqrt(squared))
+  expect_equal(sum((embedded[1, ] - embedded[2, ])^2), squared)
+  expect_equal(
+    c(all_prototype_distances(map)), c(stats::dist(embedded)),
+    ignore_attr = TRUE
+  )
   pairs <- neighbour_pairs(grid)
   steps <- sqrt(rowSums(
     (embedded[pairs[, 1], ] - embedded[pairs[, 2], ])^2
@@ -391,6 +391,63 @@ test_that("the prototypes of a generalised GTM are compared in its geometry", {
   )
 })
 
+test_that("a generalised GTM refuses what its model does not define", {
+  data <- multinomial_data()
+  map <- multinomial_gtm(data, keep_history = TRUE)
+  unsupported <- function(code) {
+    expect_error(code, class = "yasomi_error_unsupported")
+  }
+  # distances between distant prototypes
+  expect_snapshot(prototype_distances(map), error = TRUE)
+  unsupported(super_cluster(map, k = 3))
+  unsupported(super_cluster(map, contiguous = TRUE))
+  unsupported(kaski_lagus_error(map))
+  unsupported(kaski_lagus_error(map, new_data = data))
+  unsupported(topographic_product(map))
+  unsupported(gradient_field(map))
+  unsupported(trustworthiness(map, level = "prototypes"))
+  unsupported(co_ranking(map, level = "prototypes"))
+  unsupported(training_quality(map, "kaski_lagus_error"))
+  unsupported(training_quality(map, "spread"))
+  expect_true(is.na(glance(map)$kaski_lagus_error))
+  # distances between observations
+  expect_snapshot(co_ranking(map), error = TRUE)
+  unsupported(trustworthiness(map))
+  unsupported(co_ranking(map, new_data = data[1:5, ]))
+  # groups of units given by the user need no distance, their sums of
+  # squares do
+  groups <- rep(1:3, each = 10)
+  clusters <- super_cluster(map, clusters = groups)
+  probabilities <- vapply(
+    1:3, function(g) rowSums(responsibilities(map)[, groups == g]),
+    double(nrow(data))
+  )
+  expect_equal(
+    predict(clusters, data)$.super_cluster, max.col(probabilities, "first")
+  )
+  unsupported(summary(clusters))
+  # the neighbouring latent points are compared by the metric of the model
+  beta <- map$beta
+  embedded <- cbind(
+    map$prototypes[, 1:3], 2 * sqrt(map$prototypes[, 4:8]) / sqrt(beta)
+  )
+  full <- u_matrix(map, form = "full")
+  middle <- colMeans(map$model$grid$pts[1:2, ])
+  between <- is.na(full$unit) & abs(full$x - middle[1]) < 1e-8 &
+    abs(full$y - middle[2]) < 1e-8
+  expect_equal(
+    full$distance[between], sqrt(sum((embedded[1, ] - embedded[2, ])^2))
+  )
+  torus <- multinomial_gtm(data, grid = som_grid(6, 5, wrap = "both"))
+  expect_s3_class(with_shift(torus), "gtm_fit")
+  # a GTM of coded factors has every distance
+  coded <- without_coarse_warning(
+    fit(gtm_model(map$model$grid, scaling = "unit_variance"), data)
+  )
+  expect_s3_class(prototype_distances(coded), "som_prototype_dist")
+  expect_s3_class(super_cluster(coded, k = 3), "som_super_cluster")
+})
+
 test_that("the functions of the maps work on a generalised GTM", {
   data <- multinomial_data()
   map <- multinomial_gtm(data, keep_history = TRUE)
@@ -417,6 +474,13 @@ test_that("the functions of the maps work on a generalised GTM", {
     ignore_attr = TRUE
   )
   quality <- training_quality(map)
+  expect_named(
+    quality,
+    c(
+      "assignment", "iteration", "log_likelihood", "stable",
+      "quantisation_error", "topographic_error"
+    )
+  )
   expect_equal(quality$quantisation_error, map$trace$error)
   expect_equal(
     quality$topographic_error[nrow(quality)], topographic_error(map)
@@ -426,11 +490,6 @@ test_that("the functions of the maps work on a generalised GTM", {
   early$beta <- map$trace$beta[3]
   expect_equal(quality$topographic_error[3], topographic_error(early))
   expect_equal(quality$quantisation_error[3], quantisation_error(early, data))
-  # super-clusters, from the distances between the prototypes
-  clusters <- super_cluster(map, k = 3)
-  predicted <- predict(clusters, data)
-  expect_identical(predicted$.super_cluster, clusters$cluster[map$unit])
-  expect_identical(length(unique(clusters$cluster)), 3L)
   # tuning, by the likelihood of the observations left out
   model <- gtm_model(map$model$grid,
     scaling = "unit_variance", factors = "multinomial"

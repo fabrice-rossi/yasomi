@@ -150,6 +150,7 @@ gradient_field <- function(x, sigma = NULL,
                            neighbourhood = c("gaussian", "linear", "zero_one"),
                            variables = NULL) {
   check_som_fit(x)
+  check_model_metric(x, "Gradient fields need")
   neighbourhood <- rlang::arg_match(neighbourhood)
   field <- field_values(x, sigma, neighbourhood, variables)
   frame <- field_frame(x$model$grid, field)

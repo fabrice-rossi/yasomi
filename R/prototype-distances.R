@@ -95,6 +95,22 @@
 prototype_distances <- function(object, ...) {
   rlang::check_dots_empty()
   object <- as_fitted_map(object)
+  check_model_metric(object, "{.fn prototype_distances} gives")
+  all_prototype_distances(object)
+}
+
+#' Distances between all the prototypes of a fitted map
+#'
+#' The computation of `prototype_distances()`, without its check: for a GTM
+#' with multinomial factors, the distances are those of the embedding of
+#' `metric_prototypes()`, which the model defines between neighbouring
+#' latent points only. They serve what reads the neighbours alone
+#' (`u_matrix()`, `ridge_shift()`).
+#'
+#' @param object a fitted map (not a k-means).
+#' @returns An object of class `"som_prototype_dist"`.
+#' @noRd
+all_prototype_distances <- function(object) {
   prototypes <- object$prototypes
   if (inherits(object, "som_relational")) {
     squared <- prototypes %*% object$cache$Dalpha

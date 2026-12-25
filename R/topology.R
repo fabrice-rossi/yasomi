@@ -557,6 +557,11 @@ neighbourhood_preservation <- function(distances, k, level,
 #' @noRd
 topology_distances <- function(object, level, what, fewest, new_data = NULL,
                                ..., call = rlang::caller_env()) {
+  check_model_metric(
+    object, paste0("{.fn ", what, "} needs"),
+    if (level == "prototypes") "prototypes" else "observations",
+    call = call
+  )
   if (!is.null(new_data)) {
     if (level == "prototypes") {
       cli::cli_abort(
@@ -917,6 +922,7 @@ grid_distances <- function(grid) {
 #' @export
 topographic_product <- function(object) {
   check_som_fit(object)
+  check_model_metric(object, "The topographic product needs")
   prototype_dist <- as.matrix(prototype_distances(object))
   grid_dist <- grid_distances(object$model$grid)
   size <- nrow(grid_dist)

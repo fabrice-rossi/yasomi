@@ -175,6 +175,7 @@ kaski_lagus_error.som_fit <- function(object, new_data = NULL,
                                       weights = NULL, diagonals = FALSE,
                                       ...) {
   check_flag(diagonals)
+  check_model_metric(object, "Kaski and Lagus' error needs")
   if (is.null(new_data)) {
     rlang::check_dots_empty()
     weights <- measure_weights(object, weights, NULL)

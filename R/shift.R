@@ -224,7 +224,7 @@ ridge_shift <- function(map) {
   grid <- map$model$grid
   directions <- wrap_directions(grid)
   pairs <- neighbour_pairs(grid)
-  lengths <- dist_entries(prototype_distances(map), pairs)
+  lengths <- dist_entries(all_prototype_distances(map), pairs)
   index <- seq_len(grid$size) - 1L
   column <- index %% grid$xdim
   row <- index %/% grid$xdim

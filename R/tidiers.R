@@ -91,7 +91,9 @@ generics::glance
 #'     prototypes of neighbouring units, in standard deviations of the
 #'     noise: the grid samples the latent space well enough when it is
 #'     about two or less, see [gtm_model()]), `iterations` and `converged`
-#'     (whether the EM algorithm converged).
+#'     (whether the EM algorithm converged). `kaski_lagus_error` is `NA`
+#'     for a GTM with multinomial factors, whose model does not define it
+#'     (see [fit()][fit.gtm_model()]).
 #' @family fitted map tools
 #' @examples
 #' map <- fit(som_model(som_grid(5, 5, topology = "hexagonal")), iris[1:4])
@@ -241,13 +243,20 @@ glance.gtm_fit <- function(x, ...) {
   size <- x$model$grid$size
   likelihood <- stats::logLik(x)
   measure <- function(f) if (is.null(x$data)) NA_real_ else f(x)
+  ## Kaski and Lagus' error needs distances between distant prototypes,
+  ## which a GTM with multinomial factors does not define
+  kaski_lagus <- if (is_multinomial(x)) {
+    NA_real_
+  } else {
+    measure(kaski_lagus_error)
+  }
   data.frame(
     units = size,
     observations = length(x$unit),
     empty_units = size - length(unique(x$unit)),
     quantisation_error = quantisation_error(x),
     topographic_error = measure(topographic_error),
-    kaski_lagus_error = measure(kaski_lagus_error),
+    kaski_lagus_error = kaski_lagus,
     log_likelihood = as.numeric(likelihood),
     aic = stats::AIC(likelihood),
     bic = stats::BIC(likelihood),

@@ -197,23 +197,36 @@ chooses it by the log-likelihood of observations left out.
 The prototypes hold the means of the numerical variables and the
 probabilities of the levels, in the columns of their indicators, and
 \link[=tidy.som_fit]{tidy()} gives them in the units of the data. The
-functions for fitted maps follow the geometry of the model:
+functions for fitted maps use what the model defines, and no more:
 \itemize{
 \item the squared distance between an observation and a prototype is its
 deviance: the squared Euclidean distance on the numerical variables,
 plus \code{2 / beta} times minus the logarithm of the probability of each
 of its levels. The closest prototype is then the most probable latent
 point, and \link[=predict.som_numeric]{predict()}, \code{\link[=quantisation_error]{quantisation_error()}}
-and the other measures are on this scale;
-\item the distances between prototypes (\code{\link[=prototype_distances]{prototype_distances()}}) and the
-magnification factors (\code{\link[=magnification]{magnification()}}) follow the Fisher
-information of the model, in the units of the numerical variables:
-the probabilities \eqn{p} of a factor count through \eqn{2 \sqrt{p /
-  \beta}}{2 sqrt(p / beta)}, which gives the Hellinger distance between
-two distributions of its levels. Between close prototypes, the
-squared distance is the mean increase of the deviance of the
-observations drawn from one when they are compared with the other:
-both scales agree.
+and \code{\link[=topographic_error]{topographic_error()}} are on this scale;
+\item between neighbouring latent points, the model defines a metric, its
+Fisher information: the squared distance is the mean increase of the
+deviance of the observations drawn from one latent point when they
+are compared with the other. The magnification factors
+(\code{\link[=magnification]{magnification()}}), the \code{prototype_step} of
+\link[=glance.gtm_fit]{glance()} and \code{\link[=u_matrix]{u_matrix()}} follow it, in the units
+of the numerical variables: the probabilities \eqn{p} of a factor
+count through \eqn{2 \sqrt{p / \beta}}{2 sqrt(p / beta)};
+\item the model defines no distance between distant prototypes, nor between
+two observations, which a factor only tells to have the same level or
+not. What needs one stops with an error of class
+\code{"yasomi_error_unsupported"}: \code{\link[=prototype_distances]{prototype_distances()}},
+\code{\link[=super_cluster]{super_cluster()}} unless the groups are given (\code{clusters}) and the
+\link[=summary.som_super_cluster]{summary()} of super-clusters,
+\code{\link[=kaski_lagus_error]{kaski_lagus_error()}} (\code{NA} in \link[=glance.gtm_fit]{glance()}),
+\code{\link[=topographic_product]{topographic_product()}}, \code{\link[=gradient_field]{gradient_field()}}, \code{\link[=trustworthiness]{trustworthiness()}} and
+\code{\link[=co_ranking]{co_ranking()}} of the map, and the measures \code{"kaski_lagus_error"} and
+\code{"spread"} of \code{\link[=training_quality]{training_quality()}}. A GTM of coded factors (the
+other values of \code{factors}) has them all, in the Euclidean geometry
+of its indicators. A projection can still be measured against a
+dissimilarity of the user's choice, by the methods of
+\code{\link[=trustworthiness]{trustworthiness()}} and \code{\link[=co_ranking]{co_ranking()}} for projections.
 }
 
 No weight sets the balance between the numerical variables and the

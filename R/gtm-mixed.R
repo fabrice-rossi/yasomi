@@ -18,9 +18,13 @@
 ##   of the observation at the latent point, up to a constant
 ##   (`mixed_distances()`). The best matching unit is then the most probable
 ##   one, as for the Gaussian GTM;
-## - the distances between prototypes and the magnification factors follow
-##   the Fisher information of the model, through the embedding of
-##   `metric_prototypes()`.
+## - the magnification factors and the distances between neighbouring
+##   latent points follow the Fisher information of the model, through the
+##   embedding of `metric_prototypes()`;
+## - the model defines no distance between distant prototypes nor between
+##   two observations: what needs one is refused by `check_model_metric()`
+##   until it has a definition that follows from the likelihood (#248,
+##   #249).
 
 #' Whether a GTM has factors with multinomial distributions
 #'
@@ -30,6 +34,50 @@
 #' @noRd
 is_multinomial <- function(object) {
   !is.null(object$multinomial)
+}
+
+#' Refuse what needs a distance that a generalised GTM does not define
+#'
+#' The model of a GTM with multinomial factors gives the deviance of an
+#' observation at a latent point, and a metric between neighbouring latent
+#' points, its Fisher information (see `metric_prototypes()`). It gives no
+#' distance between distant prototypes nor between two observations, and
+#' what needs one is refused (decision of the user, 2026-12-25, #248 and
+#' #249): a refusal can be lifted without changing a result.
+#'
+#' @param object a fitted map.
+#' @param what what was asked, the subject of the message with its verb
+#'   (`"Super-clusters need"`), in the markup of cli.
+#' @param needs the distances needed, between distant `"prototypes"` or
+#'   between `"observations"`.
+#' @param call the environment of the call, for the error message.
+#' @returns `object`, invisibly; an error of class
+#'   `"yasomi_error_unsupported"` for a GTM with multinomial factors.
+#' @noRd
+check_model_metric <- function(object, what,
+                               needs = c("prototypes", "observations"),
+                               call = rlang::caller_env()) {
+  if (!is_multinomial(object)) {
+    return(invisible(object))
+  }
+  needs <- match.arg(needs)
+  ## `what` is pasted into the message, so that cli reads its markup
+  details <- if (needs == "prototypes") {
+    c(paste(what, "distances between distant prototypes"),
+      "x" = "The model of a GTM with multinomial factors defines distances
+        between neighbouring latent points only.",
+      "i" = "A GTM of coded factors compares its prototypes, e.g.
+        {.code gtm_model(factors = \"balanced\")}."
+    )
+  } else {
+    c(paste(what, "distances between observations"),
+      "x" = "The model of a GTM with multinomial factors defines no
+        distance between two observations.",
+      "i" = "A GTM of coded factors compares the observations, e.g.
+        {.code gtm_model(factors = \"balanced\")}."
+    )
+  }
+  cli::cli_abort(details, class = "yasomi_error_unsupported", call = call)
 }
 
 #' Columns of the factors with multinomial distributions of a coding
