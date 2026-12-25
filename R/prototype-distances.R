@@ -13,12 +13,11 @@
 #' - for vector data, the Euclidean distances between the prototypes, in
 #'   the space of the data scaled by `scaling` (see [som_model()]) and, for
 #'   a map with adaptive weights ([som_adaptive()]), weighted by the weights of
-#'   the variables, which are folded into the scaling. For a GTM with
-#'   multinomial factors (see [fit.gtm_model()]), the probabilities
-#'   \eqn{p} of the levels of a factor are replaced by \eqn{2 \sqrt{p /
-#'   \beta}}{2 sqrt(p / beta)}: the distances between the distributions
-#'   of the levels are their Hellinger distances, in the units of the
-#'   numerical variables;
+#'   the variables, which are folded into the scaling. A GTM with
+#'   multinomial factors has no such distances: its model defines none
+#'   between distant prototypes (see the section "Multinomial factors" of
+#'   [fit()][fit.gtm_model()]), and `prototype_distances()` stops with an
+#'   error of class `"yasomi_error_unsupported"`;
 #' - for a relational map, the distances given by the relational formula
 #'   (Rossi, 2014), which can give negative squared distances when the
 #'   dissimilarities are not Euclidean. For a map of several dissimilarities,
