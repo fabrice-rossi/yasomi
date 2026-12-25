@@ -187,7 +187,10 @@ Data with factors only have no Gaussian noise: the model is then the
 latent trait model of Kabán and Girolami (2001) with one draw per
 factor, and \code{beta} stays at 1 by convention and measures nothing. A
 warning of class \code{"yasomi_warning_latent_trait"} says so, once every
-eight hours.
+eight hours. A few factors say little about the position of an
+observation on the map: the EM algorithm is then slow, and the default
+\code{tol} can stop it while the map still moves. A smaller \code{tol}, with a
+larger \code{max_iter}, lets it go on.
 
 The EM algorithm is that of the GTM. For the responsibilities of an
 observation, the Gaussian density of its numerical variables is

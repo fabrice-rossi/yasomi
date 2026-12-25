@@ -643,7 +643,10 @@ basis_positions <- function(grid, basis) {
 #' latent trait model of Kabán and Girolami (2001) with one draw per
 #' factor, and `beta` stays at 1 by convention and measures nothing. A
 #' warning of class `"yasomi_warning_latent_trait"` says so, once every
-#' eight hours.
+#' eight hours. A few factors say little about the position of an
+#' observation on the map: the EM algorithm is then slow, and the default
+#' `tol` can stop it while the map still moves. A smaller `tol`, with a
+#' larger `max_iter`, lets it go on.
 #'
 #' The EM algorithm is that of the GTM. For the responsibilities of an
 #' observation, the Gaussian density of its numerical variables is
