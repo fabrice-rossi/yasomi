@@ -44,6 +44,16 @@
       * Regularisation: 0.1.
       * Factors with multinomial distributions: colour, shape, sign, and side.
 
+---
+
+    Code
+      again <- multinomial_gtm(factors, regularisation = 0.1, scaling = "none")
+    Condition
+      Warning:
+      A GTM of factors alone is a latent trait model
+      i It has no Gaussian noise: its beta is 1 by convention and measures nothing.
+      This warning is displayed once every 8 hours.
+
 # a generalised GTM refuses what its model does not define
 
     Code

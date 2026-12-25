@@ -279,7 +279,13 @@ test_that("a generalised GTM of factors alone has no Gaussian noise", {
     1 + (data$z > -0.4) + (data$z > 0.6)
   ])
   factors$colour[4] <- NA
-  map <- multinomial_gtm(factors, regularisation = 0.1, scaling = "none")
+  # the warning of the latent trait model, which rlang gives once in a
+  # while: always here
+  withr::local_options(rlib_warning_verbosity = "verbose")
+  expect_warning(
+    map <- multinomial_gtm(factors, regularisation = 0.1, scaling = "none"),
+    class = "yasomi_warning_latent_trait"
+  )
   expect_identical(map$beta, 1)
   expect_identical(map$dimension, 0L)
   expect_true(all(diff(map$trace$penalised_log_likelihood) > -1e-9))
@@ -300,6 +306,9 @@ test_that("a generalised GTM of factors alone has no Gaussian noise", {
   expect_snapshot(print(map), transform = function(lines) {
     lines[!grepl("iteration", lines)]
   })
+  expect_snapshot(
+    again <- multinomial_gtm(factors, regularisation = 0.1, scaling = "none")
+  )
   # the EM, against its definition
   model <- gtm_model(som_grid(5, 4),
     regularisation = 0.1, max_iter = 3, tol = 0, factors = "multinomial"

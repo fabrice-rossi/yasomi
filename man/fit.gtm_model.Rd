@@ -178,8 +178,13 @@ mapping gives the means of the numerical variables and, through a
 softmax, the probabilities of the levels of each factor, which lie
 between 0 and 1 and sum to 1. The variables are independent given the
 latent point. \code{scaling} applies to the numerical variables, among them
-the ordered factors coded by integers (\code{ordered = "integer"}). Data
-with factors only have no Gaussian noise, and \code{beta} is then 1.
+the ordered factors coded by integers (\code{ordered = "integer"}).
+
+Data with factors only have no Gaussian noise: the model is then the
+latent trait model of Kabán and Girolami (2001) with one draw per
+factor, and \code{beta} stays at 1 by convention and measures nothing. A
+warning of class \code{"yasomi_warning_latent_trait"} says so, once every
+eight hours.
 
 The EM algorithm is that of the GTM. For the responsibilities of an
 observation, the Gaussian density of its numerical variables is

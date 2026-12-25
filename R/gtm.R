@@ -637,8 +637,13 @@ basis_positions <- function(grid, basis) {
 #' softmax, the probabilities of the levels of each factor, which lie
 #' between 0 and 1 and sum to 1. The variables are independent given the
 #' latent point. `scaling` applies to the numerical variables, among them
-#' the ordered factors coded by integers (`ordered = "integer"`). Data
-#' with factors only have no Gaussian noise, and `beta` is then 1.
+#' the ordered factors coded by integers (`ordered = "integer"`).
+#'
+#' Data with factors only have no Gaussian noise: the model is then the
+#' latent trait model of Kabán and Girolami (2001) with one draw per
+#' factor, and `beta` stays at 1 by convention and measures nothing. A
+#' warning of class `"yasomi_warning_latent_trait"` says so, once every
+#' eight hours.
 #'
 #' The EM algorithm is that of the GTM. For the responsibilities of an
 #' observation, the Gaussian density of its numerical variables is

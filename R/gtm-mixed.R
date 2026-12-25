@@ -639,6 +639,28 @@ mixed_expectation <- function(centred, observed, levels, seen, means,
   )
 }
 
+#' Warn that a GTM of factors alone is a latent trait model
+#'
+#' Without numerical variables, the generalised GTM is the latent trait
+#' model of Kabán and Girolami (2001) with one draw per factor: it has no
+#' Gaussian noise, and the `beta` of the map stays at 1 by convention
+#' (decision of the user, 2026-12-25; a latent trait model of its own is
+#' #250). rlang gives the warning once every eight hours in a session.
+#'
+#' @returns Nothing: called for its warning, of class
+#'   `"yasomi_warning_latent_trait"`.
+#' @noRd
+warn_latent_trait <- function() {
+  cli::cli_warn(
+    c("A GTM of factors alone is a latent trait model",
+      "i" = "It has no Gaussian noise: its {.field beta} is 1 by convention
+        and measures nothing."
+    ),
+    class = "yasomi_warning_latent_trait",
+    .frequency = "regularly", .frequency_id = "yasomi_latent_trait"
+  )
+}
+
 #' Fit a generalised GTM to coded numerical variables and factors
 #'
 #' @param model the GTM specification.
@@ -678,6 +700,7 @@ gtm_fit_mixed <- function(model, data, weights, factors, keep_history,
   phi <- latent_basis(model)$phi
   space <- mixed_space(data, weights, factors)
   if (length(gaussian) == 0L) {
+    warn_latent_trait()
     mapping <- solve_regularised(
       crossprod(phi), crossprod(phi, space$centre_prototypes(prototypes)),
       model$regularisation
