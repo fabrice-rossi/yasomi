@@ -297,7 +297,11 @@ telling them apart, give their comparative landscape,
 at each place, relatively to its size, fading where they mix.
 \item \code{"prototypes"} and \code{"projection"}: the mapping, as for a
 self-organising map (see \code{\link[=autoplot.som_fit]{autoplot.som_fit()}}): the prototypes drawn
-as glyphs, and the map in the space of the data.
+as glyphs, and the map in the space of the data. A GTM with
+multinomial factors has no \code{"projection"} display: its principal axes
+are those of distances between the observations, which the model does
+not define (see the section "Multinomial factors" of
+\link[=fit.gtm_model]{fit()}).
 \item \code{"training"}: the log-likelihood of the training data at each
 iteration of the EM algorithm (\code{\link[=training_quality]{training_quality()}} recomputes other
 measures).

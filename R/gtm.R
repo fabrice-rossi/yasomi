@@ -685,8 +685,11 @@ basis_positions <- function(grid, basis) {
 #'   [summary()][summary.som_super_cluster()] of super-clusters,
 #'   [kaski_lagus_error()] (`NA` in [glance()][glance.gtm_fit()]),
 #'   [topographic_product()], [gradient_field()], [trustworthiness()] and
-#'   [co_ranking()] of the map, and the measures `"kaski_lagus_error"` and
-#'   `"spread"` of [training_quality()]. A GTM of coded factors (the
+#'   [co_ranking()] of the map, the measures `"kaski_lagus_error"` and
+#'   `"spread"` of [training_quality()], and the `"projection"` display
+#'   ([autoplot()][autoplot.gtm_fit()], [som_plotly()] and
+#'   [som_girafe()]), whose principal axes are those of the coded
+#'   observations. A GTM of coded factors (the
 #'   other values of `factors`) has them all, in the Euclidean geometry
 #'   of its indicators. A projection can still be measured against a
 #'   dissimilarity of the user's choice, by the methods of

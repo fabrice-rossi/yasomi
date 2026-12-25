@@ -229,8 +229,11 @@ not. What needs one stops with an error of class
 \link[=summary.som_super_cluster]{summary()} of super-clusters,
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} (\code{NA} in \link[=glance.gtm_fit]{glance()}),
 \code{\link[=topographic_product]{topographic_product()}}, \code{\link[=gradient_field]{gradient_field()}}, \code{\link[=trustworthiness]{trustworthiness()}} and
-\code{\link[=co_ranking]{co_ranking()}} of the map, and the measures \code{"kaski_lagus_error"} and
-\code{"spread"} of \code{\link[=training_quality]{training_quality()}}. A GTM of coded factors (the
+\code{\link[=co_ranking]{co_ranking()}} of the map, the measures \code{"kaski_lagus_error"} and
+\code{"spread"} of \code{\link[=training_quality]{training_quality()}}, and the \code{"projection"} display
+(\link[=autoplot.gtm_fit]{autoplot()}, \code{\link[=som_plotly]{som_plotly()}} and
+\code{\link[=som_girafe]{som_girafe()}}), whose principal axes are those of the coded
+observations. A GTM of coded factors (the
 other values of \code{factors}) has them all, in the Euclidean geometry
 of its indicators. A projection can still be measured against a
 dissimilarity of the user's choice, by the methods of

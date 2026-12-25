@@ -157,9 +157,21 @@ test_that("the other displays of a generalised GTM use its geometry", {
     as.matrix(means[c("x", "y")]), as.matrix(posterior_means(map)),
     ignore_attr = TRUE
   )
-  for (type in c("mass", "prototypes", "projection", "training")) {
+  for (type in c("mass", "prototypes", "training")) {
     expect_s3_class(ggplot2::autoplot(map, type = type), "ggplot")
   }
+  # the projection needs distances between the observations, which the
+  # model does not define
+  expect_snapshot(ggplot2::autoplot(map, type = "projection"), error = TRUE)
+  expect_error(
+    ggplot2::fortify(map, type = "projection"),
+    class = "yasomi_error_unsupported"
+  )
+  # a GTM of coded factors has it
+  coded <- without_coarse_warning(
+    fit(update(map$model, factors = "balanced"), data)
+  )
+  expect_s3_class(ggplot2::autoplot(coded, type = "projection"), "ggplot")
   expect_s3_class(
     ggplot2::autoplot(map, type = "responsibilities", observation = 3),
     "ggplot"
@@ -184,6 +196,10 @@ test_that("the interactive displays draw a generalised GTM", {
     tooltips <- unit_tooltips(hover_data(plot[[4]]), size)
     expect_true(all(mapply(grepl, main, tooltips, fixed = TRUE)))
     expect_s3_class(som_girafe(map), "girafe")
+    expect_error(
+      som_girafe(map, type = "projection"),
+      class = "yasomi_error_unsupported"
+    )
   }
   if (rlang::is_installed("plotly")) {
     figure <- som_plotly(map, type = "components")
@@ -196,6 +212,10 @@ test_that("the interactive displays draw a generalised GTM", {
       plotly::plotly_build(som_plotly(map, type = "magnification"))
     )
     expect_no_warning(plotly::plotly_build(som_plotly(map)))
+    expect_error(
+      som_plotly(map, type = "projection"),
+      class = "yasomi_error_unsupported"
+    )
   }
 })
 

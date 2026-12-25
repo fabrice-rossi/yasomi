@@ -145,7 +145,11 @@
 #'   at each place, relatively to its size, fading where they mix.
 #' - `"prototypes"` and `"projection"`: the mapping, as for a
 #'   self-organising map (see [autoplot.som_fit()]): the prototypes drawn
-#'   as glyphs, and the map in the space of the data.
+#'   as glyphs, and the map in the space of the data. A GTM with
+#'   multinomial factors has no `"projection"` display: its principal axes
+#'   are those of distances between the observations, which the model does
+#'   not define (see the section "Multinomial factors" of
+#'   [fit()][fit.gtm_model]).
 #' - `"training"`: the log-likelihood of the training data at each
 #'   iteration of the EM algorithm ([training_quality()] recomputes other
 #'   measures).

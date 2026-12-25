@@ -645,10 +645,10 @@ given by `fortify()` methods and by functions returning data frames.
   `prototype_distances()`, `super_cluster()` unless the groups are given
   and the `summary()` of super-clusters, `kaski_lagus_error()` (`NA` in
   `glance()`), `topographic_product()`, `gradient_field()`,
-  `trustworthiness()` and `co_ranking()` of the map, and the measures
-  `"kaski_lagus_error"` and `"spread"` of `training_quality()`. A GTM of
-  coded factors has them all. Definitions that follow from the likelihood
-  are planned (#248, #249).
+  `trustworthiness()` and `co_ranking()` of the map, the measures
+  `"kaski_lagus_error"` and `"spread"` of `training_quality()`, and the
+  `"projection"` display. A GTM of coded factors has them all. Definitions
+  that follow from the likelihood are planned (#248, #249).
 * Data with factors only are fitted by a GTM with multinomial factors as
   a latent trait model (Kabán and Girolami 2001), without Gaussian noise:
   `beta` is 1 by convention, and a warning of class
