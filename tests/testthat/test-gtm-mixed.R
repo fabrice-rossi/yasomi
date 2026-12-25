@@ -440,13 +440,12 @@ test_that("a generalised GTM refuses what its model does not define", {
   embedded <- cbind(
     map$prototypes[, 1:3], 2 * sqrt(map$prototypes[, 4:8]) / sqrt(beta)
   )
-  full <- u_matrix(map, form = "full")
-  middle <- colMeans(map$model$grid$pts[1:2, ])
-  between <- is.na(full$unit) & abs(full$x - middle[1]) < 1e-8 &
-    abs(full$y - middle[2]) < 1e-8
   expect_equal(
-    full$distance[between], sqrt(sum((embedded[1, ] - embedded[2, ])^2))
+    as.matrix(all_prototype_distances(map))[1, 2],
+    sqrt(sum((embedded[1, ] - embedded[2, ])^2))
   )
+  unsupported(u_matrix(map))
+  unsupported(p_matrix(map, radius = 1))
   torus <- multinomial_gtm(data, grid = som_grid(6, 5, wrap = "both"))
   expect_s3_class(with_shift(torus), "gtm_fit")
   # a GTM of coded factors has every distance

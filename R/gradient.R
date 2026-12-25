@@ -51,6 +51,10 @@
 #' between the two sides of a unit, the u-matrix ([u_matrix()]) the size of
 #' the gaps.
 #'
+#' A GTM has no gradient field: the magnification factors of its mapping
+#' show its clusters (see [magnification()]), and `gradient_field()` stops
+#' with an error of class `"yasomi_error_unsupported"`.
+#'
 #' The kernels are those of [som_model()] (see its section "Neighbourhood
 #' kernels"), on the distances of the prior structure, at the radius
 #' \eqn{r = \sigma \sqrt{2 \ln 100} - 1}{r = sigma sqrt(2 log(100)) - 1}
@@ -150,7 +154,7 @@ gradient_field <- function(x, sigma = NULL,
                            neighbourhood = c("gaussian", "linear", "zero_one"),
                            variables = NULL) {
   check_som_fit(x)
-  check_model_metric(x, "Gradient fields need")
+  check_no_gtm(x, "gradient field")
   neighbourhood <- rlang::arg_match(neighbourhood)
   field <- field_values(x, sigma, neighbourhood, variables)
   frame <- field_frame(x$model$grid, field)

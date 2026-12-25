@@ -592,8 +592,17 @@ basis_positions <- function(grid, basis) {
 #'
 #' The best matching unit of an observation, the unit of its closest
 #' prototype, is the mode of its responsibilities: `unit` holds them, so
-#' that [predict()][predict.som_numeric()], the quality measures and the
-#' displays of a self-organising map apply.
+#' that [predict()][predict.som_numeric()] and the quality measures of a
+#' self-organising map apply.
+#'
+#' A GTM has no u-matrix, gradient field, smoothed hits, P-matrix nor
+#' U*-matrix. Its latent points sample a continuous mapping and its model
+#' is a density: the magnification factors ([magnification()]) and the
+#' posterior mass (the `"mass"` display of
+#' [autoplot()][autoplot.gtm_fit()]) take their place. [u_matrix()],
+#' [distance_surface()], [gradient_field()], [smoothed_hits()],
+#' [p_matrix()] and [u_star_matrix()] stop with an error of class
+#' `"yasomi_error_unsupported"`.
 #'
 #' @section Factors and formulas:
 #' As for a self-organising map (see [fit()][fit.som_model()]), `formula`,
@@ -643,7 +652,10 @@ basis_positions <- function(grid, basis) {
 #' latent trait model of Kabán and Girolami (2001) with one draw per
 #' factor, and `beta` stays at 1 by convention and measures nothing. A
 #' warning of class `"yasomi_warning_latent_trait"` says so, once every
-#' eight hours.
+#' eight hours. A few factors say little about the position of an
+#' observation on the map: the EM algorithm is then slow, and the default
+#' `tol` can stop it while the map still moves. A smaller `tol`, with a
+#' larger `max_iter`, lets it go on.
 #'
 #' The EM algorithm is that of the GTM. For the responsibilities of an
 #' observation, the Gaussian density of its numerical variables is
@@ -673,10 +685,10 @@ basis_positions <- function(grid, basis) {
 #'   Fisher information: the squared distance is the mean increase of the
 #'   deviance of the observations drawn from one latent point when they
 #'   are compared with the other. The magnification factors
-#'   ([magnification()]), the `prototype_step` of
-#'   [glance()][glance.gtm_fit()] and [u_matrix()] follow it, in the units
-#'   of the numerical variables: the probabilities \eqn{p} of a factor
-#'   count through \eqn{2 \sqrt{p / \beta}}{2 sqrt(p / beta)};
+#'   ([magnification()]) and the `prototype_step` of
+#'   [glance()][glance.gtm_fit()] follow it, in the units of the numerical
+#'   variables: the probabilities \eqn{p} of a factor count through
+#'   \eqn{2 \sqrt{p / \beta}}{2 sqrt(p / beta)};
 #' - the model defines no distance between distant prototypes, nor between
 #'   two observations, which a factor only tells to have the same level or
 #'   not. What needs one stops with an error of class
@@ -684,7 +696,7 @@ basis_positions <- function(grid, basis) {
 #'   [super_cluster()] unless the groups are given (`clusters`) and the
 #'   [summary()][summary.som_super_cluster()] of super-clusters,
 #'   [kaski_lagus_error()] (`NA` in [glance()][glance.gtm_fit()]),
-#'   [topographic_product()], [gradient_field()], [trustworthiness()] and
+#'   [topographic_product()], [trustworthiness()] and
 #'   [co_ranking()] of the map, the measures `"kaski_lagus_error"` and
 #'   `"spread"` of [training_quality()], and the `"projection"` display
 #'   ([autoplot()][autoplot.gtm_fit()], [som_plotly()] and

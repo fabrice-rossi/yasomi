@@ -58,7 +58,7 @@ outline of the map are \code{NA}. A single row of units (a line or a ring,
 see \code{\link[=som_grid]{som_grid()}}) has no height: the surface repeats its values along
 the row over the height of a unit, half a unit on each side of the row
 (on \code{ny} horizontal lines, three by default). A map with a single unit
-has no surface.
+has no surface, nor has a GTM, as it has no u-matrix (see \code{\link[=u_matrix]{u_matrix()}}).
 }
 \examples{
 X <- scale(iris[1:4])

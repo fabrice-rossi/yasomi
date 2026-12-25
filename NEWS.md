@@ -644,7 +644,7 @@ given by `fortify()` methods and by functions returning data frames.
   stops with an error of class `"yasomi_error_unsupported"`:
   `prototype_distances()`, `super_cluster()` unless the groups are given
   and the `summary()` of super-clusters, `kaski_lagus_error()` (`NA` in
-  `glance()`), `topographic_product()`, `gradient_field()`,
+  `glance()`), `topographic_product()`,
   `trustworthiness()` and `co_ranking()` of the map, the measures
   `"kaski_lagus_error"` and `"spread"` of `training_quality()`, and the
   `"projection"` display. A GTM of coded factors has them all. Definitions
@@ -654,6 +654,15 @@ given by `fortify()` methods and by functions returning data frames.
   `beta` is 1 by convention, and a warning of class
   `"yasomi_warning_latent_trait"` says so once every eight hours. A latent
   trait model of its own, with other distributions, is planned (#250).
+* A GTM has no u-matrix, gradient field, smoothed hits, P-matrix nor
+  U*-matrix: its latent points sample a continuous mapping and its model
+  is a density, so that its magnification factors and its posterior mass
+  take their place. `u_matrix()`, `distance_surface()`,
+  `gradient_field()`, `smoothed_hits()`, `p_matrix()` and
+  `u_star_matrix()` stop with an error of class
+  `"yasomi_error_unsupported"` for a GTM, as `autoplot()` of the
+  distances between its prototypes, which have the class
+  `"gtm_prototype_dist"` (#249).
 * `gtm_model()` gains `robust`, a noise robust to outliers: with `robust =
   TRUE` or a specification made by the new `gtm_robust()`, the noise
   follows Student distributions, the t-GTM of Vellido (2006), whose heavy

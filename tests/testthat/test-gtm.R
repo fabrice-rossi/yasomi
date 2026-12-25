@@ -557,6 +557,46 @@ test_that("the measures that need a neighbourhood refuse a GTM (#157)", {
   expect_error(som_energy(map), class = "yasomi_error_unsupported")
 })
 
+test_that("a GTM has no u-matrix nor density of a self-organising map", {
+  data <- gtm_data()
+  map <- small_gtm(som_grid(5, 4), data)
+  expect_snapshot(error = TRUE, {
+    u_matrix(map)
+    distance_surface(map)
+    gradient_field(map)
+    smoothed_hits(map)
+    p_matrix(map)
+    u_star_matrix(map)
+  })
+  unsupported <- function(code) {
+    expect_error(code, class = "yasomi_error_unsupported")
+  }
+  unsupported(u_matrix(map, form = "full"))
+  unsupported(p_matrix(map, radius = 1))
+  # the distances between its prototypes are those of a GTM
+  distances <- prototype_distances(map)
+  expect_s3_class(
+    distances, c("gtm_prototype_dist", "som_prototype_dist", "dist"),
+    exact = TRUE
+  )
+  expect_equal(
+    as.matrix(distances), as.matrix(dist(map$prototypes)),
+    ignore_attr = TRUE
+  )
+  unsupported(u_matrix(distances))
+  unsupported(distance_surface(distances))
+  skip_if_not_installed("ggplot2")
+  expect_snapshot(ggplot2::autoplot(distances), error = TRUE)
+  unsupported(ggplot2::fortify(distances))
+  # the maps keep them all
+  som <- fit(som_model(som_grid(5, 4)), data)
+  expect_s3_class(
+    prototype_distances(som), c("som_prototype_dist", "dist"),
+    exact = TRUE
+  )
+  expect_identical(nrow(u_matrix(som)), 20L)
+})
+
 test_that("the responsibilities ignore the missing values (#157)", {
   data <- gtm_data()
   data[c(3, 10, 11), c(1, 4)] <- NA

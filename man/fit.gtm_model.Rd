@@ -133,8 +133,17 @@ and each variable must have an observed value.
 
 The best matching unit of an observation, the unit of its closest
 prototype, is the mode of its responsibilities: \code{unit} holds them, so
-that \link[=predict.som_numeric]{predict()}, the quality measures and the
-displays of a self-organising map apply.
+that \link[=predict.som_numeric]{predict()} and the quality measures of a
+self-organising map apply.
+
+A GTM has no u-matrix, gradient field, smoothed hits, P-matrix nor
+U*-matrix. Its latent points sample a continuous mapping and its model
+is a density: the magnification factors (\code{\link[=magnification]{magnification()}}) and the
+posterior mass (the \code{"mass"} display of
+\link[=autoplot.gtm_fit]{autoplot()}) take their place. \code{\link[=u_matrix]{u_matrix()}},
+\code{\link[=distance_surface]{distance_surface()}}, \code{\link[=gradient_field]{gradient_field()}}, \code{\link[=smoothed_hits]{smoothed_hits()}},
+\code{\link[=p_matrix]{p_matrix()}} and \code{\link[=u_star_matrix]{u_star_matrix()}} stop with an error of class
+\code{"yasomi_error_unsupported"}.
 }
 \section{Factors and formulas}{
 
@@ -187,7 +196,10 @@ Data with factors only have no Gaussian noise: the model is then the
 latent trait model of Kabán and Girolami (2001) with one draw per
 factor, and \code{beta} stays at 1 by convention and measures nothing. A
 warning of class \code{"yasomi_warning_latent_trait"} says so, once every
-eight hours.
+eight hours. A few factors say little about the position of an
+observation on the map: the EM algorithm is then slow, and the default
+\code{tol} can stop it while the map still moves. A smaller \code{tol}, with a
+larger \code{max_iter}, lets it go on.
 
 The EM algorithm is that of the GTM. For the responsibilities of an
 observation, the Gaussian density of its numerical variables is
@@ -217,10 +229,10 @@ and \code{\link[=topographic_error]{topographic_error()}} are on this scale;
 Fisher information: the squared distance is the mean increase of the
 deviance of the observations drawn from one latent point when they
 are compared with the other. The magnification factors
-(\code{\link[=magnification]{magnification()}}), the \code{prototype_step} of
-\link[=glance.gtm_fit]{glance()} and \code{\link[=u_matrix]{u_matrix()}} follow it, in the units
-of the numerical variables: the probabilities \eqn{p} of a factor
-count through \eqn{2 \sqrt{p / \beta}}{2 sqrt(p / beta)};
+(\code{\link[=magnification]{magnification()}}) and the \code{prototype_step} of
+\link[=glance.gtm_fit]{glance()} follow it, in the units of the numerical
+variables: the probabilities \eqn{p} of a factor count through
+\eqn{2 \sqrt{p / \beta}}{2 sqrt(p / beta)};
 \item the model defines no distance between distant prototypes, nor between
 two observations, which a factor only tells to have the same level or
 not. What needs one stops with an error of class
@@ -228,7 +240,7 @@ not. What needs one stops with an error of class
 \code{\link[=super_cluster]{super_cluster()}} unless the groups are given (\code{clusters}) and the
 \link[=summary.som_super_cluster]{summary()} of super-clusters,
 \code{\link[=kaski_lagus_error]{kaski_lagus_error()}} (\code{NA} in \link[=glance.gtm_fit]{glance()}),
-\code{\link[=topographic_product]{topographic_product()}}, \code{\link[=gradient_field]{gradient_field()}}, \code{\link[=trustworthiness]{trustworthiness()}} and
+\code{\link[=topographic_product]{topographic_product()}}, \code{\link[=trustworthiness]{trustworthiness()}} and
 \code{\link[=co_ranking]{co_ranking()}} of the map, the measures \code{"kaski_lagus_error"} and
 \code{"spread"} of \code{\link[=training_quality]{training_quality()}}, and the \code{"projection"} display
 (\link[=autoplot.gtm_fit]{autoplot()}, \code{\link[=som_plotly]{som_plotly()}} and

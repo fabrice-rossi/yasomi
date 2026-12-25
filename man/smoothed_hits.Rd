@@ -38,6 +38,12 @@ The distances between the observations and the prototypes are those of
 the training (see \code{\link[=predict.som_numeric]{predict.som_numeric()}}): Euclidean distances for vector
 data, the relational formula for dissimilarities, distances in the
 feature space for kernels. Ties are broken in favour of the first unit.
+
+A GTM has no smoothed hits: it shares each observation among its
+latent points by its responsibilities (see \code{\link[=responsibilities]{responsibilities()}} and the
+\code{"mass"} display of \link[=autoplot.gtm_fit]{autoplot()}), and
+\code{smoothed_hits()} stops with an error of class
+\code{"yasomi_error_unsupported"}.
 }
 \examples{
 X <- scale(iris[1:4])

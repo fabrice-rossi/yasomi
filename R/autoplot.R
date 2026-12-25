@@ -2208,7 +2208,8 @@ classical_scaling <- function(d) {
 #'
 #' @param object,model the distances between the prototypes of a fitted map,
 #'   an object of class `"som_prototype_dist"` returned by
-#'   [prototype_distances()].
+#'   [prototype_distances()]. Those of a GTM are refused: a GTM has no
+#'   u-matrix (see [u_matrix()]).
 #' @param data not used (an argument of the generic).
 #' @param form `"mean"`, `"full"`, `"smooth"` or `"polygon"` (see
 #'   Details).
@@ -2247,6 +2248,7 @@ autoplot.som_prototype_dist <- function(object,
                                         sigma = NULL,
                                         ...) {
   rlang::check_dots_empty()
+  check_no_gtm(object, "u-matrix")
   distances_display(object, match.arg(form),
     sigma = surface_sigma(sigma)
   )$draw()
@@ -2261,6 +2263,7 @@ fortify.som_prototype_dist <- function(model, data,
                                        sigma = NULL,
                                        ...) {
   rlang::check_dots_empty()
+  check_no_gtm(model, "u-matrix")
   distances_display(model, match.arg(form),
     sigma = surface_sigma(sigma)
   )$data

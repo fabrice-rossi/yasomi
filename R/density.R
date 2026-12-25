@@ -18,6 +18,12 @@
 #' data, the relational formula for dissimilarities, distances in the
 #' feature space for kernels. Ties are broken in favour of the first unit.
 #'
+#' A GTM has no smoothed hits: it shares each observation among its
+#' latent points by its responsibilities (see [responsibilities()] and the
+#' `"mass"` display of [autoplot()][autoplot.gtm_fit()]), and
+#' `smoothed_hits()` stops with an error of class
+#' `"yasomi_error_unsupported"`.
+#'
 #' @param x a fitted map, an object of class `"som_fit"` (see [fit()]),
 #'   whose training data were kept (`keep_data = TRUE` in [fit()], not
 #'   needed for dissimilarities).
@@ -41,6 +47,7 @@
 #' @export
 smoothed_hits <- function(x, smoothing = 3) {
   check_som_fit(x)
+  check_no_gtm(x, "smoothed hits", "mass")
   unit_values_frame(x$model$grid,
     hits = smoothed_hit_values(x, smoothing, "{.fn smoothed_hits}")
   )
@@ -103,7 +110,12 @@ smoothed_hit_values <- function(object, smoothing, what,
 #' the training (see [predict.som_numeric()]): Euclidean distances for vector
 #' data, the relational formula for dissimilarities, distances in the
 #' feature space for kernels. Maps fitted to contingency tables are not
-#' supported: their rows and columns are in two different spaces.
+#' supported: their rows and columns are in two different spaces. Nor is
+#' a GTM, whose model is a density: its magnification factors (see
+#' [magnification()]) and its posterior mass (the `"mass"` display of
+#' [autoplot()][autoplot.gtm_fit()]) tell where the data are. Both
+#' functions stop with an error of class `"yasomi_error_unsupported"` for
+#' these maps.
 #'
 #' The default radius is the Pareto radius of Ultsch (2005): the 18th
 #' percentile of the distances between pairs of distinct observations
@@ -147,6 +159,7 @@ smoothed_hit_values <- function(object, smoothing, what,
 #' @export
 p_matrix <- function(x, radius = NULL) {
   check_som_fit(x)
+  check_no_gtm(x, "P-matrix", "density")
   density <- data_density(x, radius, "{.fn p_matrix}")
   frame <- unit_values_frame(x$model$grid, density = density$values)
   attr(frame, "radius") <- density$radius
@@ -157,6 +170,7 @@ p_matrix <- function(x, radius = NULL) {
 #' @export
 u_star_matrix <- function(x, radius = NULL) {
   check_som_fit(x)
+  check_no_gtm(x, "U*-matrix", "density")
   density <- data_density(x, radius, "{.fn u_star_matrix}")
   frame <- unit_values_frame(x$model$grid,
     distance = u_star_values(x, density$values)

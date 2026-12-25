@@ -27,7 +27,11 @@ rectangular grid are neighbours (see \code{\link[=topographic_error]{topographic
 \value{
 \code{prototype_distances()} returns an object of class
 \code{c("som_prototype_dist", "dist")}, with the prior structure of the map in
-its \code{"grid"} attribute. \code{as.matrix()} returns a square matrix.
+its \code{"grid"} attribute. The distances of a GTM have the class
+\code{"gtm_prototype_dist"} first: a GTM has no u-matrix, and
+\code{\link[=u_matrix]{u_matrix()}}, \code{\link[=distance_surface]{distance_surface()}} and
+\link[=autoplot.som_prototype_dist]{autoplot()} refuse them.
+\code{as.matrix()} returns a square matrix.
 }
 \description{
 \code{prototype_distances()} computes the distances between all the prototypes
@@ -44,12 +48,11 @@ of its prototypes:
 \item for vector data, the Euclidean distances between the prototypes, in
 the space of the data scaled by \code{scaling} (see \code{\link[=som_model]{som_model()}}) and, for
 a map with adaptive weights (\code{\link[=som_adaptive]{som_adaptive()}}), weighted by the weights of
-the variables, which are folded into the scaling. For a GTM with
-multinomial factors (see \code{\link[=fit.gtm_model]{fit.gtm_model()}}), the probabilities
-\eqn{p} of the levels of a factor are replaced by \eqn{2 \sqrt{p /
-  \beta}}{2 sqrt(p / beta)}: the distances between the distributions
-of the levels are their Hellinger distances, in the units of the
-numerical variables;
+the variables, which are folded into the scaling. A GTM with
+multinomial factors has no such distances: its model defines none
+between distant prototypes (see the section "Multinomial factors" of
+\link[=fit.gtm_model]{fit()}), and \code{prototype_distances()} stops with an
+error of class \code{"yasomi_error_unsupported"};
 \item for a relational map, the distances given by the relational formula
 (Rossi, 2014), which can give negative squared distances when the
 dissimilarities are not Euclidean. For a map of several dissimilarities,
