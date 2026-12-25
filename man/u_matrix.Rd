@@ -27,6 +27,11 @@ values are found inside groups of similar units, high values on the
 borders between groups.
 }
 \details{
+A GTM has no u-matrix: its magnification factors take its place (see
+\code{\link[=magnification]{magnification()}}), and \code{u_matrix()} stops with an error of class
+\code{"yasomi_error_unsupported"} for a GTM, or for the distances between
+its prototypes.
+
 The neighbours are the direct neighbours of the prior structure: the six
 neighbours of a unit in a hexagonal grid, the eight neighbours (diagonals
 included) in a rectangular grid. The distances between the prototypes are

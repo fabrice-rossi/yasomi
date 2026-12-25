@@ -415,6 +415,11 @@ nearest_shifts <- function(grid, from, to) {
 #' values are found inside groups of similar units, high values on the
 #' borders between groups.
 #'
+#' A GTM has no u-matrix: its magnification factors take its place (see
+#' [magnification()]), and `u_matrix()` stops with an error of class
+#' `"yasomi_error_unsupported"` for a GTM, or for the distances between
+#' its prototypes.
+#'
 #' The neighbours are the direct neighbours of the prior structure: the six
 #' neighbours of a unit in a hexagonal grid, the eight neighbours (diagonals
 #' included) in a rectangular grid. The distances between the prototypes are
@@ -551,7 +556,7 @@ u_matrix <- function(x, form = c("mean", "full")) {
 #' see [som_grid()]) has no height: the surface repeats its values along
 #' the row over the height of a unit, half a unit on each side of the row
 #' (on `ny` horizontal lines, three by default). A map with a single unit
-#' has no surface.
+#' has no surface, nor has a GTM, as it has no u-matrix (see [u_matrix()]).
 #'
 #' @inheritParams u_matrix
 #' @param nx,ny `NULL` (default) or the number of vertical and horizontal
@@ -808,6 +813,7 @@ data_layer_grid <- function(x, arg = rlang::caller_arg(x),
 #' @noRd
 data_layer_distances <- function(x, arg = rlang::caller_arg(x),
                                  call = rlang::caller_env()) {
+  check_no_gtm(x, "u-matrix", call = call)
   if (inherits(x, "som_prototype_dist")) {
     return(x)
   }

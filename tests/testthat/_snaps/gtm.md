@@ -139,6 +139,61 @@
       x A GTM has no neighbourhood.
       i Measure a GTM by its log-likelihood, with `logLik()`.
 
+# a GTM has no u-matrix nor density of a self-organising map
+
+    Code
+      u_matrix(map)
+    Condition
+      Error in `u_matrix()`:
+      ! A GTM has no u-matrix
+      x The latent points of a GTM sample a continuous mapping, whose stretch is given by its magnification factors.
+      i Use `magnification()`, or the "magnification" display of `autoplot()`.
+    Code
+      distance_surface(map)
+    Condition
+      Error in `distance_surface()`:
+      ! A GTM has no u-matrix
+      x The latent points of a GTM sample a continuous mapping, whose stretch is given by its magnification factors.
+      i Use `magnification()`, or the "magnification" display of `autoplot()`.
+    Code
+      gradient_field(map)
+    Condition
+      Error in `gradient_field()`:
+      ! A GTM has no gradient field
+      x The latent points of a GTM sample a continuous mapping, whose stretch is given by its magnification factors.
+      i Use `magnification()`, or the "magnification" display of `autoplot()`.
+    Code
+      smoothed_hits(map)
+    Condition
+      Error in `smoothed_hits()`:
+      ! A GTM has no smoothed hits
+      x A GTM shares each observation among its latent points by its responsibilities.
+      i Use `responsibilities()`, or the "mass" display of `autoplot()`.
+    Code
+      p_matrix(map)
+    Condition
+      Error in `p_matrix()`:
+      ! A GTM has no P-matrix
+      x The model of a GTM is a density: its magnification factors and its posterior mass tell where the data are.
+      i Use `magnification()`, or the "magnification" and "mass" displays of `autoplot()`.
+    Code
+      u_star_matrix(map)
+    Condition
+      Error in `u_star_matrix()`:
+      ! A GTM has no U*-matrix
+      x The model of a GTM is a density: its magnification factors and its posterior mass tell where the data are.
+      i Use `magnification()`, or the "magnification" and "mass" displays of `autoplot()`.
+
+---
+
+    Code
+      ggplot2::autoplot(distances)
+    Condition
+      Error in `ggplot2::autoplot()`:
+      ! A GTM has no u-matrix
+      x The latent points of a GTM sample a continuous mapping, whose stretch is given by its magnification factors.
+      i Use `magnification()`, or the "magnification" display of `autoplot()`.
+
 # training_quality() follows the EM algorithm of a GTM (#157)
 
     Code

@@ -92,6 +92,10 @@ prototypes are multiplied by the same number: they show the contrast
 between the two sides of a unit, the u-matrix (\code{\link[=u_matrix]{u_matrix()}}) the size of
 the gaps.
 
+A GTM has no gradient field: the magnification factors of its mapping
+show its clusters (see \code{\link[=magnification]{magnification()}}), and \code{gradient_field()} stops
+with an error of class \code{"yasomi_error_unsupported"}.
+
 The kernels are those of \code{\link[=som_model]{som_model()}} (see its section "Neighbourhood
 kernels"), on the distances of the prior structure, at the radius
 \eqn{r = \sigma \sqrt{2 \ln 100} - 1}{r = sigma sqrt(2 log(100)) - 1}

@@ -45,7 +45,12 @@ The distances between the observations and the prototypes are those of
 the training (see \code{\link[=predict.som_numeric]{predict.som_numeric()}}): Euclidean distances for vector
 data, the relational formula for dissimilarities, distances in the
 feature space for kernels. Maps fitted to contingency tables are not
-supported: their rows and columns are in two different spaces.
+supported: their rows and columns are in two different spaces. Nor is
+a GTM, whose model is a density: its magnification factors (see
+\code{\link[=magnification]{magnification()}}) and its posterior mass (the \code{"mass"} display of
+\link[=autoplot.gtm_fit]{autoplot()}) tell where the data are. Both
+functions stop with an error of class \code{"yasomi_error_unsupported"} for
+these maps.
 
 The default radius is the Pareto radius of Ultsch (2005): the 18th
 percentile of the distances between pairs of distinct observations

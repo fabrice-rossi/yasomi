@@ -677,3 +677,52 @@ abort_gtm_neighbourhood <- function(what, call = rlang::caller_env()) {
     call = call
   )
 }
+
+#' Refuse for a GTM a display of the prototypes of a self-organising map
+#'
+#' The latent points of a GTM sample a continuous mapping, and its model
+#' is a density: its magnification factors and its posterior mass take the
+#' place of the u-matrix, of the gradient fields and of the densities
+#' estimated around the prototypes of a self-organising map.
+#'
+#' @param object a fitted map, or the distances between its prototypes.
+#' @param what what is refused, after "A GTM has no".
+#' @param instead what a GTM has in its place: its `"magnification"`
+#'   factors, its `"density"` (the magnification factors and the posterior
+#'   mass) or its posterior `"mass"`.
+#' @param call the environment of the call, for the error message.
+#' @returns `object` invisibly when it does not come from a GTM; otherwise
+#'   stops with an error of class `"yasomi_error_unsupported"`.
+#' @noRd
+check_no_gtm <- function(object, what,
+                         instead = c("magnification", "density", "mass"),
+                         call = rlang::caller_env()) {
+  if (!inherits(object, c("gtm_fit", "gtm_prototype_dist"))) {
+    return(invisible(object))
+  }
+  details <- switch(match.arg(instead),
+    magnification = c(
+      "x" = "The latent points of a GTM sample a continuous mapping, whose
+        stretch is given by its magnification factors.",
+      "i" = "Use {.fn magnification}, or the {.val magnification} display
+        of {.fn autoplot}."
+    ),
+    density = c(
+      "x" = "The model of a GTM is a density: its magnification factors and
+        its posterior mass tell where the data are.",
+      "i" = "Use {.fn magnification}, or the {.val magnification} and
+        {.val mass} displays of {.fn autoplot}."
+    ),
+    mass = c(
+      "x" = "A GTM shares each observation among its latent points by its
+        responsibilities.",
+      "i" = "Use {.fn responsibilities}, or the {.val mass} display of
+        {.fn autoplot}."
+    )
+  )
+  cli::cli_abort(
+    c(paste("A GTM has no", what), details),
+    class = "yasomi_error_unsupported",
+    call = call
+  )
+}

@@ -23,7 +23,8 @@
 \arguments{
 \item{object, model}{the distances between the prototypes of a fitted map,
 an object of class \code{"som_prototype_dist"} returned by
-\code{\link[=prototype_distances]{prototype_distances()}}.}
+\code{\link[=prototype_distances]{prototype_distances()}}. Those of a GTM are refused: a GTM has no
+u-matrix (see \code{\link[=u_matrix]{u_matrix()}}).}
 
 \item{form}{\code{"mean"}, \code{"full"}, \code{"smooth"} or \code{"polygon"} (see
 Details).}

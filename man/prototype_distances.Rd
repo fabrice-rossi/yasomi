@@ -27,7 +27,11 @@ rectangular grid are neighbours (see \code{\link[=topographic_error]{topographic
 \value{
 \code{prototype_distances()} returns an object of class
 \code{c("som_prototype_dist", "dist")}, with the prior structure of the map in
-its \code{"grid"} attribute. \code{as.matrix()} returns a square matrix.
+its \code{"grid"} attribute. The distances of a GTM have the class
+\code{"gtm_prototype_dist"} first: a GTM has no u-matrix, and
+\code{\link[=u_matrix]{u_matrix()}}, \code{\link[=distance_surface]{distance_surface()}} and
+\link[=autoplot.som_prototype_dist]{autoplot()} refuse them.
+\code{as.matrix()} returns a square matrix.
 }
 \description{
 \code{prototype_distances()} computes the distances between all the prototypes

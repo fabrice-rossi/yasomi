@@ -56,7 +56,11 @@
 #' @param ... not used.
 #' @returns `prototype_distances()` returns an object of class
 #'   `c("som_prototype_dist", "dist")`, with the prior structure of the map in
-#'   its `"grid"` attribute. `as.matrix()` returns a square matrix.
+#'   its `"grid"` attribute. The distances of a GTM have the class
+#'   `"gtm_prototype_dist"` first: a GTM has no u-matrix, and
+#'   [u_matrix()], [distance_surface()] and
+#'   [autoplot()][autoplot.som_prototype_dist()] refuse them.
+#'   `as.matrix()` returns a square matrix.
 #' @references Kaski, S. and Lagus, K. (1996) Comparing self-organizing maps,
 #'   in: C. von der Malsburg, W. von Seelen, J. Vorbrüggen and B. Sendhoff
 #'   (eds.), *Proceedings of the International Conference on Artificial Neural
@@ -104,10 +108,11 @@ prototype_distances <- function(object, ...) {
 #' with multinomial factors, the distances are those of the embedding of
 #' `metric_prototypes()`, which the model defines between neighbouring
 #' latent points only. They serve what reads the neighbours alone
-#' (`u_matrix()`, `ridge_shift()`).
+#' (`ridge_shift()`).
 #'
 #' @param object a fitted map (not a k-means).
-#' @returns An object of class `"som_prototype_dist"`.
+#' @returns An object of class `"som_prototype_dist"`, with the class
+#'   `"gtm_prototype_dist"` first for a GTM.
 #' @noRd
 all_prototype_distances <- function(object) {
   prototypes <- object$prototypes
@@ -132,7 +137,12 @@ all_prototype_distances <- function(object) {
     ## distances between neighbouring units of yasomi 0.3
     distances <- relational_sqrt(t(squared)[lower.tri(squared)])
   }
-  new_som_prototype_dist(distances, object$model$grid)
+  result <- new_som_prototype_dist(distances, object$model$grid)
+  if (inherits(object, "gtm_fit")) {
+    ## the u-matrix refuses them (see `check_no_gtm()`)
+    class(result) <- c("gtm_prototype_dist", class(result))
+  }
+  result
 }
 
 #' Build a `"som_prototype_dist"` object
