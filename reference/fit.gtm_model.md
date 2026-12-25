@@ -91,7 +91,10 @@ freedom), and the components
   function (the last one for the constant) and one column per variable,
   named as the variables, or one column per observation for
   dissimilarities and kernels (the coefficients of the prototypes being
-  \\\Phi W\\);
+  \\\Phi W\\). A factor coded by indicators has one column per level,
+  named as in the prototypes; with multinomial factors, these columns
+  give the logits of the levels, and the prototypes hold their softmax
+  over the levels of each factor;
 
 - `beta`: the inverse of the variance of the Gaussians, or of the
   squared scale of the Student distributions of a robust noise; with
@@ -223,8 +226,13 @@ space, the mapping gives the means of the numerical variables and,
 through a softmax, the probabilities of the levels of each factor, which
 lie between 0 and 1 and sum to 1. The variables are independent given
 the latent point. `scaling` applies to the numerical variables, among
-them the ordered factors coded by integers (`ordered = "integer"`). Data
-with factors only have no Gaussian noise, and `beta` is then 1.
+them the ordered factors coded by integers (`ordered = "integer"`).
+
+Data with factors only have no Gaussian noise: the model is then the
+latent trait model of Kabán and Girolami (2001) with one draw per
+factor, and `beta` stays at 1 by convention and measures nothing. A
+warning of class `"yasomi_warning_latent_trait"` says so, once every
+eight hours.
 
 The EM algorithm is that of the GTM. For the responsibilities of an
 observation, the Gaussian density of its numerical variables is
@@ -243,8 +251,8 @@ chooses it by the log-likelihood of observations left out.
 The prototypes hold the means of the numerical variables and the
 probabilities of the levels, in the columns of their indicators, and
 [tidy()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
-gives them in the units of the data. The functions for fitted maps
-follow the geometry of the model:
+gives them in the units of the data. The functions for fitted maps use
+what the model defines, and no more:
 
 - the squared distance between an observation and a prototype is its
   deviance: the squared Euclidean distance on the numerical variables,
@@ -253,19 +261,55 @@ follow the geometry of the model:
   point, and
   [predict()](https://fabrice-rossi.github.io/yasomi/reference/predict.som_numeric.md),
   [`quantisation_error()`](https://fabrice-rossi.github.io/yasomi/reference/quantisation_error.md)
-  and the other measures are on this scale;
+  and
+  [`topographic_error()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_error.md)
+  are on this scale;
 
-- the distances between prototypes
-  ([`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md))
-  and the magnification factors
-  ([`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md))
-  follow the Fisher information of the model, in the units of the
-  numerical variables: the probabilities \\p\\ of a factor count through
-  \\2 \sqrt{p / \beta}\\, which gives the Hellinger distance between two
-  distributions of its levels. Between close prototypes, the squared
-  distance is the mean increase of the deviance of the observations
-  drawn from one when they are compared with the other: both scales
-  agree.
+- between neighbouring latent points, the model defines a metric, its
+  Fisher information: the squared distance is the mean increase of the
+  deviance of the observations drawn from one latent point when they are
+  compared with the other. The magnification factors
+  ([`magnification()`](https://fabrice-rossi.github.io/yasomi/reference/magnification.md)),
+  the `prototype_step` of
+  [glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)
+  and
+  [`u_matrix()`](https://fabrice-rossi.github.io/yasomi/reference/u_matrix.md)
+  follow it, in the units of the numerical variables: the probabilities
+  \\p\\ of a factor count through \\2 \sqrt{p / \beta}\\;
+
+- the model defines no distance between distant prototypes, nor between
+  two observations, which a factor only tells to have the same level or
+  not. What needs one stops with an error of class
+  `"yasomi_error_unsupported"`:
+  [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),
+  [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  unless the groups are given (`clusters`) and the
+  [summary()](https://fabrice-rossi.github.io/yasomi/reference/summary.som_super_cluster.md)
+  of super-clusters,
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+  (`NA` in
+  [glance()](https://fabrice-rossi.github.io/yasomi/reference/tidiers.md)),
+  [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md),
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
+  [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+  and
+  [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+  of the map, the measures `"kaski_lagus_error"` and `"spread"` of
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md),
+  and the `"projection"` display
+  ([autoplot()](https://fabrice-rossi.github.io/yasomi/reference/autoplot.gtm_fit.md),
+  [`som_plotly()`](https://fabrice-rossi.github.io/yasomi/reference/som_plotly.md)
+  and
+  [`som_girafe()`](https://fabrice-rossi.github.io/yasomi/reference/som_girafe.md)),
+  whose principal axes are those of the coded observations. A GTM of
+  coded factors (the other values of `factors`) has them all, in the
+  Euclidean geometry of its indicators. A projection can still be
+  measured against a dissimilarity of the user's choice, by the methods
+  of
+  [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+  and
+  [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+  for projections.
 
 No weight sets the balance between the numerical variables and the
 factors: each variable counts by the logarithm of its density. The

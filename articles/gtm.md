@@ -1197,14 +1197,21 @@ now has a region of its own, and North America a sliver at the bottom
 edge.
 
 The functions for fitted maps follow the model. The squared distance
-between a country and a prototype adds to the squared distance on the
-numerical variables a term for each factor: minus the logarithm of the
-probability of the level of the country, times twice the variance of the
-noise. The closest unit, which
+between a country and a prototype is defined from the likelihood: it is
+minus the logarithm of the density of the country at this latent point,
+times twice the variance of the noise, up to a constant. For the
+numerical variables, this is their squared distance, as in any GTM. Each
+factor adds minus the logarithm of the probability of the level of the
+country, on the same scale
+([`vignette("gtm-explained")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)
+computes it on two factors). The closest unit, which
 [`predict()`](https://rdrr.io/r/stats/predict.html) gives, is then the
-most probable one. The distances between the prototypes and the
-magnification factors measure the changes of the probabilities on the
-same scale (see the section “Multinomial factors” of
+most probable one. The magnification factors measure the changes of the
+probabilities on the same scale. The model defines no distance between
+distant prototypes, nor between two countries: the functions that need
+one, as
+[`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md),
+refuse this map (see the section “Multinomial factors” of
 [`?fit.gtm_model`](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 The log-likelihood is that of the data themselves: the density of the
 numerical variables times the probabilities of the levels. It cannot be

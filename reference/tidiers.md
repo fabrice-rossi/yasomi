@@ -87,6 +87,9 @@ A data frame:
   two or less, see
   [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)),
   `iterations` and `converged` (whether the EM algorithm converged).
+  `kaski_lagus_error` is `NA` for a GTM with multinomial factors, whose
+  model does not define it (see
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
 ## Details
 

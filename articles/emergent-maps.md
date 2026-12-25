@@ -878,8 +878,8 @@ that no ridge supports: Ward’s criterion needs none.
 
 rbind(digits = digits$times, clothes = clothes$times)
 #>            SOM  UMAP t-SNE   PCA
-#> digits  25.104 5.895 7.070 0.015
-#> clothes 17.848 4.459 6.102 0.011
+#> digits  24.900 5.741 7.090 0.017
+#> clothes 17.631 4.354 6.159 0.011
 ```
 
 On four threads, the map takes 25 seconds on the digits and 18 on the
@@ -970,15 +970,15 @@ start_quality <- list(
 start_quality
 #> $digits
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 25.104 0.390           0.994      0.973  0.122   0.877
-#> PCA, 20 steps   3.356 0.391           0.994      0.966  0.097   0.535
-#> UMAP, 20 steps 10.056 0.368           0.993      0.972  0.090   0.866
+#> PCA, 157 steps 24.900 0.390           0.994      0.973  0.122   0.877
+#> PCA, 20 steps   3.090 0.391           0.994      0.966  0.097   0.535
+#> UMAP, 20 steps 10.083 0.368           0.993      0.972  0.090   0.866
 #> 
 #> $clothes
 #>                  time  area trustworthiness continuity ridges valleys
-#> PCA, 157 steps 17.848 0.435           0.993      0.975  0.363   0.273
-#> PCA, 20 steps   2.117 0.430           0.993      0.966  0.486   0.299
-#> UMAP, 20 steps  7.473 0.421           0.992      0.976  0.532   0.447
+#> PCA, 157 steps 17.631 0.435           0.993      0.975  0.363   0.273
+#> PCA, 20 steps   2.448 0.430           0.993      0.966  0.486   0.299
+#> UMAP, 20 steps  7.548 0.421           0.992      0.976  0.532   0.447
 ```
 
 Started from UMAP, the map takes 10 seconds on the digits, UMAP

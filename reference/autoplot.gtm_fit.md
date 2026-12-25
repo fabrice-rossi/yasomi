@@ -358,6 +358,10 @@ and Williams, 1997). The display is chosen by `type`:
   self-organising map (see
   [`autoplot.som_fit()`](https://fabrice-rossi.github.io/yasomi/reference/autoplot.som_fit.md)):
   the prototypes drawn as glyphs, and the map in the space of the data.
+  A GTM with multinomial factors has no `"projection"` display: its
+  principal axes are those of distances between the observations, which
+  the model does not define (see the section "Multinomial factors" of
+  [fit()](https://fabrice-rossi.github.io/yasomi/reference/fit.gtm_model.md)).
 
 - `"training"`: the log-likelihood of the training data at each
   iteration of the EM algorithm

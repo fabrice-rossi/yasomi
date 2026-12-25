@@ -153,7 +153,10 @@ with robust noise, <code>nu</code> (the degrees of freedom), and the components<
 function (the last one for the constant) and one column per variable,
 named as the variables, or one column per observation for
 dissimilarities and kernels (the coefficients of the prototypes being
-\(\Phi W\));</p></li>
+\(\Phi W\)). A factor coded by indicators has one column
+per level, named as in the prototypes; with multinomial factors,
+these columns give the logits of the levels, and the prototypes
+hold their softmax over the levels of each factor;</p></li>
 <li><p><code>beta</code>: the inverse of the variance of the Gaussians, or of the
 squared scale of the Student distributions of a robust noise; with
 saliencies, the inverse of the mean of the variances of the
@@ -261,8 +264,12 @@ mapping gives the means of the numerical variables and, through a
 softmax, the probabilities of the levels of each factor, which lie
 between 0 and 1 and sum to 1. The variables are independent given the
 latent point. <code>scaling</code> applies to the numerical variables, among them
-the ordered factors coded by integers (<code>ordered = "integer"</code>). Data
-with factors only have no Gaussian noise, and <code>beta</code> is then 1.</p>
+the ordered factors coded by integers (<code>ordered = "integer"</code>).</p>
+<p>Data with factors only have no Gaussian noise: the model is then the
+latent trait model of Kabán and Girolami (2001) with one draw per
+factor, and <code>beta</code> stays at 1 by convention and measures nothing. A
+warning of class <code>"yasomi_warning_latent_trait"</code> says so, once every
+eight hours.</p>
 <p>The EM algorithm is that of the GTM. For the responsibilities of an
 observation, the Gaussian density of its numerical variables is
 multiplied by the probabilities of its levels; its missing values,
@@ -278,21 +285,37 @@ chooses it by the log-likelihood of observations left out.</p>
 <p>The prototypes hold the means of the numerical variables and the
 probabilities of the levels, in the columns of their indicators, and
 <a href="tidiers.html">tidy()</a> gives them in the units of the data. The
-functions for fitted maps follow the geometry of the model:</p><ul><li><p>the squared distance between an observation and a prototype is its
+functions for fitted maps use what the model defines, and no more:</p><ul><li><p>the squared distance between an observation and a prototype is its
 deviance: the squared Euclidean distance on the numerical variables,
 plus <code>2 / beta</code> times minus the logarithm of the probability of each
 of its levels. The closest prototype is then the most probable latent
 point, and <a href="predict.som_numeric.html">predict()</a>, <code><a href="quantisation_error.html">quantisation_error()</a></code>
-and the other measures are on this scale;</p></li>
-<li><p>the distances between prototypes (<code><a href="prototype_distances.html">prototype_distances()</a></code>) and the
-magnification factors (<code><a href="magnification.html">magnification()</a></code>) follow the Fisher
-information of the model, in the units of the numerical variables:
-the probabilities \(p\) of a factor count through \(2 \sqrt{p /
-  \beta}\), which gives the Hellinger distance between
-two distributions of its levels. Between close prototypes, the
-squared distance is the mean increase of the deviance of the
-observations drawn from one when they are compared with the other:
-both scales agree.</p></li>
+and <code><a href="topographic_error.html">topographic_error()</a></code> are on this scale;</p></li>
+<li><p>between neighbouring latent points, the model defines a metric, its
+Fisher information: the squared distance is the mean increase of the
+deviance of the observations drawn from one latent point when they
+are compared with the other. The magnification factors
+(<code><a href="magnification.html">magnification()</a></code>), the <code>prototype_step</code> of
+<a href="tidiers.html">glance()</a> and <code><a href="u_matrix.html">u_matrix()</a></code> follow it, in the units
+of the numerical variables: the probabilities \(p\) of a factor
+count through \(2 \sqrt{p / \beta}\);</p></li>
+<li><p>the model defines no distance between distant prototypes, nor between
+two observations, which a factor only tells to have the same level or
+not. What needs one stops with an error of class
+<code>"yasomi_error_unsupported"</code>: <code><a href="prototype_distances.html">prototype_distances()</a></code>,
+<code><a href="super_cluster.html">super_cluster()</a></code> unless the groups are given (<code>clusters</code>) and the
+<a href="summary.som_super_cluster.html">summary()</a> of super-clusters,
+<code><a href="kaski_lagus_error.html">kaski_lagus_error()</a></code> (<code>NA</code> in <a href="tidiers.html">glance()</a>),
+<code><a href="topographic_product.html">topographic_product()</a></code>, <code><a href="gradient_field.html">gradient_field()</a></code>, <code><a href="trustworthiness.html">trustworthiness()</a></code> and
+<code><a href="co_ranking.html">co_ranking()</a></code> of the map, the measures <code>"kaski_lagus_error"</code> and
+<code>"spread"</code> of <code><a href="training_quality.html">training_quality()</a></code>, and the <code>"projection"</code> display
+(<a href="autoplot.gtm_fit.html">autoplot()</a>, <code><a href="som_plotly.html">som_plotly()</a></code> and
+<code><a href="som_girafe.html">som_girafe()</a></code>), whose principal axes are those of the coded
+observations. A GTM of coded factors (the
+other values of <code>factors</code>) has them all, in the Euclidean geometry
+of its indicators. A projection can still be measured against a
+dissimilarity of the user's choice, by the methods of
+<code><a href="trustworthiness.html">trustworthiness()</a></code> and <code><a href="co_ranking.html">co_ranking()</a></code> for projections.</p></li>
 </ul><p>No weight sets the balance between the numerical variables and the
 factors: each variable counts by the logarithm of its density. The
 factors therefore count for less among many numerical variables, or

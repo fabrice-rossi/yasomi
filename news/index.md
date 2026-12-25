@@ -910,16 +910,48 @@ methods and by functions returning data frames.
   rate and cannot decrease the penalised log-likelihood. The functions
   for fitted maps follow the model: the squared distance between an
   observation and a prototype is its deviance, so that the best matching
-  unit is the most probable one, and the distances between prototypes
-  and the magnification factors follow its Fisher information.
+  unit is the most probable one, and the magnification factors follow
+  its Fisher information.
   [`predict()`](https://rdrr.io/r/stats/predict.html), the tidiers,
   [`som_impute()`](https://fabrice-rossi.github.io/yasomi/reference/som_impute.md),
   [`som_tune()`](https://fabrice-rossi.github.io/yasomi/reference/som_tune.md)
-  and the displays work as for the other GTMs, and data with factors
-  only have no Gaussian noise.
+  and the displays work as for the other GTMs.
   [`vignette("gtm")`](https://fabrice-rossi.github.io/yasomi/articles/gtm.md)
-  compares it with the coded factors on the countries
+  compares it with the coded factors on the countries, and
+  [`vignette("gtm-explained")`](https://fabrice-rossi.github.io/yasomi/articles/gtm-explained.md)
+  fits it to two factors on a latent line: the mapping as a curve in the
+  triangles of their levels, the responsibilities of the cells of their
+  table, and what a map of two factors can show
   ([\#227](https://github.com/fabrice-rossi/yasomi/issues/227)).
+- A GTM with multinomial factors uses only what its model defines: the
+  deviance of an observation at a latent point, and a metric between
+  neighbouring latent points. The model defines no distance between
+  distant prototypes nor between two observations, and what needs one
+  stops with an error of class `"yasomi_error_unsupported"`:
+  [`prototype_distances()`](https://fabrice-rossi.github.io/yasomi/reference/prototype_distances.md),
+  [`super_cluster()`](https://fabrice-rossi.github.io/yasomi/reference/super_cluster.md)
+  unless the groups are given and the
+  [`summary()`](https://rdrr.io/r/base/summary.html) of super-clusters,
+  [`kaski_lagus_error()`](https://fabrice-rossi.github.io/yasomi/reference/kaski_lagus_error.md)
+  (`NA` in
+  [`glance()`](https://generics.r-lib.org/reference/glance.html)),
+  [`topographic_product()`](https://fabrice-rossi.github.io/yasomi/reference/topographic_product.md),
+  [`gradient_field()`](https://fabrice-rossi.github.io/yasomi/reference/gradient_field.md),
+  [`trustworthiness()`](https://fabrice-rossi.github.io/yasomi/reference/trustworthiness.md)
+  and
+  [`co_ranking()`](https://fabrice-rossi.github.io/yasomi/reference/co_ranking.md)
+  of the map, the measures `"kaski_lagus_error"` and `"spread"` of
+  [`training_quality()`](https://fabrice-rossi.github.io/yasomi/reference/training_quality.md),
+  and the `"projection"` display. A GTM of coded factors has them all.
+  Definitions that follow from the likelihood are planned
+  ([\#248](https://github.com/fabrice-rossi/yasomi/issues/248),
+  [\#249](https://github.com/fabrice-rossi/yasomi/issues/249)).
+- Data with factors only are fitted by a GTM with multinomial factors as
+  a latent trait model (Kabán and Girolami 2001), without Gaussian
+  noise: `beta` is 1 by convention, and a warning of class
+  `"yasomi_warning_latent_trait"` says so once every eight hours. A
+  latent trait model of its own, with other distributions, is planned
+  ([\#250](https://github.com/fabrice-rossi/yasomi/issues/250)).
 - [`gtm_model()`](https://fabrice-rossi.github.io/yasomi/reference/gtm_model.md)
   gains `robust`, a noise robust to outliers: with `robust = TRUE` or a
   specification made by the new
