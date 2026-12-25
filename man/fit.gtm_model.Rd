@@ -62,7 +62,10 @@ with robust noise, \code{nu} (the degrees of freedom), and the components
 function (the last one for the constant) and one column per variable,
 named as the variables, or one column per observation for
 dissimilarities and kernels (the coefficients of the prototypes being
-\eqn{\Phi W}{Phi W});
+\eqn{\Phi W}{Phi W}). A factor coded by indicators has one column
+per level, named as in the prototypes; with multinomial factors,
+these columns give the logits of the levels, and the prototypes
+hold their softmax over the levels of each factor;
 \item \code{beta}: the inverse of the variance of the Gaussians, or of the
 squared scale of the Student distributions of a robust noise; with
 saliencies, the inverse of the mean of the variances of the
